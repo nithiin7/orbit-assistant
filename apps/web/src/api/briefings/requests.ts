@@ -3,6 +3,7 @@ import type {
   BriefingQuery,
   BriefingRegenerateRequest,
   BriefingSettings,
+  SnoozeBriefingItemRequest,
 } from "@orbit/contracts";
 
 import { request, type Signal, toQueryString, workspacePath } from "../client";
@@ -64,6 +65,19 @@ export function putBriefingSettings(
 ): Promise<BriefingSettings> {
   return request<BriefingSettings>(workspacePath(workspaceId, "/briefings/settings"), {
     method: "PUT",
+    body,
+    token,
+  });
+}
+
+/** Leave a briefing item out of the focus and attention lists until `until`. */
+export function snoozeBriefingItem(
+  token: string,
+  workspaceId: string,
+  body: SnoozeBriefingItemRequest,
+): Promise<void> {
+  return request<void>(workspacePath(workspaceId, "/briefings/snoozes"), {
+    method: "POST",
     body,
     token,
   });

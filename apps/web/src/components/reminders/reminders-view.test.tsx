@@ -3,9 +3,12 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { snoozeMorning } from "@/lib/snooze";
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
 import { chooseOption, pickDate } from "@/test/controls";
 import { renderSignedIn } from "@/test/session";
+import { addDays } from "@/utils/dates";
+import { browserTimeZone, localParts } from "@/utils/time-zones";
 
 import { RemindersPanel } from "./reminders-view";
 
@@ -301,6 +304,58 @@ describe("RemindersPanel", () => {
     await waitFor(() =>
       expect(api.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true),
     );
+  });
+
+  it("snoozes a reminder until tomorrow morning or a picked date", async () => {
+    const api = mockApi({
+      ...session,
+      [`GET ${REMINDERS}`]: json({ reminders: [dentist], total: 1 }),
+      [`POST ${REMINDERS}/${dentist.id}/snooze`]: json(dentist),
+    });
+    const user = userEvent.setup();
+    await renderSignedIn(<RemindersPanel />);
+    const timeZone = ada.timezone ?? browserTimeZone();
+    const today = localParts(new Date(), timeZone).date;
+    const snooze = await screen.findByRole("button", { name: "Snooze “Call the dentist”" });
+
+    await user.click(snooze);
+    await user.click(screen.getByRole("menuitem", { name: /^Tomorrow/ }));
+    await waitFor(() =>
+      expect(bodies(api, "POST", `${REMINDERS}/${dentist.id}/snooze`)).toEqual([
+        { until: snoozeMorning(addDays(today, 1), timeZone).toISOString() },
+      ]),
+    );
+    expect(await screen.findByText(/^Snoozed until /)).toBeInTheDocument();
+
+    await user.click(snooze);
+    await user.click(screen.getByRole("menuitem", { name: /^Pick a date/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Snooze until" });
+    await pickDate(
+      user,
+      within(dialog).getByRole("combobox", { name: "Date" }),
+      addDays(today, 10),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Snooze" }));
+    await waitFor(() =>
+      expect(bodies(api, "POST", `${REMINDERS}/${dentist.id}/snooze`)).toHaveLength(2),
+    );
+    expect(bodies(api, "POST", `${REMINDERS}/${dentist.id}/snooze`)[1]).toEqual({
+      until: snoozeMorning(addDays(today, 10), timeZone).toISOString(),
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("doesn't offer snooze for a reminder that is off", async () => {
+    mockApi({
+      ...session,
+      [`GET ${REMINDERS}`]: json({
+        reminders: [{ ...dentist, enabled: false, status: "disabled" }],
+        total: 1,
+      }),
+    });
+    await renderSignedIn(<RemindersPanel />);
+    await screen.findByRole("switch", { name: "Enable “Call the dentist”" });
+    expect(screen.queryByRole("button", { name: /^Snooze/ })).not.toBeInTheDocument();
   });
 
   it("shows an error with a retry when reminders can't load", async () => {

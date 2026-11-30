@@ -3,6 +3,7 @@ import type {
   Reminder,
   ReminderList,
   ReminderListQuery,
+  SnoozeReminderRequest,
   UpcomingReminders,
   UpcomingRemindersQuery,
   UpdateReminderRequest,
@@ -70,6 +71,20 @@ export function updateReminder(
 ): Promise<Reminder> {
   return request<Reminder>(reminderPath(workspaceId, reminderId), {
     method: "PATCH",
+    body,
+    token,
+  });
+}
+
+/** Fire the reminder next at `until`; a repeating one moves only that firing. */
+export function snoozeReminder(
+  token: string,
+  workspaceId: string,
+  reminderId: string,
+  body: SnoozeReminderRequest,
+): Promise<Reminder> {
+  return request<Reminder>(`${reminderPath(workspaceId, reminderId)}/snooze`, {
+    method: "POST",
     body,
     token,
   });

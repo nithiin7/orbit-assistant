@@ -7,6 +7,7 @@ import { type CSSProperties, useCallback, useEffect, useId, useRef, useState } f
 import { createPortal } from "react-dom";
 
 import { describeApiError } from "@/api/client";
+import { SnoozeMenu } from "@/components/snooze/snooze-menu";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -14,6 +15,7 @@ import {
   useNotificationMutations,
   useUnreadCount,
 } from "@/hooks/use-notifications";
+import { useSnooze } from "@/hooks/use-snooze";
 import { formatReceived, notificationHref } from "@/lib/reminders";
 import { useWorkspaces } from "@/providers/workspace";
 import { cn } from "@/utils/common";
@@ -141,6 +143,7 @@ export function NotificationBell({ placement = "sidebar" }: NotificationBellProp
 function NotificationPanel({ onNavigate }: { onNavigate: () => void }) {
   const { state, reload } = useNotificationList(true);
   const { setRead, readAll } = useNotificationMutations();
+  const snooze = useSnooze();
   const [error, setError] = useState<string | null>(null);
   const unread = state.status === "success" ? state.data.unread : 0;
 
@@ -159,6 +162,16 @@ function NotificationPanel({ onNavigate }: { onNavigate: () => void }) {
       setRead.mutateAsync({ notification, read: true }).catch(() => undefined);
     }
     onNavigate();
+  };
+
+  // Snoozing a reminder's notification deals with it for now, so it is read too.
+  const snoozeReminder = async (notification: Notification, until: Date) => {
+    if (notification.reminder_id === null) return;
+    setError(null);
+    await snooze.reminder({ id: notification.reminder_id }, until, notification.workspace_id);
+    if (notification.read_at === null) {
+      setRead.mutateAsync({ notification, read: true }).catch(() => undefined);
+    }
   };
 
   const markAll = () => {
@@ -218,6 +231,8 @@ function NotificationPanel({ onNavigate }: { onNavigate: () => void }) {
                 notification={notification}
                 onOpen={open}
                 onToggleRead={toggleRead}
+                onSnooze={snoozeReminder}
+                timeZone={snooze.timeZone}
               />
             ))}
           </ul>
@@ -241,10 +256,14 @@ function NotificationRow({
   notification,
   onOpen,
   onToggleRead,
+  onSnooze,
+  timeZone,
 }: {
   notification: Notification;
   onOpen: (notification: Notification) => void;
   onToggleRead: (notification: Notification) => void;
+  onSnooze: (notification: Notification, until: Date) => Promise<void>;
+  timeZone: string;
 }) {
   const { state, switchWorkspace } = useWorkspaces();
   const isUnread = notification.read_at === null;
@@ -300,6 +319,14 @@ function NotificationRow({
           {workspace ? ` · ${workspace}` : null}
         </p>
       </div>
+      {notification.reminder_id ? (
+        <SnoozeMenu
+          itemTitle={notification.title}
+          timeZone={timeZone}
+          onSnooze={(until) => onSnooze(notification, until)}
+          className="relative z-10 size-7 shrink-0 text-muted-foreground"
+        />
+      ) : null}
       <Button
         variant="ghost"
         size="sm"

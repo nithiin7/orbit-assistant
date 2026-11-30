@@ -6,10 +6,11 @@ from them by attribute, so the contract is declared here and changes to it are d
 
 import uuid
 from datetime import date, datetime, time
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from orbit_api.schemas.common import TimeZoneName
+from orbit_api.schemas.common import SnoozeUntil, TimeZoneName
 from orbit_api.services.briefings.models import (
     MAX_HORIZON_DAYS,
     MIN_HORIZON_DAYS,
@@ -28,6 +29,7 @@ from orbit_api.services.briefings.models import (
     SourceStatus,
     WorkoutState,
 )
+from orbit_api.services.briefings.snoozes import ITEM_KEY_PATTERN
 from orbit_api.services.budgets.models import BudgetScope, UtilizationStatus
 from orbit_api.services.commitments.models import CommitmentKind, PaymentStatus
 from orbit_api.services.finance.money import Currency
@@ -532,3 +534,12 @@ class BriefingSettingsBody(BaseModel):
             hidden=[source for source in SOURCES if source in settings.hidden],
             prepare_at=settings.prepare_at,
         )
+
+
+class SnoozeBriefingItemRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    key: Annotated[str, StringConstraints(max_length=120, pattern=ITEM_KEY_PATTERN)] = Field(
+        description="The item's `ref.key`, as the briefing gives it."
+    )
+    until: SnoozeUntil

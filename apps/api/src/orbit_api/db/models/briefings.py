@@ -78,3 +78,18 @@ class BriefingSettingsModel(Base):
     hidden_sources: Mapped[list[str]] = mapped_column(JSON)
     prepare_at: Mapped[time | None] = mapped_column(Time)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, onupdate=utc_now)
+
+
+class BriefingSnoozeModel(Base):
+    """A briefing item (`SourceRef.key`) one person put off until `until`. Ended rows are
+    removed when that person snoozes again."""
+
+    __tablename__ = "briefing_snoozes"
+    __table_args__ = (UniqueConstraint("workspace_id", "user_id", "item_key"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    item_key: Mapped[str] = mapped_column(String(120))
+    until: Mapped[datetime] = mapped_column(UTCDateTime)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)

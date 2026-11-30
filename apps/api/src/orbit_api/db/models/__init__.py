@@ -38,7 +38,11 @@ from orbit_api.db.models.bookmarks import (
     BookmarkPreviewModel,
     BookmarkSettingsModel,
 )
-from orbit_api.db.models.briefings import BriefingSettingsModel, DailyBriefingModel
+from orbit_api.db.models.briefings import (
+    BriefingSettingsModel,
+    BriefingSnoozeModel,
+    DailyBriefingModel,
+)
 from orbit_api.db.models.budgets import (
     FinanceBudgetAlertModel,
     FinanceBudgetModel,
@@ -191,6 +195,7 @@ __all__ = [
     "BookmarkPreviewModel",
     "BookmarkSettingsModel",
     "BriefingSettingsModel",
+    "BriefingSnoozeModel",
     "CalendarCategoryModel",
     "CalendarEventAlertModel",
     "CalendarEventExceptionModel",

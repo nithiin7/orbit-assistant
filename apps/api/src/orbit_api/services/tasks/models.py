@@ -161,6 +161,10 @@ class TaskNotFoundError(Exception):
     """The task does not exist in this workspace."""
 
 
+class TaskCompletedError(Exception):
+    """The task is completed, so there is nothing to snooze."""
+
+
 class TaskAnchorNotFoundError(ValueError):
     """The task to move another one beside does not exist in this workspace, or is that task."""
 

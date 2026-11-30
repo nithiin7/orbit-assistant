@@ -17,6 +17,7 @@ Tasks and reminders:
   cancelled, and recurring reminders keep their schedule, so reopening the task resumes them.
 - Completing a repeating task moves its reminders to the next occurrence
   (`services.reminders.task_series`).
+- Snoozing the task (`TaskService.snooze`) moves its reminders' next firing to the snooze time.
 - Deleting the task deletes its reminders (a database cascade). Notifications already delivered
   stay in the inbox.
 
@@ -30,11 +31,13 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
 from typing import Protocol
+from zoneinfo import ZoneInfo
 
 from orbit_api.services.reminders.models import (
     Occurrence,
     Reminder,
     ReminderChanges,
+    ReminderDisabledError,
     ReminderDraft,
     ReminderInPastError,
     ReminderManagedError,
@@ -45,6 +48,7 @@ from orbit_api.services.reminders.models import (
     ReminderView,
 )
 from orbit_api.services.reminders.recurrence import Schedule, next_occurrence
+from orbit_api.services.snooze import check_snooze
 from orbit_api.services.tasks.models import Task
 from orbit_api.services.transactions import Transaction
 from orbit_api.utils.changes import UNSET
@@ -123,6 +127,55 @@ async def schedule_next(
     )
     await occurrences.add(occurrence)
     return occurrence
+
+
+class SavesReminders(Protocol):
+    async def save(self, reminder: Reminder) -> None: ...
+
+
+async def snooze_reminder(
+    reminders: SavesReminders,
+    occurrences: OccurrenceScheduler,
+    reminder: Reminder,
+    until: datetime,
+    now: datetime,
+) -> Reminder:
+    """Fire the reminder next at `until`, replacing its pending occurrence.
+
+    A plain one-time reminder moves there, so its schedule says when it fires. A repeating
+    reminder, or one a commitment manages, moves only this firing: once it fires, its schedule
+    carries on from `until`, so snoozing past regular times skips them.
+    """
+    if not reminder.enabled:
+        raise ReminderDisabledError
+    check_snooze(until, now)
+    moved = reminder
+    if reminder.schedule.recurrence is None and reminder.commitment is None:
+        local = until.astimezone(ZoneInfo(reminder.schedule.timezone))
+        moved = replace(
+            reminder,
+            schedule=replace(
+                reminder.schedule,
+                start_date=local.date(),
+                time_of_day=local.time().replace(tzinfo=None),
+            ),
+        )
+    moved = replace(moved, updated_at=now)
+    # Saving first locks the row against a worker delivering one of its occurrences.
+    await reminders.save(moved)
+    await occurrences.remove_pending(reminder.id)
+    await occurrences.add(
+        Occurrence(
+            id=uuid.uuid4(),
+            reminder_id=reminder.id,
+            scheduled_for=until,
+            status="pending",
+            attempts=0,
+            available_at=until,
+            created_at=now,
+        )
+    )
+    return moved
 
 
 class ReminderService:
@@ -231,6 +284,18 @@ class ReminderService:
         if reschedule:
             await self._occurrences.remove_pending(reminder.id)
             await schedule_next(self._occurrences, updated, now, now)
+        await self._transaction.commit()
+        return await self.get(workspace_id, reminder_id)
+
+    async def snooze(
+        self, workspace_id: uuid.UUID, reminder_id: uuid.UUID, until: datetime
+    ) -> ReminderView:
+        """Fire the reminder next at `until` (see `snooze_reminder`). Works for managed
+        reminders too: it moves one firing without changing what manages it."""
+        reminder = await self._reminders.get(workspace_id, reminder_id)
+        if reminder is None:
+            raise ReminderNotFoundError
+        await snooze_reminder(self._reminders, self._occurrences, reminder, until, self._clock())
         await self._transaction.commit()
         return await self.get(workspace_id, reminder_id)
 
