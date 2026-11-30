@@ -6,6 +6,7 @@ import type {
   FocusSummary,
   MoveTaskRequest,
   RecordFocusSessionRequest,
+  SnoozeTaskRequest,
   Task,
   TaskList,
   TaskListDetail,
@@ -86,6 +87,16 @@ export function completeTask(
     method: "POST",
     token,
   });
+}
+
+/** Put the task off until `until`: due that day and reminded about then. */
+export function snoozeTask(
+  token: string,
+  workspaceId: string,
+  taskId: string,
+  body: SnoozeTaskRequest,
+): Promise<Task> {
+  return request<Task>(taskPath(workspaceId, taskId, "/snooze"), { method: "POST", body, token });
 }
 
 export function reopenTask(token: string, workspaceId: string, taskId: string): Promise<Task> {

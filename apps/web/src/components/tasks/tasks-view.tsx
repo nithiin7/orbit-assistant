@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { SortableList, type SortableMove } from "@/components/ui/sortable";
+import { useSnooze } from "@/hooks/use-snooze";
 import {
   useDeleteTaskWithUndo,
   useLinkedTask,
@@ -104,6 +105,7 @@ function TasksView({ workspaceId }: { workspaceId: string }) {
   const groupIdPrefix = useId();
   // Recomputed on each render, so "today" moves on if the page is left open past midnight.
   const today = localDateString();
+  const snooze = useSnooze();
 
   // Search follows the box after a pause, so each keystroke doesn't send a request.
   useEffect(() => {
@@ -260,6 +262,8 @@ function TasksView({ workspaceId }: { workspaceId: string }) {
       onDelete={remove}
       focusedSeconds={focusTimes.get(task.id)}
       focusing={focus.timer?.taskId === task.id}
+      onSnooze={snooze.task}
+      timeZone={snooze.timeZone}
       onFocus={(item) => {
         focus.start({ workspaceId, taskId: item.id, taskTitle: item.title });
         setAnnouncement(`Focusing on “${item.title}” for 25 minutes.`);

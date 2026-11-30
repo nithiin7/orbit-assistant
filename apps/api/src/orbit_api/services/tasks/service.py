@@ -11,7 +11,9 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from typing import Protocol
+from zoneinfo import ZoneInfo
 
+from orbit_api.services.snooze import check_snooze
 from orbit_api.services.tasks.models import (
     MAX_TASK_LISTS,
     InvalidTaskRecurrenceError,
@@ -19,6 +21,7 @@ from orbit_api.services.tasks.models import (
     Task,
     TaskAnchorNotFoundError,
     TaskChanges,
+    TaskCompletedError,
     TaskDraft,
     TaskList,
     TaskListChanges,
@@ -113,6 +116,18 @@ class OccurrenceReminders(Protocol):
         shift: timedelta,
         now: datetime,
     ) -> None: ...
+
+    async def snooze(
+        self,
+        workspace_id: uuid.UUID,
+        task_id: uuid.UUID,
+        title: str,
+        until: datetime,
+        timezone: str,
+        now: datetime,
+    ) -> None:
+        """Remind about the task at `until`."""
+        ...
 
 
 class TaskService:
@@ -224,6 +239,26 @@ class TaskService:
             )
         await self._transaction.commit()
         return completed
+
+    async def snooze(
+        self, workspace_id: uuid.UUID, task_id: uuid.UUID, until: datetime, timezone: str
+    ) -> Task:
+        """Put the task off until `until`: due that day (`timezone`'s date) unless it is due
+        later already, and reminded about then. A repeating task keeps its rhythm: the series
+        isn't restarted from the new date."""
+        task = await self.get(workspace_id, task_id)
+        if task.status == "completed":
+            raise TaskCompletedError
+        now = self._clock()
+        check_snooze(until, now)
+        day = until.astimezone(ZoneInfo(timezone)).date()
+        updated = task
+        if task.due_date is None or task.due_date < day:
+            updated = replace(task, due_date=day, updated_at=now)
+            await self._tasks.save(updated)
+        await self._reminders.snooze(workspace_id, task.id, task.title, until, timezone, now)
+        await self._transaction.commit()
+        return updated
 
     async def reopen(self, workspace_id: uuid.UUID, task_id: uuid.UUID) -> Task:
         """Reopen the task. Undoing the completion that created a next occurrence takes that

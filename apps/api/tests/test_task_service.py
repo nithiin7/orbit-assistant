@@ -127,6 +127,17 @@ class FakeOccurrenceReminders:
     ) -> None:
         raise NotImplementedError
 
+    async def snooze(
+        self,
+        workspace_id: uuid.UUID,
+        task_id: uuid.UUID,
+        title: str,
+        until: datetime,
+        timezone: str,
+        now: datetime,
+    ) -> None:
+        raise NotImplementedError
+
 
 class Clock:
     def __init__(self) -> None:

@@ -12,6 +12,7 @@ from orbit_api.schemas.tasks import (
     CreateTaskListRequest,
     CreateTaskRequest,
     MoveTaskRequest,
+    SnoozeTaskRequest,
     TaskCompleteParams,
     TaskListDetailResponse,
     TaskListParams,
@@ -23,11 +24,13 @@ from orbit_api.schemas.tasks import (
     UpdateTaskListRequest,
     UpdateTaskRequest,
 )
+from orbit_api.services.snooze import InvalidSnoozeError
 from orbit_api.services.tasks.models import (
     MAX_TASK_LISTS,
     InvalidTaskRecurrenceError,
     InvalidTaskScheduleError,
     TaskAnchorNotFoundError,
+    TaskCompletedError,
     TaskListNameTakenError,
     TaskListNotFoundError,
     TaskNotFoundError,
@@ -145,6 +148,31 @@ async def complete_task(
         raise task_not_found() from None
     except InvalidTaskRecurrenceError as exc:
         raise invalid_recurrence(exc) from None
+
+
+@router.post(
+    "/{task_id}/snooze",
+    summary="Snooze a task",
+    responses={
+        422: {"description": "A time in the past or over a year ahead, or a completed task."}
+    },
+)
+async def snooze_task(
+    task_id: TaskId, body: SnoozeTaskRequest, workspace: WorkspaceDep, tasks: TaskServiceDep
+) -> TaskResponse:
+    """Put the task off until `until`. It becomes due that day (unless it's due later already)
+    and you're reminded then: its reminders that would fire sooner move to `until`, or a
+    one-time reminder is added when none does."""
+    try:
+        return TaskResponse.of(await tasks.snooze(workspace.id, task_id, body.until, body.timezone))
+    except TaskNotFoundError:
+        raise task_not_found() from None
+    except TaskCompletedError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "A completed task can't be snoozed."
+        ) from None
+    except InvalidSnoozeError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
 
 
 @router.post("/{task_id}/reopen", summary="Reopen a task")

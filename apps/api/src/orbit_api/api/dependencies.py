@@ -18,7 +18,7 @@ from orbit_api.repositories.app_lock import build_app_lock_service
 from orbit_api.repositories.avatars import SqlAvatarRepository, SqlCoverRepository
 from orbit_api.repositories.backup import build_backup_service
 from orbit_api.repositories.bookmarks import SqlBookmarkRepository, SqlBookmarkSettings
-from orbit_api.repositories.briefings import build_briefing_service
+from orbit_api.repositories.briefings import build_briefing_service, build_briefing_snoozes
 from orbit_api.repositories.budgets import build_budget_service
 from orbit_api.repositories.calendar import (
     build_calendar_preference_service,
@@ -72,6 +72,7 @@ from orbit_api.services.avatars.service import MAX_COVER_BYTES, AvatarService
 from orbit_api.services.backup.service import BackupService
 from orbit_api.services.bookmarks.service import BookmarkService, LinkFetcher
 from orbit_api.services.briefings.service import BriefingService
+from orbit_api.services.briefings.snoozes import BriefingSnoozes
 from orbit_api.services.budgets.service import BudgetService
 from orbit_api.services.calendar.service import CalendarPreferenceService, CalendarService
 from orbit_api.services.commitments.service import CommitmentService
@@ -552,6 +553,13 @@ def get_briefing_service(session: SessionDep, store: AttachmentStoreDep) -> Brie
 
 
 BriefingServiceDep = Annotated[BriefingService, Depends(get_briefing_service)]
+
+
+def get_briefing_snoozes(session: SessionDep) -> BriefingSnoozes:
+    return build_briefing_snoozes(session)
+
+
+BriefingSnoozesDep = Annotated[BriefingSnoozes, Depends(get_briefing_snoozes)]
 
 
 def get_search_service(

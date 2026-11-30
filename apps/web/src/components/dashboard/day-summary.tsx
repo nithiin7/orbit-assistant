@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { SnoozeMenu } from "@/components/snooze/snooze-menu";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -105,11 +106,14 @@ export function DaySummary({
   timeZone,
   onRefresh,
   onSettings,
+  onSnooze,
 }: {
   briefing: NarratedBriefing;
   timeZone: string;
   onRefresh: () => void;
   onSettings: () => void;
+  /** Snooze a focus item (by `ref.key`) until `until`; it leaves the list until then. */
+  onSnooze?: (key: string, until: Date) => Promise<unknown>;
 }) {
   const { narrative, content } = briefing;
   const hrefs = briefingItemHrefs(content, briefing.date);
@@ -154,10 +158,13 @@ export function DaySummary({
                   ) : null}
                 </>
               );
-              const card =
-                "block h-full rounded-lg border bg-background/70 px-3 py-2.5 transition-colors duration-150";
+              const card = cn(
+                "block h-full rounded-lg border bg-background/70 px-3 py-2.5 transition-colors duration-150",
+                // Room for the snooze button in the corner.
+                onSnooze && "pr-10",
+              );
               return (
-                <li key={priority.key}>
+                <li key={priority.key} className="group relative">
                   {href ? (
                     <Link
                       href={href}
@@ -171,6 +178,14 @@ export function DaySummary({
                   ) : (
                     <div className={card}>{body}</div>
                   )}
+                  {onSnooze ? (
+                    <SnoozeMenu
+                      itemTitle={priority.title}
+                      timeZone={timeZone}
+                      onSnooze={(until) => onSnooze(priority.key, until)}
+                      className="absolute top-1.5 right-1.5 size-7 bg-background/80 text-muted-foreground pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 pointer-fine:aria-expanded:opacity-100"
+                    />
+                  ) : null}
                 </li>
               );
             })}

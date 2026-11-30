@@ -155,6 +155,39 @@ describe("TodayWidget summary", () => {
     expect(posted(api, "/narrative")).toBe(1);
   });
 
+  it("snoozes a focus item: the task first, then the card leaves the list", async () => {
+    const user = userEvent.setup();
+    const sent: { path: string; body: unknown }[] = [];
+    const record = (request: MockRequest) => {
+      sent.push({ path: request.path, body: request.body });
+    };
+    mockApi({
+      ...routes(true),
+      [`GET ${BR}/today`]: json(briefingFixture({ content, narrative })),
+      [`POST ${WS}/tasks/t1/snooze`]: (request) => {
+        record(request);
+        return Response.json({ id: "t1" });
+      },
+      [`POST ${BR}/snoozes`]: (request) => {
+        record(request);
+        return new Response(null, { status: 204 });
+      },
+    });
+
+    await renderSignedIn(<TodayWidget />);
+    await user.click(await screen.findByRole("button", { name: "Snooze “File taxes”" }));
+    await user.click(screen.getByRole("menuitem", { name: /^Tomorrow/ }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: /File taxes/ })).not.toBeInTheDocument(),
+    );
+    expect(sent.map((entry) => entry.path)).toEqual([`${WS}/tasks/t1/snooze`, `${BR}/snoozes`]);
+    const [task, item] = sent.map((entry) => entry.body as Record<string, string>);
+    expect(item).toEqual({ key: "task:t1", until: task?.until });
+    expect(task?.timezone).toBeTruthy();
+    expect(await screen.findByText(/^Snoozed until /)).toBeInTheDocument();
+  });
+
   it("explains a failed summary quietly and lets the person try again", async () => {
     const user = userEvent.setup();
     let attempts = 0;

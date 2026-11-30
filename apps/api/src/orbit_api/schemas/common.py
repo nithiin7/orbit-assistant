@@ -3,7 +3,7 @@
 import unicodedata
 from typing import Annotated, Any
 
-from pydantic import AfterValidator, BeforeValidator, StringConstraints
+from pydantic import AfterValidator, AwareDatetime, BeforeValidator, Field, StringConstraints
 
 from orbit_api.services.reminders.recurrence import is_valid_timezone
 
@@ -74,6 +74,13 @@ TimeZoneName = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=64),
     AfterValidator(_known_timezone),
+]
+
+# When something snoozed comes back: in the future and at most a year ahead (checked by the
+# service, against its own clock).
+SnoozeUntil = Annotated[
+    AwareDatetime,
+    Field(description="When it comes back, with a UTC offset. In the future, within a year."),
 ]
 
 # Normalized for comparison: trimmed and lowercase. Deliberately permissive; it is a sign-in

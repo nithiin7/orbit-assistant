@@ -35,6 +35,7 @@ export type TaskSummary = Schemas["TaskSummaryResponse"];
 export type CreateTaskRequest = Schemas["CreateTaskRequest"];
 export type UpdateTaskRequest = Schemas["UpdateTaskRequest"];
 export type MoveTaskRequest = Schemas["MoveTaskRequest"];
+export type SnoozeTaskRequest = Schemas["SnoozeTaskRequest"];
 /** Filters, sorting, and paging accepted when listing tasks. */
 export type TaskListQuery = NonNullable<
   paths["/api/v1/workspaces/{workspace_id}/tasks"]["get"]["parameters"]["query"]
@@ -157,6 +158,7 @@ export type BriefingQuery = NonNullable<
   paths["/api/v1/workspaces/{workspace_id}/briefings/today"]["get"]["parameters"]["query"]
 >;
 export type BriefingRegenerateRequest = Schemas["BriefingRegenerateRequest"];
+export type SnoozeBriefingItemRequest = Schemas["SnoozeBriefingItemRequest"];
 export type BriefingNarrative = Schemas["BriefingNarrativeResponse"];
 export type BriefingSettings = Schemas["BriefingSettingsBody"];
 export type BriefingHistoryQuery = NonNullable<
@@ -210,6 +212,7 @@ export type RecurrenceFrequency = Recurrence["frequency"];
 export type Weekday = NonNullable<Recurrence["weekdays"]>[number];
 export type CreateReminderRequest = Schemas["CreateReminderRequest"];
 export type UpdateReminderRequest = Schemas["UpdateReminderRequest"];
+export type SnoozeReminderRequest = Schemas["SnoozeReminderRequest"];
 /** Filters and paging accepted when listing reminders. */
 export type ReminderListQuery = NonNullable<
   paths["/api/v1/workspaces/{workspace_id}/reminders"]["get"]["parameters"]["query"]

@@ -760,7 +760,35 @@ Reminders: `/api/v1/workspaces/{workspace_id}/reminders` (CRUD, `WorkspaceDep`).
 - Delivery granularity is the poll interval; `overdue` until delivered.
 - Notifications go to the workspace owner (its only member). Shared workspaces would need
   per-member delivery and membership checks.
-- No snooze, recurrence end date/count, "every N days/weeks", or history beyond the inbox.
+- No recurrence end date/count, "every N days/weeks", or history beyond the inbox.
+
+### Snooze
+
+One set of choices everywhere (`lib/snooze`, `components/snooze/snooze-menu.tsx`): **later
+today** (three hours on, rounded up to the half hour; not offered once that passes 22:00),
+**tomorrow** at 9:00, **next week** (the next Monday at 9:00), or **a picked date** at 9:00, all on
+the viewer's clock. The web computes the instant; the API takes `until` (with an offset) and
+requires it to be in the future and at most a year ahead (`services/snooze.py`, 422 otherwise).
+Each module honors it in its own way:
+
+- **Reminders** (`POST /reminders/{id}/snooze`; row menu, and the bell for reminder
+  notifications, which also marks them read). `snooze_reminder` replaces the pending occurrence
+  with one at `until`. A plain one-time reminder's schedule moves there too; a repeating or
+  managed one keeps its schedule, and delivery carries on from `until` (so a week's snooze
+  skips that week's firings). A reminder that is off can't be snoozed (422). Editing the
+  schedule, or a managing record re-pointing its reminder, replaces the snoozed occurrence.
+- **Tasks** (`POST /tasks/{id}/snooze` with `until` and `timezone`; row menu, open tasks only).
+  The due date moves to that day unless the task is due later already; a repeating task keeps
+  its series anchor. Its switched-on reminders that would fire before `until` (or have nothing
+  left to fire) are snoozed to `until`; if none moves, a one-time reminder titled after the task
+  is added at `until`. So "later today" means "remind me then". Completed tasks: 422.
+- **Briefing items** (`POST /briefings/snoozes` with the item's `ref.key`; the dashboard's focus
+  cards). `briefing_snoozes` (migration 0056, RLS on PostgreSQL, one row per workspace, person,
+  and key; ended rows are removed on the person's next snooze) hides the item from the
+  briefing's focus list (`narrative.priorities`) and `summary.attention` in every briefing
+  response until `until`. Sections still list it, and the stored snapshot is unchanged. For
+  task and reminder items the web snoozes the record first. Excluded from backups (a
+  per-person, short-lived preference about derived snapshots).
 
 ### Push notifications
 

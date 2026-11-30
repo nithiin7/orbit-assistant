@@ -5,6 +5,7 @@ import { AlarmClock, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useId } from "react";
 
+import { SnoozeMenu } from "@/components/snooze/snooze-menu";
 import { TaskListBadge } from "@/components/tasks/task-meta";
 import { Button } from "@/components/ui/button";
 import { fireGroupOf, formatOccurrence, occurrenceParts, statusHint } from "@/lib/reminders";
@@ -30,6 +31,8 @@ type ReminderItemProps = {
   onToggle: (reminder: Reminder) => void;
   onEdit: (reminder: Reminder) => void;
   onDelete: (reminder: Reminder) => void;
+  /** Snooze it until `until`; offered while it's switched on. */
+  onSnooze?: (reminder: Reminder, until: Date) => Promise<unknown>;
 };
 
 /** When it fires next, or last fired, on the reminder's own clock. Plain text, for the dashboard. */
@@ -58,6 +61,7 @@ export function ReminderItem({
   onToggle,
   onEdit,
   onDelete,
+  onSnooze,
 }: ReminderItemProps) {
   const titleId = useId();
   const hint = statusHint(reminder);
@@ -133,6 +137,14 @@ export function ReminderItem({
       </div>
 
       <div className="flex shrink-0 items-center gap-1 self-center">
+        {onSnooze && reminder.enabled ? (
+          <SnoozeMenu
+            itemTitle={reminder.title}
+            timeZone={viewerTimeZone}
+            onSnooze={(until) => onSnooze(reminder, until)}
+            className="size-8 text-muted-foreground pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 pointer-fine:aria-expanded:opacity-100"
+          />
+        ) : null}
         {managed ? null : (
           <Button
             variant="ghost"
