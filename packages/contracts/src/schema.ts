@@ -1098,6 +1098,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/tasks/{task_id}/snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Snooze a task
+         * @description Put the task off until `until`. It becomes due that day (unless it's due later already)
+         *     and you're reminded then: its reminders that would fire sooner move to `until`, or a
+         *     one-time reminder is added when none does.
+         */
+        post: operations["snooze_task_api_v1_workspaces__workspace_id__tasks__task_id__snooze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/tasks/{task_id}/reopen": {
         parameters: {
             query?: never;
@@ -2073,6 +2095,28 @@ export interface paths {
          *     replaces the next occurrence.
          */
         patch: operations["update_reminder_api_v1_workspaces__workspace_id__reminders__reminder_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/reminders/{reminder_id}/snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Snooze a reminder
+         * @description Fire it next at `until`. A one-time reminder moves there; a repeating one, or one that
+         *     Finance, Calendar, Habits, Documents, or People manage, moves only its next firing and then
+         *     carries on with its schedule from `until`.
+         */
+        post: operations["snooze_reminder_api_v1_workspaces__workspace_id__reminders__reminder_id__snooze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/workspaces/{workspace_id}/finance/accounts": {
@@ -6218,6 +6262,28 @@ export interface paths {
          */
         put: operations["put_settings_api_v1_workspaces__workspace_id__briefings_settings_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/briefings/snoozes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Snooze a briefing item
+         * @description Leave the item out of your briefing's focus and attention lists until `until`, replacing
+         *     an earlier snooze of it. Its section still lists it, and the record itself is unchanged:
+         *     snooze a task or reminder through its own endpoint to move it.
+         */
+        post: operations["snooze_item_api_v1_workspaces__workspace_id__briefings_snoozes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -20319,6 +20385,43 @@ export interface components {
              */
             updated_at: string;
         };
+        /** SnoozeBriefingItemRequest */
+        SnoozeBriefingItemRequest: {
+            /**
+             * Key
+             * @description The item's `ref.key`, as the briefing gives it.
+             */
+            key: string;
+            /**
+             * Until
+             * Format: date-time
+             * @description When it comes back, with a UTC offset. In the future, within a year.
+             */
+            until: string;
+        };
+        /** SnoozeReminderRequest */
+        SnoozeReminderRequest: {
+            /**
+             * Until
+             * Format: date-time
+             * @description When it comes back, with a UTC offset. In the future, within a year.
+             */
+            until: string;
+        };
+        /** SnoozeTaskRequest */
+        SnoozeTaskRequest: {
+            /**
+             * Until
+             * Format: date-time
+             * @description When it comes back, with a UTC offset. In the future, within a year.
+             */
+            until: string;
+            /**
+             * Timezone
+             * @description Where the snooze time's date is the new due date, and the time zone of a reminder added for it.
+             */
+            timezone: string;
+        };
         /** SpeakVoiceRequest */
         SpeakVoiceRequest: {
             /** Text */
@@ -25954,6 +26057,55 @@ export interface operations {
             };
         };
     };
+    snooze_task_api_v1_workspaces__workspace_id__tasks__task_id__snooze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The task's ID. */
+                task_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnoozeTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or task does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A time in the past or over a year ahead, or a completed task. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     reopen_task_api_v1_workspaces__workspace_id__tasks__task_id__reopen_post: {
         parameters: {
             query?: never;
@@ -29769,6 +29921,55 @@ export interface operations {
                 content?: never;
             };
             /** @description Invalid input, a task outside this workspace, or a one-time reminder in the past. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    snooze_reminder_api_v1_workspaces__workspace_id__reminders__reminder_id__snooze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The reminder's ID. */
+                reminder_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnoozeReminderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or reminder does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A time in the past or over a year ahead, or a reminder that is off. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -45817,6 +46018,58 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    snooze_item_api_v1_workspaces__workspace_id__briefings_snoozes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnoozeBriefingItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The item was snoozed at the same moment by another request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unknown key, or a time in the past or over a year ahead. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

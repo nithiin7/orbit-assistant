@@ -3705,6 +3705,76 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/tasks/{task_id}/snooze": {
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Snooze a task",
+        "description": "Put the task off until `until`. It becomes due that day (unless it's due later already)\nand you're reminded then: its reminders that would fire sooner move to `until`, or a\none-time reminder is added when none does.",
+        "operationId": "snooze_task_api_v1_workspaces__workspace_id__tasks__task_id__snooze_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The task's ID.",
+              "title": "Task Id"
+            },
+            "description": "The task's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnoozeTaskRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or task does not exist or is not accessible."
+          },
+          "422": {
+            "description": "A time in the past or over a year ahead, or a completed task."
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/tasks/{task_id}/reopen": {
       "post": {
         "tags": [
@@ -8718,6 +8788,76 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/reminders/{reminder_id}/snooze": {
+      "post": {
+        "tags": [
+          "reminders"
+        ],
+        "summary": "Snooze a reminder",
+        "description": "Fire it next at `until`. A one-time reminder moves there; a repeating one, or one that\nFinance, Calendar, Habits, Documents, or People manage, moves only its next firing and then\ncarries on with its schedule from `until`.",
+        "operationId": "snooze_reminder_api_v1_workspaces__workspace_id__reminders__reminder_id__snooze_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "reminder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The reminder's ID.",
+              "title": "Reminder Id"
+            },
+            "description": "The reminder's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnoozeReminderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or reminder does not exist or is not accessible."
+          },
+          "422": {
+            "description": "A time in the past or over a year ahead, or a reminder that is off."
           }
         }
       }
@@ -32655,6 +32795,60 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/briefings/snoozes": {
+      "post": {
+        "tags": [
+          "briefings"
+        ],
+        "summary": "Snooze a briefing item",
+        "description": "Leave the item out of your briefing's focus and attention lists until `until`, replacing\nan earlier snooze of it. Its section still lists it, and the record itself is unchanged:\nsnooze a task or reminder through its own endpoint to move it.",
+        "operationId": "snooze_item_api_v1_workspaces__workspace_id__briefings_snoozes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnoozeBriefingItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace does not exist or is not accessible."
+          },
+          "409": {
+            "description": "The item was snoozed at the same moment by another request."
+          },
+          "422": {
+            "description": "An unknown key, or a time in the past or over a year ahead."
           }
         }
       }
@@ -70014,6 +70208,70 @@
           "updated_at"
         ],
         "title": "SnapshotResponse"
+      },
+      "SnoozeBriefingItemRequest": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "^[a-z_]{1,32}:[0-9a-f-]{36}(:[0-9A-Za-z:+.\\-]{1,40})?$",
+            "title": "Key",
+            "description": "The item's `ref.key`, as the briefing gives it."
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until",
+            "description": "When it comes back, with a UTC offset. In the future, within a year."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "until"
+        ],
+        "title": "SnoozeBriefingItemRequest"
+      },
+      "SnoozeReminderRequest": {
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until",
+            "description": "When it comes back, with a UTC offset. In the future, within a year."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "until"
+        ],
+        "title": "SnoozeReminderRequest"
+      },
+      "SnoozeTaskRequest": {
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until",
+            "description": "When it comes back, with a UTC offset. In the future, within a year."
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "description": "Where the snooze time's date is the new due date, and the time zone of a reminder added for it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "until",
+          "timezone"
+        ],
+        "title": "SnoozeTaskRequest"
       },
       "SpeakVoiceRequest": {
         "properties": {
