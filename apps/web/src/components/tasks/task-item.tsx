@@ -4,6 +4,7 @@ import type { Task, TaskListDetail } from "@orbit/contracts";
 import { Timer, Trash2 } from "lucide-react";
 import { useId } from "react";
 
+import { SnoozeMenu } from "@/components/snooze/snooze-menu";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DragHandle, type SortableItem, useSortableItem } from "@/components/ui/sortable";
@@ -25,6 +26,9 @@ type TaskItemProps = {
   focusing?: boolean;
   /** Start the focus timer on the task; open tasks only. */
   onFocus?: (task: Task) => void;
+  /** Snooze the task until `until` (on `timeZone`'s clock); open tasks only. */
+  onSnooze?: (task: Task, until: Date) => Promise<unknown>;
+  timeZone?: string;
   /** Set by `SortableTaskItem`: the row can be dragged by a handle. */
   sortable?: SortableItem;
   /**
@@ -47,6 +51,8 @@ export function TaskItem({
   focusedSeconds = 0,
   focusing = false,
   onFocus,
+  onSnooze,
+  timeZone,
   sortable,
   leaving = false,
   onLeft,
@@ -150,6 +156,14 @@ export function TaskItem({
               >
                 <Timer aria-hidden="true" />
               </Button>
+            ) : null}
+            {onSnooze && timeZone && !completed ? (
+              <SnoozeMenu
+                itemTitle={task.title}
+                timeZone={timeZone}
+                onSnooze={(until) => onSnooze(task, until)}
+                className="size-8 text-muted-foreground pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 pointer-fine:aria-expanded:opacity-100"
+              />
             ) : null}
             <Button
               variant="ghost"

@@ -18,6 +18,7 @@ import {
   useReminderList,
   useReminderMutations,
 } from "@/hooks/use-reminders";
+import { useSnooze } from "@/hooks/use-snooze";
 import { useTaskList } from "@/hooks/use-tasks";
 import {
   type FireGroupKey,
@@ -114,6 +115,7 @@ function RemindersView({ workspaceId }: { workspaceId: string }) {
     }
   };
 
+  const snooze = useSnooze();
   const deleteWithUndo = useDeleteReminderWithUndo(workspaceId, mutations.remove.mutateAsync);
   const remove = (reminder: Reminder) => {
     setActionError(null);
@@ -130,6 +132,7 @@ function RemindersView({ workspaceId }: { workspaceId: string }) {
       onToggle={(item) => void toggle(item)}
       onEdit={setDialog}
       onDelete={remove}
+      onSnooze={snooze.reminder}
     />
   );
   const listClassName = cn(

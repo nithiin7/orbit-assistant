@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBriefingSettings, useDailySummary } from "@/hooks/use-briefing";
+import { useSnooze } from "@/hooks/use-snooze";
 import { useTodayOverview } from "@/hooks/use-today-overview";
 import { calendarHref } from "@/lib/calendar";
 import { firstName, formatDayHeading, greeting, hourIn } from "@/lib/dashboard";
@@ -35,6 +36,7 @@ export function TodayWidget() {
   const user = useCurrentUser();
   const { resource, reload, refreshing, timeZone } = useTodayOverview();
   const daily = useDailySummary();
+  const snooze = useSnooze();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const name = firstName(user.display_name);
   const hello = `${greeting(hourIn(timeZone))}${name ? `, ${name}` : ""}`;
@@ -75,6 +77,7 @@ export function TodayWidget() {
             timeZone={timeZone}
             onRefresh={daily.refresh}
             onSettings={() => setSettingsOpen(true)}
+            onSnooze={snooze.briefingItem}
           />
         ) : null}
         {daily.summary.status === "failed" ? (
