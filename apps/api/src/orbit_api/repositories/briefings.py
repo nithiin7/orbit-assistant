@@ -11,11 +11,12 @@ from datetime import date, datetime
 from typing import Any, Final, cast
 
 from pydantic import TypeAdapter
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from orbit_api.db.models import (
     BriefingSettingsModel,
+    BriefingSnoozeModel,
     DailyBriefingModel,
     UserModel,
     WorkspaceModel,
@@ -53,6 +54,7 @@ from orbit_api.services.briefings.models import (
     Source,
 )
 from orbit_api.services.briefings.service import BriefingService, ScheduledBriefing
+from orbit_api.services.briefings.snoozes import BriefingSnoozes
 from orbit_api.services.reminders.service import ReminderService
 from orbit_api.services.shopping.service import ShoppingService
 from orbit_api.system.attachment_store import FileAttachmentStore
@@ -292,6 +294,58 @@ class SqlBriefingSettings:
             for workspace_id, user_id, prepare_at, timezone in rows
             if prepare_at is not None
         ]
+
+
+class SqlBriefingSnoozes:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def put(
+        self,
+        workspace_id: uuid.UUID,
+        user_id: uuid.UUID,
+        key: str,
+        until: datetime,
+        now: datetime,
+    ) -> None:
+        mine = (
+            BriefingSnoozeModel.workspace_id == workspace_id,
+            BriefingSnoozeModel.user_id == user_id,
+        )
+        # Replacing an earlier snooze of the same item keeps the unique key simple.
+        await self._session.execute(
+            delete(BriefingSnoozeModel)
+            .where(*mine)
+            .where((BriefingSnoozeModel.item_key == key) | (BriefingSnoozeModel.until <= now))
+            .execution_options(synchronize_session=False)
+        )
+        self._session.add(
+            BriefingSnoozeModel(
+                id=uuid.uuid4(),
+                workspace_id=workspace_id,
+                user_id=user_id,
+                item_key=key,
+                until=until,
+                created_at=now,
+            )
+        )
+        await flush(self._session)
+
+    async def active(
+        self, workspace_id: uuid.UUID, user_id: uuid.UUID, now: datetime
+    ) -> frozenset[str]:
+        keys = await self._session.scalars(
+            select(BriefingSnoozeModel.item_key).where(
+                BriefingSnoozeModel.workspace_id == workspace_id,
+                BriefingSnoozeModel.user_id == user_id,
+                BriefingSnoozeModel.until > now,
+            )
+        )
+        return frozenset(keys)
+
+
+def build_briefing_snoozes(session: AsyncSession) -> BriefingSnoozes:
+    return BriefingSnoozes(SqlBriefingSnoozes(session), SqlTransaction(session))
 
 
 def build_briefing_service(

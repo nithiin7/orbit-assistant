@@ -181,5 +181,9 @@ class ReminderManagedError(Exception):
     """The reminder belongs to a loan, subscription, or bill, which manages its schedule."""
 
 
+class ReminderDisabledError(Exception):
+    """A reminder that is switched off can't be snoozed; switch it on first."""
+
+
 class ReminderInPastError(Exception):
     """A one-time reminder was scheduled, or re-enabled, at a time that has already passed."""

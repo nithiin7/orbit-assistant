@@ -12,16 +12,19 @@ from orbit_api.schemas.reminders import (
     ReminderListParams,
     ReminderListResponse,
     ReminderResponse,
+    SnoozeReminderRequest,
     UpcomingRemindersParams,
     UpcomingRemindersResponse,
     UpdateReminderRequest,
 )
 from orbit_api.services.reminders.models import (
+    ReminderDisabledError,
     ReminderInPastError,
     ReminderManagedError,
     ReminderNotFoundError,
     ReminderTaskNotFoundError,
 )
+from orbit_api.services.snooze import InvalidSnoozeError
 
 router = APIRouter(
     prefix="/workspaces/{workspace_id}/reminders",
@@ -146,6 +149,35 @@ async def update_reminder(
         raise task_not_found() from None
     except ReminderInPastError:
         raise in_the_past() from None
+    return ReminderResponse.of(view)
+
+
+@router.post(
+    "/{reminder_id}/snooze",
+    summary="Snooze a reminder",
+    responses={
+        422: {"description": "A time in the past or over a year ahead, or a reminder that is off."}
+    },
+)
+async def snooze_reminder(
+    reminder_id: ReminderId,
+    body: SnoozeReminderRequest,
+    workspace: WorkspaceDep,
+    reminders: ReminderServiceDep,
+) -> ReminderResponse:
+    """Fire it next at `until`. A one-time reminder moves there; a repeating one, or one that
+    Finance, Calendar, Habits, Documents, or People manage, moves only its next firing and then
+    carries on with its schedule from `until`."""
+    try:
+        view = await reminders.snooze(workspace.id, reminder_id, body.until)
+    except ReminderNotFoundError:
+        raise reminder_not_found() from None
+    except ReminderDisabledError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Turn the reminder on to snooze it."
+        ) from None
+    except InvalidSnoozeError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
     return ReminderResponse.of(view)
 
 

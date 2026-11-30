@@ -13,7 +13,7 @@ from pydantic import (
     model_validator,
 )
 
-from orbit_api.schemas.common import TimeZoneName, multi_line
+from orbit_api.schemas.common import SnoozeUntil, TimeZoneName, multi_line
 from orbit_api.schemas.tasks import Title
 from orbit_api.services.reminders.models import (
     CommitmentLink,
@@ -296,3 +296,9 @@ class UpdateReminderRequest(BaseModel):
                 else UNSET
             ),
         )
+
+
+class SnoozeReminderRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    until: SnoozeUntil

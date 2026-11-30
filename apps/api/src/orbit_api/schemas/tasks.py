@@ -14,7 +14,13 @@ from pydantic import (
     model_validator,
 )
 
-from orbit_api.schemas.common import SearchText, multi_line, single_line
+from orbit_api.schemas.common import (
+    SearchText,
+    SnoozeUntil,
+    TimeZoneName,
+    multi_line,
+    single_line,
+)
 from orbit_api.services.tasks.models import (
     MAX_TASK_REPEAT_INTERVAL,
     Task,
@@ -388,3 +394,13 @@ class UpdateTaskListRequest(BaseModel):
 
 def _schedule(start: datetime | None, end: datetime | None) -> TaskSchedule | None:
     return TaskSchedule(start=start, end=end) if start is not None and end is not None else None
+
+
+class SnoozeTaskRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    until: SnoozeUntil
+    timezone: TimeZoneName = Field(
+        description="Where the snooze time's date is the new due date, and the time zone of a "
+        "reminder added for it."
+    )
