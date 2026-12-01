@@ -22,7 +22,7 @@ dependencies = [
   "python-dateutil>=4.0.0,<5",
   "sqlalchemy[asyncio]>=2.1.6,<2.2",
   "tzdata>=2026.6",
-  "uvicorn[standard]>=0.54.0,<0.55",
+  "uvicorn[standard]>=0.55.0,<0.56",
   "webauthn>=3.0.1,<4",
   "xlrd>=2.0,<3",
 ]
