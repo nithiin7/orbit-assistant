@@ -112,7 +112,7 @@ export function CalendarWidget() {
   return (
     <section aria-labelledby="calendar-widget-heading" className="h-full">
       <Card className={cn("h-full", WIDGET_CARD_CLASS)} aria-busy={loading}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
           <h2
             id="calendar-widget-heading"
             className="flex items-center gap-2.5 text-base font-semibold"

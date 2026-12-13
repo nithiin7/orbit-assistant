@@ -316,14 +316,16 @@ describe("Dashboard", () => {
 
     await user.click(screen.getByRole("button", { name: "Move Tasks earlier" }));
 
-    expect(widgetOrder().slice(0, 4)).toEqual([
+    expect(widgetOrder().slice(0, 5)).toEqual([
       "Today widget",
+      "Activity rings widget",
       "Quick actions widget",
       "Tasks widget",
       "Agenda widget",
     ]);
     expect(screen.getByRole("button", { name: "Move Tasks earlier" })).toHaveFocus();
 
+    await user.click(screen.getByRole("button", { name: "Move Tasks earlier" }));
     await user.click(screen.getByRole("button", { name: "Move Tasks earlier" }));
     await user.click(screen.getByRole("button", { name: "Move Tasks earlier" }));
 

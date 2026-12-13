@@ -26,7 +26,7 @@ export function PeopleWidget() {
   return (
     <section aria-labelledby="people-widget-heading" className="h-full">
       <Card className={cn("h-full", WIDGET_CARD_CLASS)}>
-        <div className="flex items-center justify-between gap-3 border-b px-5 py-4">
+        <div className="flex items-center justify-between gap-3 px-5 pt-4">
           <h2
             id="people-widget-heading"
             className="flex items-center gap-2.5 text-base font-semibold"

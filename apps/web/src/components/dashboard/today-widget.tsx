@@ -7,14 +7,17 @@ import {
   CheckSquare,
   Clock,
   type LucideIcon,
+  Moon,
   RefreshCw,
   Sparkles,
+  Sun,
 } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBriefingSettings, useDailySummary } from "@/hooks/use-briefing";
 import { useSnooze } from "@/hooks/use-snooze";
@@ -39,24 +42,34 @@ export function TodayWidget() {
   const snooze = useSnooze();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const name = firstName(user.display_name);
-  const hello = `${greeting(hourIn(timeZone))}${name ? `, ${name}` : ""}`;
+  const hour = hourIn(timeZone);
+  const hello = `${greeting(hour)}${name ? `, ${name}` : ""}`;
+  // A faint sun by day and moon by night, behind the greeting.
+  const Mark = hour >= 6 && hour < 18 ? Sun : Moon;
 
   return (
     <section aria-labelledby="today-heading" className="h-full">
       <Card
-        className="h-full rounded-2xl bg-linear-to-br from-brand-subtle/80 via-card to-card p-5 shadow-elevation-1 sm:p-6"
+        className="@container/today relative h-full overflow-hidden rounded-2xl bg-linear-to-br from-brand-subtle/80 via-card to-card p-5 shadow-elevation-1 sm:p-6 @3xl/today:p-7"
         aria-busy={resource.status === "loading"}
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <h2 id="today-heading" className="text-xl font-semibold tracking-tight text-balance">
-              {hello}
-            </h2>
-            <p className="text-sm text-muted-foreground">
+        <Mark
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-8 -right-8 size-48 -rotate-12 text-brand opacity-[0.06]"
+        />
+        <div className="relative flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold tracking-wider text-brand uppercase">
               {resource.status === "success"
                 ? formatDayHeading(resource.data.date)
-                : "Here’s your day."}
+                : "Here’s your day"}
             </p>
+            <h2
+              id="today-heading"
+              className="text-2xl font-semibold tracking-tight text-balance @3xl/today:text-3xl"
+            >
+              {hello}
+            </h2>
           </div>
           <Button
             variant="ghost"
@@ -85,10 +98,10 @@ export function TodayWidget() {
         ) : null}
 
         {resource.status === "loading" ? (
-          <div className="@container mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="relative mt-5 grid grid-cols-2 gap-3 @2xl/today:grid-cols-4">
             <span className="sr-only">Loading today’s overview…</span>
             {[0, 1, 2, 3].map((item) => (
-              <Skeleton key={item} className="h-16" />
+              <Skeleton key={item} className="h-[5.5rem] rounded-xl" />
             ))}
           </div>
         ) : resource.status === "error" ? (
@@ -137,10 +150,11 @@ function TodayContent({ overview, timeZone }: { overview: TodayOverview; timeZon
   const next = events?.next;
 
   return (
-    <div className="mt-5 space-y-4">
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="relative mt-5 space-y-4">
+      <ul className="grid grid-cols-2 gap-3 @2xl/today:grid-cols-4">
         <Stat
           icon={CalendarDays}
+          tone="blue"
           label="Events today"
           href={calendarHref({ view: "day", date: overview.date })}
           unavailable={missing("events")}
@@ -149,6 +163,7 @@ function TodayContent({ overview, timeZone }: { overview: TodayOverview; timeZon
         />
         <Stat
           icon={CheckSquare}
+          tone="green"
           label="Tasks due"
           href="/tasks"
           unavailable={missing("tasks")}
@@ -158,6 +173,7 @@ function TodayContent({ overview, timeZone }: { overview: TodayOverview; timeZon
         />
         <Stat
           icon={Sparkles}
+          tone="violet"
           label="Habits done"
           href="/habits"
           unavailable={missing("habits")}
@@ -172,6 +188,7 @@ function TodayContent({ overview, timeZone }: { overview: TodayOverview; timeZon
         />
         <Stat
           icon={AlarmClock}
+          tone="amber"
           label="Reminders today"
           href="/reminders"
           unavailable={missing("reminders")}
@@ -223,7 +240,8 @@ function describeStart(startAt: string, now: string, timeZone: string): string {
 }
 
 function Stat({
-  icon: Icon,
+  icon,
+  tone,
   label,
   href,
   value,
@@ -232,6 +250,7 @@ function Stat({
   urgent = false,
 }: {
   icon: LucideIcon;
+  tone: IconChipTone;
   label: string;
   href: string;
   value: ReactNode;
@@ -243,13 +262,11 @@ function Stat({
     <li>
       <Link
         href={href}
-        className="block h-full rounded-lg border bg-background/70 px-3 py-2.5 transition-colors duration-150 outline-none hover:border-foreground/15 focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative block h-full rounded-xl border bg-card/80 p-4 backdrop-blur-sm transition-[transform,border-color,box-shadow] duration-150 outline-none hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-elevation-1 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:translate-y-0"
       >
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Icon className="size-3.5" aria-hidden="true" />
-          {label}
-        </span>
-        <span className="block text-xl font-semibold tabular-nums">
+        <IconChip icon={icon} tone={tone} className="absolute top-3 right-3 size-7 rounded-lg" />
+        <span className="block pr-8 text-xs text-muted-foreground">{label}</span>
+        <span className="mt-1 block text-2xl font-semibold tracking-tight tabular-nums">
           {unavailable ? (
             <>
               <span aria-hidden="true">—</span>

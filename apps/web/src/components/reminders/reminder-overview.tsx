@@ -21,7 +21,7 @@ export function ReminderOverview() {
   return (
     <section aria-labelledby="reminder-overview-heading" className="h-full">
       <Card className={cn("h-full", WIDGET_CARD_CLASS)} aria-busy={resource.status === "loading"}>
-        <div className="flex items-center justify-between gap-3 border-b px-5 py-4">
+        <div className="flex items-center justify-between gap-3 px-5 pt-4">
           <h2
             id="reminder-overview-heading"
             className="flex items-center gap-2.5 text-base font-semibold"

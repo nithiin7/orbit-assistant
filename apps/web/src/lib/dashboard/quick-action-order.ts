@@ -12,6 +12,7 @@ export const quickActionIds = [
   "workout",
   "document",
   "water",
+  "activity",
   "routine",
 ] as const;
 

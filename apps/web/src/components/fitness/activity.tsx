@@ -67,7 +67,14 @@ import {
 import { cn } from "@/utils/common";
 import { addDays, parseCalendarDate } from "@/utils/dates";
 
-import { ActivityRings, describeRings, KIND_ICONS, ringOf, RINGS } from "./activity-rings";
+import {
+  ActivityRings,
+  describeRings,
+  KIND_ICONS,
+  ringCheer,
+  ringOf,
+  RINGS,
+} from "./activity-rings";
 import { Loaded, shortDate, type ViewTab, ViewTabs } from "./shared";
 
 type ActivityTab = "today" | "history";
@@ -160,24 +167,8 @@ export function ActivityView({ workspaceId, today }: { workspaceId: string; toda
   }
 
   function cheer(saved: Activity) {
-    const { closed, allClosed } = ringsClosedBySave(list, saved, goals);
-    if (closed.length === 0) return;
-    if (allClosed) {
-      celebrate({
-        icon: "trophy",
-        title: "All rings closed!",
-        message: "Every goal met for the day. Brilliant.",
-        big: true,
-      });
-      return;
-    }
-    const names = closed.map((key) => RINGS[key].label).join(" and ");
-    celebrate({
-      icon: closed.includes("sleep") ? "moon" : "party",
-      title: `${names} ring closed!`,
-      message: "Nice work. Keep the others going.",
-      big: false,
-    });
+    const cheer = ringCheer(ringsClosedBySave(list, saved, goals));
+    if (cheer) celebrate(cheer);
   }
 
   return (

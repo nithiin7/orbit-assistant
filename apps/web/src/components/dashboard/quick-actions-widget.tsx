@@ -8,6 +8,7 @@ import {
   Droplets,
   Dumbbell,
   FileUp,
+  Footprints,
   type LucideIcon,
   Pin,
   PinOff,
@@ -53,6 +54,7 @@ const PILLS: Record<QuickActionId, { label: string; icon: LucideIcon }> = {
   workout: { label: "Workout", icon: Dumbbell },
   document: { label: "Upload", icon: FileUp },
   water: { label: "Water", icon: Droplets },
+  activity: { label: "Steps & sleep", icon: Footprints },
   routine: { label: "Routine", icon: Play },
 };
 

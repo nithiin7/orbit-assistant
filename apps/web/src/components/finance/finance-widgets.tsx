@@ -262,7 +262,7 @@ function WidgetCard<T>({
   return (
     <section aria-labelledby={headingId} className="h-full">
       <Card className={cn("h-full", WIDGET_CARD_CLASS)} aria-busy={resource.status === "loading"}>
-        <div className="flex items-center justify-between gap-3 border-b px-5 py-4">
+        <div className="flex items-center justify-between gap-3 px-5 pt-4">
           <h2 id={headingId} className="flex items-center gap-2.5 text-base font-semibold">
             <IconChip icon={Icon} tone="teal" />
             {title}

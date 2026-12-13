@@ -13,6 +13,7 @@ import {
 import type { CSSProperties } from "react";
 
 import { RING_KEYS, type RingKey, type RingProgress } from "@/lib/fitness";
+import type { Cheer } from "@/lib/habits";
 import { cn } from "@/utils/common";
 import { revealWhenVisible } from "@/utils/reveal";
 
@@ -142,4 +143,30 @@ export function describeRings(progress: RingProgress): string {
   return RING_KEYS.map((key) => `${RINGS[key].label} ${Math.round(progress[key] * 100)}%`).join(
     ", ",
   );
+}
+
+/** The cheer for rings a save just closed, or `null` when it closed none. */
+export function ringCheer({
+  closed,
+  allClosed,
+}: {
+  closed: readonly RingKey[];
+  allClosed: boolean;
+}): Cheer | null {
+  if (closed.length === 0) return null;
+  if (allClosed) {
+    return {
+      icon: "trophy",
+      title: "All rings closed!",
+      message: "Every goal met for the day. Brilliant.",
+      big: true,
+    };
+  }
+  const names = closed.map((key) => RINGS[key].label).join(" and ");
+  return {
+    icon: closed.includes("sleep") ? "moon" : "party",
+    title: `${names} ring closed!`,
+    message: "Nice work. Keep the others going.",
+    big: false,
+  };
 }

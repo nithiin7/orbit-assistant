@@ -329,6 +329,46 @@ describe("QuickActionsWidget", () => {
     [`GET ${WS}/fitness/profile`]: status(500),
   };
 
+  it("records today's steps with Health's activity dialog", async () => {
+    const user = userEvent.setup();
+    const api = mockApi({
+      ...routes,
+      [`POST ${WS}/fitness/activities`]: json(
+        {
+          id: "act-1",
+          day: today,
+          kind: "steps",
+          steps: 6500,
+          distance_m: null,
+          duration_s: null,
+          note: "",
+          source: "manual",
+        },
+        201,
+      ),
+    });
+    await withProviders(<QuickActionsWidget />);
+
+    await user.click(await screen.findByRole("button", { name: "Steps & sleep" }));
+    const dialog = await screen.findByRole("dialog", { name: "Record activity" });
+    await user.type(within(dialog).getByRole("textbox", { name: "Steps" }), "6500");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(sent(api, "POST", "/fitness/activities")).toEqual([
+        {
+          day: today,
+          kind: "steps",
+          steps: 6500,
+          distance_m: null,
+          duration_s: null,
+          note: "",
+        },
+      ]),
+    );
+    expect(await screen.findByText("Saved to Activity: 6,500 steps.")).toBeInTheDocument();
+  });
+
   it("records an expense with the Finance page's dialog, without leaving", async () => {
     const user = userEvent.setup();
     const api = mockApi({

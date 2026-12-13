@@ -1,6 +1,14 @@
 "use client";
 
-import { ArrowDown, ArrowUp, LayoutDashboard, Plus, RotateCcw, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  LayoutDashboard,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { type ComponentType, useEffect, useId, useRef, useState } from "react";
 
 import { CalendarWidget } from "@/components/calendar/calendar-widget";
@@ -13,6 +21,7 @@ import {
   SavingsGoalsWidget,
   UpcomingPaymentsWidget,
 } from "@/components/finance/finance-widgets";
+import { ActivityRingsWidget } from "@/components/fitness/activity-widget";
 import {
   FitnessGoalsWidget,
   NutritionWidget,
@@ -23,7 +32,6 @@ import {
 import { FocusWidget } from "@/components/focus/focus-widget";
 import { HabitsWidget } from "@/components/habits/habits-widget";
 import { NotesWidget } from "@/components/notes/notes-widget";
-import { PageHeader } from "@/components/page-header";
 import { PeopleWidget } from "@/components/people/people-widget";
 import { PlacesWidget } from "@/components/places/places-widget";
 import { ReminderOverview } from "@/components/reminders/reminder-overview";
@@ -59,6 +67,7 @@ import { TodayWidget } from "./today-widget";
 
 const widgetComponents: Record<WidgetId, ComponentType> = {
   today: TodayWidget,
+  activity: ActivityRingsWidget,
   quick_actions: QuickActionsWidget,
   attention: AttentionWidget,
   workspace: WorkspaceOverview,
@@ -164,25 +173,26 @@ function DashboardLayout({ userId }: { userId: string }) {
   const hidden = hiddenWidgets(layout);
 
   return (
-    <div className="@container/dashboard space-y-6">
-      <PageHeader
-        title="Dashboard"
-        description="Your day across Orbit, private to you."
-        actions={
-          <>
-            <StorageIndicator />
-            <Button
-              variant={editing ? "default" : "outline"}
-              size="sm"
-              aria-expanded={editing}
-              aria-controls={`${id}-customize`}
-              onClick={() => setEditing((value) => !value)}
-            >
-              {editing ? "Done" : "Customize"}
-            </Button>
-          </>
-        }
-      />
+    <div className="@container/dashboard space-y-5">
+      {/* The greeting below leads the page, so the page heading stays small. */}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+          Dashboard
+        </h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <StorageIndicator />
+          <Button
+            variant={editing ? "default" : "ghost"}
+            size="sm"
+            aria-expanded={editing}
+            aria-controls={`${id}-customize`}
+            onClick={() => setEditing((value) => !value)}
+          >
+            {editing ? null : <SlidersHorizontal aria-hidden="true" />}
+            {editing ? "Done" : "Customize"}
+          </Button>
+        </div>
+      </header>
 
       <p role="status" className="sr-only">
         {announcement}

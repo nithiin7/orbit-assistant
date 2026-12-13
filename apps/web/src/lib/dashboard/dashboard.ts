@@ -30,6 +30,7 @@ export const defaultPreferences: DashboardPreferences = {
 
 export const widgetIds = [
   "today",
+  "activity",
   "quick_actions",
   "calendar",
   "tasks",
@@ -72,7 +73,10 @@ export type WidgetDefinition = {
   description: string;
   group: WidgetGroup;
   defaultSize: WidgetSize;
-  /** On a new dashboard. Health and the most sensitive money widgets are opt-in. */
+  /**
+   * On a new dashboard. Health (except the activity rings) and the most sensitive money widgets
+   * are opt-in.
+   */
   defaultVisible: boolean;
 };
 
@@ -84,6 +88,15 @@ export const widgetCatalog: readonly WidgetDefinition[] = [
     description: "A greeting, and what today holds across your modules.",
     group: "Today",
     defaultSize: "full",
+    defaultVisible: true,
+  },
+  {
+    id: "activity",
+    title: "Activity rings",
+    description: "Today’s Active, Steps, and Sleep rings, with one-tap logging.",
+    group: "Health",
+    defaultSize: "full",
+    // Only ever the signed-in person's own entries, and logging them daily is the point.
     defaultVisible: true,
   },
   {
