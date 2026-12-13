@@ -186,7 +186,7 @@ describe("FinancePanel", () => {
     expect(screen.queryByRole("button", { name: "Expense" })).not.toBeInTheDocument();
   });
 
-  it("shows the month's figures from the API, keeping cash flow and balances apart", async () => {
+  it("shows the month's figures from the API, with balances in Accounts and net worth", async () => {
     mockApi({
       ...session,
       ...finance(),
@@ -206,7 +206,14 @@ describe("FinancePanel", () => {
         total: 2_500_000,
         categories: [{ category_id: rent.id, expenses: 2_500_000, refunds: 0, net: 2_500_000 }],
       }),
+      [`GET ${FINANCE}/net-worth`]: json({
+        currency: "INR",
+        net_worth: 9_700_000,
+        assets: 10_000_000,
+        liabilities: 300_000,
+      }),
     });
+    const user = userEvent.setup();
 
     await renderSignedIn(<FinancePanel />);
 
@@ -219,15 +226,17 @@ describe("FinancePanel", () => {
     expect(net).toHaveTextContent("+₹65,000.00");
     expect(net).toHaveTextContent("Saved 72% of income");
 
-    const balances = screen.getByRole("region", { name: "Account balances" });
-    expect(balances).toHaveTextContent(/Excludes investments and assets/);
-    expect(within(balances).getByText("Owed on cards and loans").nextSibling).toHaveTextContent(
-      "₹3,000.00",
-    );
-    expect(balances).toHaveTextContent(/Amex.*₹3,000.00 owed/);
     expect(screen.getByRole("region", { name: "Spending by category" })).toHaveTextContent(
       /Rent₹25,000.00100%/,
     );
+
+    // Balances aren't cash flow: net worth has a card of its own, and Accounts lists them.
+    const worth = await screen.findByRole("button", { name: "Net worth: ₹97,000.00" });
+    expect(worth).toHaveAccessibleDescription("₹1,00,000.00 owned · ₹3,000.00 owed");
+    const rail = screen.getByRole("navigation", { name: "Finance views" });
+    await user.click(within(rail).getByRole("button", { name: "Accounts" }));
+    const amex = await screen.findByRole("button", { name: "Edit “Amex”" });
+    expect(amex.closest("li")).toHaveTextContent(/Owed₹3,000.00/);
   });
 
   it("compares the month's spending with the months before it", async () => {

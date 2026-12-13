@@ -28,7 +28,6 @@ import { cn } from "@/utils/common";
 
 import { Chip, SectionHeading } from "./finance-meta";
 import { ACCOUNT_TYPE_ICONS as TYPE_ICONS } from "./finance-meta";
-import { AccountBalance } from "./finance-overview";
 import type { FinanceData } from "./finance-view";
 import { EndedSection } from "./panel";
 import { RowActions } from "./row-actions";
@@ -429,5 +428,39 @@ function AccountCard({
         ) : null}
       </div>
     </li>
+  );
+}
+
+/** A balance as people read it: a card shows what's owed, not a negative number. */
+export function AccountBalance({ account }: { account: FinanceAccount }) {
+  if (account.account_class === "liability") {
+    const owed = -account.balance;
+    return (
+      <span className="shrink-0 text-right text-sm whitespace-nowrap tabular-nums">
+        {owed > 0 ? (
+          <>
+            {formatMoney(owed, account.currency)}{" "}
+            <span className="text-xs text-muted-foreground">owed</span>
+          </>
+        ) : owed < 0 ? (
+          <>
+            {formatMoney(-owed, account.currency)}{" "}
+            <span className="text-xs text-muted-foreground">in credit</span>
+          </>
+        ) : (
+          <span className="text-muted-foreground">Nothing owed</span>
+        )}
+      </span>
+    );
+  }
+  return (
+    <span
+      className={cn(
+        "shrink-0 text-right text-sm whitespace-nowrap tabular-nums",
+        account.balance < 0 && "text-destructive",
+      )}
+    >
+      {formatMoney(account.balance, account.currency)}
+    </span>
   );
 }
