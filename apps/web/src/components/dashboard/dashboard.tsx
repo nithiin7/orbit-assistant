@@ -53,6 +53,7 @@ import {
   moveWidget,
   removeWidget,
   resizeWidget,
+  type WidgetDefinition,
   widgetGroups,
   type WidgetId,
   type WidgetSize,
@@ -224,8 +225,9 @@ function DashboardLayout({ userId }: { userId: string }) {
                 Customize your dashboard
               </h2>
               <p className="max-w-prose text-sm text-pretty text-muted-foreground">
-                Add, remove, reorder, and resize widgets. Narrow widgets sit side by side on wide
-                screens. Your layout is saved to your account, just for you.
+                Remove, reorder, and resize widgets below, then add more from the previews under
+                your dashboard. Narrow widgets sit side by side on wide screens. Your layout is
+                saved to your account, just for you.
               </p>
             </div>
             <Button variant="ghost" size="sm" onClick={reset}>
@@ -268,51 +270,6 @@ function DashboardLayout({ userId }: { userId: string }) {
               see. Health widgets are off until you add them, and show only your own records.
             </p>
           </fieldset>
-
-          <div className="space-y-3">
-            <h3 className="text-sm font-medium">Add widgets</h3>
-            {hidden.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Every widget is on your dashboard.</p>
-            ) : (
-              widgetGroups.map((group) => {
-                const inGroup = hidden.filter((widget) => widget.group === group);
-                if (inGroup.length === 0) return null;
-                return (
-                  <div key={group} className="space-y-1.5">
-                    <h4 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      {group}
-                    </h4>
-                    <ul className="divide-y rounded-lg border bg-card">
-                      {inGroup.map((widget) => (
-                        <li key={widget.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium">{widget.title}</p>
-                            <p className="text-xs text-muted-foreground">{widget.description}</p>
-                          </div>
-                          <Button
-                            id={`${id}-add-${widget.id}`}
-                            variant="outline"
-                            size="sm"
-                            aria-label={`Add ${widget.title}`}
-                            onClick={() =>
-                              update(
-                                addWidget(layout, widget.id),
-                                `${widget.title} added to the end of the dashboard.`,
-                                controlId(widget.id, "remove"),
-                              )
-                            }
-                          >
-                            <Plus aria-hidden="true" />
-                            Add
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })
-            )}
-          </div>
         </section>
       ) : null}
 
@@ -425,6 +382,95 @@ function DashboardLayout({ userId }: { userId: string }) {
           </div>
         </HiddenAmountsProvider>
       )}
+
+      {editing ? (
+        <section aria-labelledby={`${id}-add-heading`} className="space-y-4 pt-2">
+          <div className="space-y-1">
+            <h2 id={`${id}-add-heading`} className="text-base font-semibold">
+              Add widgets
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Each preview shows the widget with your data. Added widgets go to the end.
+            </p>
+          </div>
+          {hidden.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Every widget is on your dashboard.</p>
+          ) : (
+            <HiddenAmountsProvider hidden={preferences.hideAmounts}>
+              {widgetGroups.map((group) => {
+                const inGroup = hidden.filter((widget) => widget.group === group);
+                if (inGroup.length === 0) return null;
+                return (
+                  <div key={group} className="space-y-2">
+                    <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      {group}
+                    </h3>
+                    <ul className="grid grid-cols-1 gap-4 @3xl/dashboard:grid-cols-2 @[110rem]/dashboard:grid-cols-3">
+                      {inGroup.map((widget) => (
+                        <WidgetPreview
+                          key={widget.id}
+                          widget={widget}
+                          addId={`${id}-add-${widget.id}`}
+                          onAdd={() =>
+                            update(
+                              addWidget(layout, widget.id),
+                              `${widget.title} added to the end of the dashboard.`,
+                              controlId(widget.id, "remove"),
+                            )
+                          }
+                        />
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </HiddenAmountsProvider>
+          )}
+        </section>
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * A hidden widget in the Add widgets gallery: the live widget, shrunk to a fixed-height window
+ * and inert (it previews, it doesn't act), with its name, description, and Add button.
+ */
+function WidgetPreview({
+  widget,
+  addId,
+  onAdd,
+}: {
+  widget: WidgetDefinition;
+  addId: string;
+  onAdd: () => void;
+}) {
+  const Widget = widgetComponents[widget.id];
+  return (
+    <li className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-dashed bg-card/40">
+      <div
+        inert
+        aria-hidden="true"
+        className="pointer-events-none relative h-56 overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)] p-3 select-none"
+      >
+        <Widget />
+      </div>
+      <div className="flex items-center gap-3 border-t bg-card px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium">{widget.title}</p>
+          <p className="text-xs text-muted-foreground">{widget.description}</p>
+        </div>
+        <Button
+          id={addId}
+          variant="outline"
+          size="sm"
+          aria-label={`Add ${widget.title}`}
+          onClick={onAdd}
+        >
+          <Plus aria-hidden="true" />
+          Add
+        </Button>
+      </div>
+    </li>
   );
 }
