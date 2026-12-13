@@ -1,6 +1,7 @@
 import type { Deposit, Holding, HoldingKind, InvestmentAccount, SipPlan } from "@orbit/contracts";
 import {
   Boxes,
+  BriefcaseBusiness,
   CandlestickChart,
   History,
   Layers,
@@ -20,34 +21,40 @@ export const RANGES: { value: Range; label: string }[] = [
   { value: "all", label: "All time" },
 ];
 
-/** The view's tabs: a summary, one per kind of holding, deposits, and activity. */
-export type Section = "overview" | HoldingKind | "deposits" | "activity" | "review";
+/**
+ * The view's tabs: a summary, every holding (filtered by kind), deposits, and activity. The AI
+ * review isn't a tab: a button in the header opens it in place of them.
+ */
+export type Section = "overview" | "holdings" | "deposits" | "activity" | "review";
 
-export const SECTIONS: readonly { id: Section; label: string }[] = [
+export const SECTIONS: readonly { id: Exclude<Section, "review">; label: string }[] = [
   { id: "overview", label: "Overview" },
-  { id: "mutual_fund", label: "Mutual funds" },
-  { id: "stock", label: "Stocks" },
-  { id: "etf", label: "ETFs" },
+  { id: "holdings", label: "Holdings" },
   { id: "deposits", label: "Deposits" },
   { id: "activity", label: "Activity" },
-  { id: "review", label: "AI review" },
 ];
 
 export const SECTION_ICONS: Record<Section, LucideIcon> = {
   overview: LayoutDashboard,
-  mutual_fund: Layers,
-  stock: CandlestickChart,
-  etf: Boxes,
+  holdings: BriefcaseBusiness,
   deposits: PiggyBank,
   activity: History,
   review: Sparkles,
 };
 
-/** Each kind of holding as its tab names it, and as one of it is called. */
-export const HOLDING_SECTIONS: readonly { kind: HoldingKind; label: string; one: string }[] = [
-  { kind: "mutual_fund", label: "Mutual funds", one: "a mutual fund" },
-  { kind: "stock", label: "Stocks", one: "a stock" },
-  { kind: "etf", label: "ETFs", one: "an ETF" },
+/** Which holdings the Holdings tab lists: all of them, or one kind. */
+export type HoldingFilter = HoldingKind | "all";
+
+/** Each kind of holding as its filter names it, as one of it is called, and its icon. */
+export const HOLDING_SECTIONS: readonly {
+  kind: HoldingKind;
+  label: string;
+  one: string;
+  icon: LucideIcon;
+}[] = [
+  { kind: "mutual_fund", label: "Mutual funds", one: "a mutual fund", icon: Layers },
+  { kind: "stock", label: "Stocks", one: "a stock", icon: CandlestickChart },
+  { kind: "etf", label: "ETFs", one: "an ETF", icon: Boxes },
 ];
 
 export type Dialog =

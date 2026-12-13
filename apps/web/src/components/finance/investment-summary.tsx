@@ -10,6 +10,7 @@ import {
   Coins,
   LayoutGrid,
   LineChart,
+  type LucideIcon,
   PiggyBank,
   TrendingDown,
   TrendingUp,
@@ -26,9 +27,9 @@ import { SectionHeading } from "./finance-meta";
 import { Gain, ProportionBars } from "./investment-parts";
 import {
   HOLDING_SECTIONS,
+  type HoldingFilter,
   type Range,
   RANGES,
-  type Section,
   SECTION_ICONS,
 } from "./investments-sections";
 import { LoadError, Panel } from "./panel";
@@ -58,7 +59,7 @@ function gainPercent(percent: number | null): string | null {
   return formatPercent(percent.toFixed(1));
 }
 
-/** One card per kind of investment on the overview, each opening its tab. */
+/** One card per kind of investment on the overview, each opening its list. */
 export function WhatYouHold({
   loaded,
   holdings,
@@ -70,20 +71,29 @@ export function WhatYouHold({
   holdings: readonly Holding[];
   deposits: readonly Deposit[];
   currency: Currency;
-  onOpen: (section: Section) => void;
+  /** Opens the Holdings tab filtered to one kind, or the Deposits tab. */
+  onOpen: (target: HoldingKind | "deposits") => void;
 }) {
   const headingId = useId();
   if (!loaded) return <Skeleton className="h-32 rounded-xl" />;
   const openDeposits = deposits.filter((deposit) => deposit.status === "active");
   const nextMaturity = openDeposits.map((deposit) => deposit.maturity_date).sort()[0];
-  const cards = [
-    ...HOLDING_SECTIONS.map(({ kind, label }) => {
+  const cards: {
+    id: HoldingKind | "deposits";
+    label: string;
+    icon: LucideIcon;
+    count: number;
+    value: number;
+    detail: ReactNode;
+  }[] = [
+    ...HOLDING_SECTIONS.map(({ kind, label, icon }) => {
       const rows = holdings.filter((holding) => holding.kind === kind);
       const held = rows.filter((holding) => holding.quantity !== "0").length;
       const { value, gain, percent } = sumHoldings(rows);
       return {
-        id: kind as Section,
+        id: kind,
         label,
+        icon,
         count: held,
         value,
         detail:
@@ -98,8 +108,9 @@ export function WhatYouHold({
       };
     }),
     {
-      id: "deposits" as Section,
+      id: "deposits",
       label: "Deposits",
+      icon: SECTION_ICONS.deposits,
       count: openDeposits.length,
       value: openDeposits.reduce((sum, deposit) => sum + deposit.value, 0),
       detail: nextMaturity ? `Next matures ${formatCalendarDate(nextMaturity)}` : "None yet",
@@ -111,7 +122,7 @@ export function WhatYouHold({
       <SectionHeading id={headingId}>What you hold</SectionHeading>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3 @3xl/list:gap-4">
         {cards.map((card) => {
-          const Icon = SECTION_ICONS[card.id];
+          const Icon = card.icon;
           const value = formatMoney(card.value, currency);
           return (
             <li key={card.id} className="min-w-0">
@@ -156,14 +167,14 @@ export function WhatYouHold({
   );
 }
 
-/** The headline figures for one kind of holding. */
+/** The headline figures for the holdings listed: all of them, or one kind. */
 export function HoldingTotals({
   kind,
   holdings,
   sips,
   currency,
 }: {
-  kind: HoldingKind;
+  kind: HoldingFilter;
   holdings: readonly Holding[];
   sips: readonly SipPlan[];
   currency: Currency;
@@ -199,7 +210,7 @@ export function HoldingTotals({
       >
         {gainPercent(percent) ? `${gainPercent(percent)} on cost, ` : ""}priced holdings only
       </StatTile>
-      {kind === "mutual_fund" && activeSips.length > 0 ? (
+      {kind !== "stock" && kind !== "etf" && activeSips.length > 0 ? (
         <StatTile label="Active SIPs" icon={CalendarClock} value={activeSips.length}>
           {nextSip ? `Next installment ${formatCalendarDate(nextSip)}` : "None due"}
         </StatTile>

@@ -1,7 +1,7 @@
 "use client";
 
 import type { Currency } from "@orbit/contracts";
-import { Landmark, LineChart, PiggyBank, Plus, RefreshCw } from "lucide-react";
+import { ArrowLeft, Landmark, LineChart, PiggyBank, Plus, RefreshCw, Sparkles } from "lucide-react";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import { describeApiError } from "@/api/client";
@@ -41,6 +41,7 @@ import { DepositTotals, HoldingTotals, PortfolioSummary, WhatYouHold } from "./i
 import {
   type Dialog,
   HOLDING_SECTIONS,
+  type HoldingFilter,
   type Range,
   RANGES,
   type Section,
@@ -68,6 +69,7 @@ export function InvestmentsView({ workspaceId, accounts, onAnnounce }: FinanceDa
   const [chosenCurrency, setCurrency] = useState<Currency | null>(null);
   const [range, setRange] = useState<Range>("ytd");
   const [section, setSection] = useState<Section>("overview");
+  const [holdingFilter, setHoldingFilter] = useState<HoldingFilter>("all");
   const tabsId = useId();
   // Here rather than in the review tab, so a review survives moving between tabs.
   const review = useReviewPortfolio(workspaceId);
@@ -173,17 +175,28 @@ export function InvestmentsView({ workspaceId, accounts, onAnnounce }: FinanceDa
   const depositList = allDeposits.filter((deposit) => deposit.currency === currency);
   const sipPlans = sips.state.status === "success" ? sips.state.data.plans : [];
   const counts: Partial<Record<Section, number>> = {
-    ...(holdingsLoaded
-      ? Object.fromEntries(
+    ...(holdingsLoaded ? { holdings: holdingList.length } : {}),
+    ...(depositsLoaded ? { deposits: depositList.length } : {}),
+  };
+  const kindCounts: Partial<Record<HoldingFilter, number>> = holdingsLoaded
+    ? {
+        all: holdingList.length,
+        ...Object.fromEntries(
           HOLDING_SECTIONS.map(({ kind }) => [
             kind,
             holdingList.filter((holding) => holding.kind === kind).length,
           ]),
-        )
-      : {}),
-    ...(depositsLoaded ? { deposits: depositList.length } : {}),
+        ),
+      }
+    : {};
+  const filterSection = HOLDING_SECTIONS.find((entry) => entry.kind === holdingFilter);
+  const listedHoldings = filterSection
+    ? holdingList.filter((holding) => holding.kind === filterSection.kind)
+    : holdingList;
+  const openHoldings = (kind: HoldingFilter) => {
+    setHoldingFilter(kind);
+    setSection("holdings");
   };
-  const holdingSection = HOLDING_SECTIONS.find((entry) => entry.kind === section);
 
   async function refresh() {
     try {
@@ -219,6 +232,14 @@ export function InvestmentsView({ workspaceId, accounts, onAnnounce }: FinanceDa
                 Refresh prices
               </Button>
             ) : null}
+            <Button
+              variant="ghost"
+              aria-pressed={section === "review"}
+              onClick={() => setSection("review")}
+            >
+              <Sparkles aria-hidden="true" />
+              AI review
+            </Button>
             <CurrencySwitcher currencies={currencies} currency={currency} onChange={setCurrency} />
             <InlineSelect
               label="Gains and income for"
@@ -233,7 +254,7 @@ export function InvestmentsView({ workspaceId, accounts, onAnnounce }: FinanceDa
           <Menu
             align="end"
             items={[
-              ...HOLDING_SECTIONS.map(({ kind }) => ({
+              ...HOLDING_SECTIONS.map(({ kind, icon }) => ({
                 id: kind,
                 label: holdingKindLabel(kind),
                 description:
@@ -242,10 +263,10 @@ export function InvestmentsView({ workspaceId, accounts, onAnnounce }: FinanceDa
                     : kind === "stock"
                       ? "Shares in one company"
                       : "A fund traded on an exchange",
-                icon: SECTION_ICONS[kind],
+                icon,
                 group: "Holding",
                 onSelect: () => {
-                  setSection(kind);
+                  openHoldings(kind);
                   setDialog({ kind: "add", holdingKind: kind });
                 },
               })),
@@ -275,100 +296,126 @@ export function InvestmentsView({ workspaceId, accounts, onAnnounce }: FinanceDa
         }
       />
 
-      <SectionTabs idPrefix={tabsId} section={section} counts={counts} onChange={setSection} />
-
-      <div
-        role="tabpanel"
-        id={`${tabsId}-panel`}
-        aria-labelledby={`${tabsId}-${section}`}
-        className="space-y-6"
-      >
-        {section === "overview" ? (
-          <>
-            <PortfolioSummary
-              workspaceId={workspaceId}
-              currency={currency}
-              today={today}
-              range={range}
-            >
-              <WhatYouHold
-                loaded={holdingsLoaded && depositsLoaded}
-                holdings={holdingList}
-                deposits={depositList}
-                currency={currency}
-                onOpen={setSection}
-              />
-            </PortfolioSummary>
-            <AccountsPanel
-              profiles={profiles}
-              accounts={accounts}
-              onEdit={(account) => setDialog({ kind: "account", account })}
-            />
-          </>
-        ) : holdingSection ? (
-          <>
-            {holdingsLoaded ? (
-              <HoldingTotals
-                kind={holdingSection.kind}
-                holdings={holdingList.filter((holding) => holding.kind === holdingSection.kind)}
-                sips={sipPlans}
-                currency={currency}
-              />
-            ) : null}
-            <HoldingsPanel
-              title={holdingSection.label}
-              kind={holdingSection.kind}
-              state={holdings.state}
-              onRetry={holdings.reload}
-              currency={currency}
-              profiles={profiles}
-              sips={sipPlans}
-              onDialog={setDialog}
-              workspaceId={workspaceId}
-              onAnnounce={onAnnounce}
-              empty={
-                <EmptySection
-                  message={`No ${holdingSection.label.toLowerCase()} yet. Add one, then record its purchases.`}
-                  action={`Add ${holdingSection.one}`}
-                  disabled={false}
-                  onAdd={() => setDialog({ kind: "add", holdingKind: holdingSection.kind })}
-                />
-              }
-            />
-          </>
-        ) : section === "deposits" ? (
-          <>
-            {depositsLoaded && depositList.length > 0 ? (
-              <DepositTotals deposits={depositList} currency={currency} />
-            ) : null}
-            <DepositsPanel
-              state={deposits.state}
-              onRetry={deposits.reload}
-              currency={currency}
-              workspaceId={workspaceId}
-              onDialog={setDialog}
-              onAnnounce={onAnnounce}
-              empty={
-                <EmptySection
-                  message="No fixed or recurring deposits yet."
-                  action="Add a deposit"
-                  disabled={active.length === 0}
-                  onAdd={() => setDialog({ kind: "deposit" })}
-                />
-              }
-            />
-          </>
-        ) : section === "review" ? (
+      {section === "review" ? (
+        <>
+          <Button variant="ghost" size="sm" onClick={() => setSection("overview")}>
+            <ArrowLeft aria-hidden="true" />
+            Back to portfolio
+          </Button>
           <PortfolioReview currency={currency} review={review} />
-        ) : (
-          <ActivityPanel
-            workspaceId={workspaceId}
-            holdings={allHoldings}
-            deposits={allDeposits}
-            onAnnounce={onAnnounce}
-          />
-        )}
-      </div>
+        </>
+      ) : (
+        <>
+          <SectionTabs idPrefix={tabsId} section={section} counts={counts} onChange={setSection} />
+
+          <div
+            role="tabpanel"
+            id={`${tabsId}-panel`}
+            aria-labelledby={`${tabsId}-${section}`}
+            className="space-y-6"
+          >
+            {section === "overview" ? (
+              <>
+                <PortfolioSummary
+                  workspaceId={workspaceId}
+                  currency={currency}
+                  today={today}
+                  range={range}
+                >
+                  <WhatYouHold
+                    loaded={holdingsLoaded && depositsLoaded}
+                    holdings={holdingList}
+                    deposits={depositList}
+                    currency={currency}
+                    onOpen={(target) =>
+                      target === "deposits" ? setSection("deposits") : openHoldings(target)
+                    }
+                  />
+                </PortfolioSummary>
+                <AccountsPanel
+                  profiles={profiles}
+                  accounts={accounts}
+                  onEdit={(account) => setDialog({ kind: "account", account })}
+                />
+              </>
+            ) : section === "holdings" ? (
+              <>
+                <HoldingFilters
+                  value={holdingFilter}
+                  counts={kindCounts}
+                  onChange={setHoldingFilter}
+                />
+                {holdingsLoaded ? (
+                  <HoldingTotals
+                    kind={holdingFilter}
+                    holdings={listedHoldings}
+                    sips={sipPlans}
+                    currency={currency}
+                  />
+                ) : null}
+                <HoldingsPanel
+                  title={filterSection?.label ?? "Holdings"}
+                  kind={holdingFilter}
+                  state={holdings.state}
+                  onRetry={holdings.reload}
+                  currency={currency}
+                  profiles={profiles}
+                  sips={sipPlans}
+                  onDialog={setDialog}
+                  workspaceId={workspaceId}
+                  onAnnounce={onAnnounce}
+                  empty={
+                    filterSection ? (
+                      <EmptySection
+                        message={`No ${filterSection.label.toLowerCase()} yet. Add one, then record its purchases.`}
+                        action={`Add ${filterSection.one}`}
+                        disabled={false}
+                        onAdd={() => setDialog({ kind: "add", holdingKind: filterSection.kind })}
+                      />
+                    ) : (
+                      <EmptySection
+                        message="No holdings yet. Add a fund or shares, then record their purchases."
+                        action="Add an investment"
+                        disabled={false}
+                        onAdd={() => setDialog({ kind: "add", holdingKind: "mutual_fund" })}
+                      />
+                    )
+                  }
+                />
+              </>
+            ) : section === "deposits" ? (
+              <>
+                {depositsLoaded && depositList.length > 0 ? (
+                  <DepositTotals deposits={depositList} currency={currency} />
+                ) : null}
+                <DepositsPanel
+                  state={deposits.state}
+                  onRetry={deposits.reload}
+                  currency={currency}
+                  workspaceId={workspaceId}
+                  onDialog={setDialog}
+                  onAnnounce={onAnnounce}
+                  empty={
+                    <EmptySection
+                      message="No fixed or recurring deposits yet."
+                      action="Add a deposit"
+                      disabled={active.length === 0}
+                      onAdd={() => setDialog({ kind: "deposit" })}
+                    />
+                  }
+                />
+              </>
+            ) : (
+              <ActivityPanel
+                workspaceId={workspaceId}
+                holdings={allHoldings}
+                deposits={allDeposits}
+                onAnnounce={onAnnounce}
+              />
+            )}
+          </div>
+        </>
+      )}
 
       {dialogs}
     </div>
@@ -460,6 +507,56 @@ function SectionTabs({
                 aria-hidden="true"
                 className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums"
               >
+                {count}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Which holdings the Holdings tab lists: all of them, or one kind, with how many of each. */
+function HoldingFilters({
+  value,
+  counts,
+  onChange,
+}: {
+  value: HoldingFilter;
+  counts: Partial<Record<HoldingFilter, number>>;
+  onChange: (value: HoldingFilter) => void;
+}) {
+  const options: { id: HoldingFilter; label: string }[] = [
+    { id: "all", label: "All" },
+    ...HOLDING_SECTIONS.map(({ kind, label }) => ({ id: kind, label })),
+  ];
+  return (
+    <div
+      role="group"
+      aria-label="Show holdings"
+      className="-mx-1 scrollbar-none flex gap-2 overflow-x-auto px-1"
+    >
+      {options.map(({ id, label }) => {
+        const selected = id === value;
+        const count = counts[id];
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onChange(id)}
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              selected
+                ? "border-transparent bg-brand-subtle text-brand"
+                : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
+            )}
+          >
+            {label}
+            {count !== undefined ? (
+              // The list below says how many it holds; this is a visual cue.
+              <span aria-hidden="true" className="tabular-nums opacity-70">
                 {count}
               </span>
             ) : null}
