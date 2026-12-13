@@ -9,6 +9,7 @@ import { HabitsWidget } from "@/components/habits/habits-widget";
 import { QuickCaptureProvider } from "@/components/notes/quick-capture";
 import { QuickActionsProvider } from "@/components/quick-actions/quick-actions";
 import { TaskWidget } from "@/components/tasks/task-widget";
+import { readQuickActionUsage, writeQuickActionUsage } from "@/lib/dashboard";
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
 import { renderSignedIn } from "@/test/session";
 
@@ -397,6 +398,46 @@ describe("QuickActionsWidget", () => {
     const announcement = screen.getByRole("status");
     expect(announcement).toHaveTextContent("Recorded 250 ml of water. 1,000 ml today.");
     expect(announcement).toHaveClass("sr-only");
+  });
+
+  const pillNames = () =>
+    within(screen.getByRole("group", { name: "Create" }))
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+
+  it("puts the most used actions first, without moving pills on a tap", async () => {
+    const user = userEvent.setup();
+    writeQuickActionUsage(ada.id, { counts: { expense: 3, note: 1 }, pinned: [] });
+    mockApi(routes);
+    await withProviders(<QuickActionsWidget />);
+
+    expect(pillNames().slice(0, 3)).toEqual(["Expense", "Note", "Task"]);
+
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+
+    expect(readQuickActionUsage(ada.id).counts.document).toBe(2);
+    expect(pillNames().slice(0, 3)).toEqual(["Expense", "Note", "Task"]);
+  });
+
+  it("pins an action to the front, and resets the order", async () => {
+    const user = userEvent.setup();
+    writeQuickActionUsage(ada.id, { counts: { expense: 3 }, pinned: [] });
+    mockApi(routes);
+    await withProviders(<QuickActionsWidget />);
+
+    await user.click(screen.getByRole("button", { name: "Arrange quick actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Pin Routine" }));
+
+    expect(pillNames().slice(0, 2)).toEqual(["Routine", "Expense"]);
+    expect(readQuickActionUsage(ada.id).pinned).toEqual(["routine"]);
+
+    await user.click(screen.getByRole("button", { name: "Arrange quick actions" }));
+    expect(screen.getByRole("menuitem", { name: "Unpin Routine" })).toBeInTheDocument();
+    await user.click(screen.getByRole("menuitem", { name: /Reset order/ }));
+
+    expect(pillNames()[0]).toBe("Task");
+    expect(readQuickActionUsage(ada.id)).toEqual({ counts: {}, pinned: [] });
   });
 
   it("opens the vault's upload for documents", async () => {
