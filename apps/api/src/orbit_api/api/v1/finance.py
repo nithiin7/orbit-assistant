@@ -28,6 +28,7 @@ from orbit_api.schemas.finance import (
     MonthlySummaryResponse,
     RenameCategoryRequest,
     ReportParams,
+    SetTransactionCategoriesRequest,
     SpendingResponse,
     TransactionListParams,
     TransactionListResponse,
@@ -361,6 +362,29 @@ async def update_transaction(
         raise transaction_not_found() from None
     except InvalidTransactionError as error:
         raise invalid(error) from None
+
+
+@router.post(
+    "/transactions/categories",
+    summary="Set categories on several transactions",
+    responses=_INVALID_TRANSACTION,
+)
+async def set_transaction_categories(
+    body: SetTransactionCategoriesRequest,
+    workspace: WorkspaceDep,
+    finance: FinanceServiceDep,
+) -> TransactionListResponse:
+    """Apply categories the person reviewed, such as AI suggestions they accepted. All are
+    saved, or none; returns the updated transactions."""
+    try:
+        updated = await finance.set_categories(workspace.id, body.to_assignments())
+    except TransactionNotFoundError:
+        raise transaction_not_found() from None
+    except InvalidTransactionError as error:
+        raise invalid(error) from None
+    return TransactionListResponse(
+        transactions=[TransactionResponse.of(entry) for entry in updated], total=len(updated)
+    )
 
 
 @router.delete(

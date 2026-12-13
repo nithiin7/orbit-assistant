@@ -30,6 +30,8 @@ from orbit_api.api.v1.watchlist import watchlist_errors
 from orbit_api.schemas.ai import (
     AiAssistRequest,
     AiAssistResponse,
+    AiCategorizeRequest,
+    AiCategorizeResponse,
     AiCitationResponse,
     AiConnectionTestResponse,
     AiConversationDetailResponse,
@@ -103,6 +105,7 @@ from orbit_api.services.ai.providers import (
     ProviderRequestError,
     UnsupportedCapabilityError,
 )
+from orbit_api.services.finance.models import AccountNotFoundError
 from orbit_api.utils.changes import UNSET
 from orbit_api.utils.clock import utc_now
 
@@ -565,6 +568,29 @@ async def suggest_workout(
             workspace.id, user.id, body.focus, _zone(body.timezone, user.timezone)
         )
     return AiWorkoutSuggestionResponse.of(result)
+
+
+# Finance helpers
+
+
+@router.post("/finance/categorize", summary="Suggest categories for transactions")
+async def categorize_transactions(
+    body: AiCategorizeRequest, workspace: WorkspaceDep, user: CurrentUserDep, ai: AiServicesDep
+) -> AiCategorizeResponse:
+    """Categories for saved transactions, statement rows, or the transaction form. Learned
+    merchants are matched on the server first; only the rest go to the model. Needs permission
+    to read Finance. Nothing is saved: the person applies what they accept."""
+    try:
+        with _errors():
+            result = await ai.finance.categorize(
+                workspace.id,
+                user.id,
+                [item.to_item() for item in body.items],
+                include_amounts=body.include_amounts,
+            )
+    except AccountNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Account not found.") from None
+    return AiCategorizeResponse.of(result)
 
 
 # Watchlist helpers

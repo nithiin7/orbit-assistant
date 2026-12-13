@@ -350,6 +350,9 @@ class TransactionListParams(DateRangeParams):
         default=None, description="Transactions on this account, either side of a transfer."
     )
     category_id: uuid.UUID | None = None
+    uncategorized: bool = Field(
+        default=False, description="Only transactions without a category, transfers included."
+    )
     q: SearchText = Field(
         default=None, description="Case-insensitive text to find in descriptions and notes."
     )
@@ -365,6 +368,7 @@ class TransactionListParams(DateRangeParams):
             types=frozenset(self.type),
             account_id=self.account_id,
             category_id=self.category_id,
+            uncategorized=self.uncategorized,
             date_from=self.date_from,
             date_to=self.date_to,
             search=self.q,
@@ -426,6 +430,31 @@ class CreateTransferRequest(BaseModel):
             to_account_id=self.to_account_id,
             notes=self.notes,
         )
+
+
+class TransactionCategoryAssignment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    transaction_id: uuid.UUID
+    category_id: uuid.UUID
+
+
+class SetTransactionCategoriesRequest(BaseModel):
+    """File several transactions under categories at once. Each must be able to take its
+    category, as in a single correction; all are saved, or none."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[TransactionCategoryAssignment] = Field(min_length=1, max_length=PAGE_MAX_SIZE)
+
+    @model_validator(mode="after")
+    def _once_each(self) -> Self:
+        if len({item.transaction_id for item in self.items}) != len(self.items):
+            raise ValueError("List each transaction once.")
+        return self
+
+    def to_assignments(self) -> list[tuple[uuid.UUID, uuid.UUID]]:
+        return [(item.transaction_id, item.category_id) for item in self.items]
 
 
 class UpdateTransactionRequest(BaseModel):
