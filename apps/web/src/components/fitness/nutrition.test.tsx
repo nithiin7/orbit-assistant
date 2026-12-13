@@ -71,6 +71,23 @@ function meal(id: string, name: string, items: Portion[]): SavedMeal {
   return { id, name, items, totals: NUTRIENTS };
 }
 
+/** AI settings with a local chat provider ready, so “Estimate with AI” shows. */
+const AI_ON = {
+  server_enabled: true,
+  enabled: true,
+  chat_provider_id: "p1",
+  chat_model: "llama3",
+  embedding_provider_id: null,
+  embedding_model: null,
+  fallback_provider_id: null,
+  fallback_model: null,
+  allow_cloud: false,
+  modules: [],
+  response_style: "balanced",
+  monthly_token_limit: null,
+  indexing_enabled: true,
+};
+
 function routes({
   foods = [],
   meals = [],
@@ -236,21 +253,7 @@ describe("NutritionView", () => {
     mockApi(
       routes({
         extra: {
-          "GET /api/v1/me/ai/settings": json({
-            server_enabled: true,
-            enabled: true,
-            chat_provider_id: "p1",
-            chat_model: "llama3",
-            embedding_provider_id: null,
-            embedding_model: null,
-            fallback_provider_id: null,
-            fallback_model: null,
-            allow_cloud: false,
-            modules: [],
-            response_style: "balanced",
-            monthly_token_limit: null,
-            indexing_enabled: true,
-          }),
+          "GET /api/v1/me/ai/settings": json(AI_ON),
           [`POST /api/v1/workspaces/${personal.id}/ai/health/food-estimate`]: (request) => {
             asked = request.body;
             return Response.json({
@@ -395,5 +398,80 @@ describe("FoodEntryDialog", () => {
     await user.click(within(dialog).getByRole("button", { name: "Type it in" }));
     expect(within(dialog).queryByRole("list", { name: "Saved foods" })).not.toBeInTheDocument();
     expect(within(dialog).getByRole("textbox", { name: "Food" })).toBeInTheDocument();
+  });
+
+  it("estimates a typed-in food with AI and logs it to the meal", async () => {
+    let asked: unknown = null;
+    let logged: unknown = null;
+    mockApi(
+      routes({
+        foods: [food("f1", "Oats")],
+        extra: {
+          "GET /api/v1/me/ai/settings": json(AI_ON),
+          [`POST /api/v1/workspaces/${personal.id}/ai/health/food-estimate`]: (request) => {
+            asked = request.body;
+            return Response.json({
+              food: {
+                name: "Idli",
+                serving_quantity_milli: 2000,
+                serving_unit: "piece",
+                nutrients: {
+                  energy_cal: 116_000,
+                  protein_mg: 4_000,
+                  carbs_mg: 24_000,
+                  fat_mg: 400,
+                  fiber_mg: 1_000,
+                },
+                note: "Two medium idli without chutney.",
+              },
+              provider_name: "Local",
+              model: "llama3",
+              processing: "local",
+            });
+          },
+          [`POST ${WS}/food-entries`]: (request) => {
+            logged = request.body;
+            return Response.json({}, { status: 201 });
+          },
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    await renderSignedIn(
+      <FoodEntryDialog
+        workspaceId={personal.id}
+        day={TODAY}
+        meal="breakfast"
+        editing={null}
+        units={METRIC_UNITS}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const dialog = await screen.findByRole("dialog", { name: "Add food" });
+    await user.click(within(dialog).getByRole("button", { name: "Type it in" }));
+    await user.click(await within(dialog).findByRole("button", { name: "Estimate with AI" }));
+    expect(within(dialog).getByRole("textbox", { name: "Food" })).toHaveAccessibleDescription(
+      /Describe the food/,
+    );
+
+    await user.type(within(dialog).getByRole("textbox", { name: "Food" }), "Idli");
+    await user.clear(within(dialog).getByRole("textbox", { name: "Amount" }));
+    await user.type(within(dialog).getByRole("textbox", { name: "Amount" }), "2");
+    await user.click(within(dialog).getByRole("button", { name: "Estimate with AI" }));
+
+    expect(await within(dialog).findByRole("status")).toHaveTextContent("Two medium idli");
+    expect(asked).toEqual({ description: "Idli, 2 serving" });
+    expect(within(dialog).getByRole("textbox", { name: "Unit" })).toHaveValue("piece");
+    expect(within(dialog).getByRole("textbox", { name: "Energy (kcal)" })).toHaveValue("116");
+
+    await user.click(within(dialog).getByRole("button", { name: "Add" }));
+    await waitFor(() =>
+      expect(logged).toMatchObject({
+        day: TODAY,
+        meal: "breakfast",
+        portion: { name: "Idli", quantity_milli: 2000, serving_unit: "piece" },
+      }),
+    );
   });
 });
