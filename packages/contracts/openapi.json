@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Orbit API",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -9757,6 +9757,18 @@
             }
           },
           {
+            "name": "uncategorized",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only transactions without a category, transfers included.",
+              "default": false,
+              "title": "Uncategorized"
+            },
+            "description": "Only transactions without a category, transfers included."
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
@@ -10200,6 +10212,64 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/finance/transactions/categories": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Set categories on several transactions",
+        "description": "Apply categories the person reviewed, such as AI suggestions they accepted. All are\nsaved, or none; returns the updated transactions.",
+        "operationId": "set_transaction_categories_api_v1_workspaces__workspace_id__finance_transactions_categories_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTransactionCategoriesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, account, category, or transaction does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Invalid input, or a rule broken: an account or category outside this workspace, an archived account, a transfer between currencies, or a category of the wrong type."
           }
         }
       }
@@ -36793,6 +36863,71 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/ai/finance/categorize": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Suggest categories for transactions",
+        "description": "Categories for saved transactions, statement rows, or the transaction form. Learned\nmerchants are matched on the server first; only the rest go to the model. Needs permission\nto read Finance. Nothing is saved: the person applies what they accept.",
+        "operationId": "categorize_transactions_api_v1_workspaces__workspace_id__ai_finance_categorize_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiCategorizeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCategorizeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace (or record) does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/ai/watchlist/suggestions": {
       "post": {
         "tags": [
@@ -42922,6 +43057,203 @@
           "usage_reporting"
         ],
         "title": "AiCapabilitiesModel"
+      },
+      "AiCategorizeItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Key",
+            "description": "The caller's reference, such as a transaction id or a statement row's fingerprint; returned with its suggestion. Unique within a request."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          },
+          "amount": {
+            "type": "integer",
+            "maximum": 10000000000000.0,
+            "minimum": 0.0,
+            "title": "Amount",
+            "description": "Minor units, without a sign."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ],
+            "title": "Direction"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "refund"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type",
+            "description": "Known for saved transactions and forms; null for statement rows, where money in may be income or a refund."
+          },
+          "occurred_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Occurred On"
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id",
+            "description": "The account it's on; gives its currency."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "description",
+          "amount",
+          "direction",
+          "occurred_on",
+          "account_id"
+        ],
+        "title": "AiCategorizeItem",
+        "description": "One transaction to file: a saved one, a statement row, or the transaction form."
+      },
+      "AiCategorizeRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiCategorizeItem"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "include_amounts": {
+            "type": "boolean",
+            "title": "Include Amounts",
+            "description": "Send amounts to the model. Off sends everything else.",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "AiCategorizeRequest"
+      },
+      "AiCategorizeResponse": {
+        "properties": {
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/AiCategorySuggestionResponse"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "provider_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Name",
+            "description": "Null when every suggestion was learned."
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "processing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "local",
+                  "cloud"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestions",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiCategorizeResponse",
+        "description": "Suggested categories, only for the transactions Orbit could place. Nothing is saved."
+      },
+      "AiCategorySuggestionResponse": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "learned",
+              "ai"
+            ],
+            "title": "Source",
+            "description": "`learned` from earlier imports and the person's own history, which never leaves the server; `ai` from the model."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "category_id",
+          "confidence",
+          "source"
+        ],
+        "title": "AiCategorySuggestionResponse"
       },
       "AiCitationResponse": {
         "properties": {
@@ -69473,6 +69805,26 @@
         ],
         "title": "SetResponse"
       },
+      "SetTransactionCategoriesRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionCategoryAssignment"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SetTransactionCategoriesRequest",
+        "description": "File several transactions under categories at once. Each must be able to take its\ncategory, as in a single correction; all are saved, or none."
+      },
       "SettledOccurrenceListResponse": {
         "properties": {
           "occurrences": {
@@ -72325,6 +72677,27 @@
           "amount"
         ],
         "title": "TotalResponse"
+      },
+      "TransactionCategoryAssignment": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Transaction Id"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "category_id"
+        ],
+        "title": "TransactionCategoryAssignment"
       },
       "TransactionListResponse": {
         "properties": {

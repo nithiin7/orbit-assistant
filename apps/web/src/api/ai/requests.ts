@@ -1,6 +1,8 @@
 import type {
   AiAssistRequest,
   AiAssistResult,
+  AiCategorizeRequest,
+  AiCategorizeResult,
   AiConnectionTest,
   AiConversation,
   AiConversationDetail,
@@ -165,6 +167,20 @@ export function runAssist(
   body: AiAssistRequest,
 ): Promise<AiAssistResult> {
   return request<AiAssistResult>(ai(workspaceId, "/assist"), { method: "POST", body, token });
+}
+
+// Finance helpers: suggestions only; the person applies them through the finance routes.
+
+export function categorizeTransactions(
+  token: string,
+  workspaceId: string,
+  body: AiCategorizeRequest,
+): Promise<AiCategorizeResult> {
+  return request<AiCategorizeResult>(ai(workspaceId, "/finance/categorize"), {
+    method: "POST",
+    body,
+    token,
+  });
 }
 
 // Health helpers: drafts only; the person saves them through the fitness routes.

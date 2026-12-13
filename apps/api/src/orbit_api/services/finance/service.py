@@ -11,7 +11,7 @@ one; composite foreign keys back this up in the database.
 """
 
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from datetime import date, datetime
 from typing import Protocol
@@ -397,10 +397,15 @@ class FinanceService:
         return transaction
 
     async def update(
-        self, workspace_id: uuid.UUID, transaction_id: uuid.UUID, changes: TransactionChanges
+        self,
+        workspace_id: uuid.UUID,
+        transaction_id: uuid.UUID,
+        changes: TransactionChanges,
+        *,
+        commit: bool = True,
     ) -> Transaction:
         """Correct a transaction. Balances and summaries follow automatically, since they are
-        derived from the transactions themselves."""
+        derived from the transactions themselves. With `commit=False` the caller commits."""
         transaction = await self.get(workspace_id, transaction_id)
         updated = replace(
             transaction,
@@ -442,6 +447,29 @@ class FinanceService:
         )
         updated = replace(updated, currency=currency, updated_at=self._clock())
         await self._transactions.save(updated)
+        if commit:
+            await self._unit_of_work.commit()
+        return updated
+
+    async def set_categories(
+        self, workspace_id: uuid.UUID, assignments: Sequence[tuple[uuid.UUID, uuid.UUID]]
+    ) -> list[Transaction]:
+        """File several transactions under categories at once, such as suggestions the person
+        accepted. Each is checked like a single correction; all are saved, or none."""
+        updated: list[Transaction] = []
+        try:
+            for transaction_id, category_id in assignments:
+                updated.append(
+                    await self.update(
+                        workspace_id,
+                        transaction_id,
+                        TransactionChanges(category_id=category_id),
+                        commit=False,
+                    )
+                )
+        except (TransactionNotFoundError, InvalidTransactionError):
+            await self._unit_of_work.rollback()
+            raise
         await self._unit_of_work.commit()
         return updated
 

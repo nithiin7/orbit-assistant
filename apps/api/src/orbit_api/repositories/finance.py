@@ -340,6 +340,8 @@ def _filters(workspace_id: uuid.UUID, query: TransactionQuery) -> list[ColumnEle
         )
     if query.category_id is not None:
         conditions.append(_Transaction.category_id == query.category_id)
+    if query.uncategorized:
+        conditions.append(_Transaction.category_id.is_(None))
     if query.date_from is not None:
         conditions.append(_Transaction.occurred_on >= query.date_from)
     if query.date_to is not None:

@@ -3,6 +3,8 @@
 import type {
   AiAssistRequest,
   AiAssistResult,
+  AiCategorizeRequest,
+  AiCategorizeResult,
   AiCitation,
   AiConnectionTest,
   AiConversationDetail,
@@ -40,6 +42,7 @@ import {
   aiSettingsOptions,
   type AiStreamEvent,
   aiUsageOptions,
+  categorizeTransactions,
   changeAiIndex,
   conversationOptions,
   conversationsOptions,
@@ -369,6 +372,14 @@ export function useAiReady(module?: AiModule): boolean {
     s.chat_model !== null &&
     (module === undefined || s.modules.includes(module))
   );
+}
+
+/** Suggests categories for transactions; nothing is saved until the person applies them. */
+export function useCategorizeTransactions(workspaceId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiCategorizeResult, Error, AiCategorizeRequest>({
+    mutationFn: (body) => withToken((t) => categorizeTransactions(t, workspaceId, body)),
+  });
 }
 
 // Health helpers. Each returns a draft; nothing is saved until the person saves it.

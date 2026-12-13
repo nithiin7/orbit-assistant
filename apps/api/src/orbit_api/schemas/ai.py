@@ -20,6 +20,13 @@ from orbit_api.schemas.investments import SliceResponse
 from orbit_api.schemas.watchlist import WatchSuggestionResponse
 from orbit_api.services.ai.assist import AssistKind, AssistResult
 from orbit_api.services.ai.configuration import ConnectionTest, ResolvedProvider
+from orbit_api.services.ai.finance_assist import MAX_ITEMS as CATEGORIZE_MAX_ITEMS
+from orbit_api.services.ai.finance_assist import (
+    CategorizableType,
+    CategorizeItem,
+    CategorizeResult,
+    SuggestionSource,
+)
 from orbit_api.services.ai.health_assist import (
     FoodDraftSuggestion,
     FoodEstimate,
@@ -61,9 +68,10 @@ from orbit_api.services.ai.portfolio_review import (
 )
 from orbit_api.services.ai.providers import KIND_CAPABILITIES, base_url_of, processing_of
 from orbit_api.services.ai.watchlist_assist import WatchPicks
-from orbit_api.services.finance.money import Currency
+from orbit_api.services.finance.money import MAX_AMOUNT, Currency
 from orbit_api.services.fitness.models import TemplateCategory
 from orbit_api.services.investments.models import HoldingKind
+from orbit_api.services.statements.parsing import Direction
 
 ModelName = Annotated[
     str,
@@ -992,4 +1000,103 @@ class AiPortfolioReviewResponse(BaseModel):
             provider_name=p.provider_name,
             model=p.model,
             processing=_processing(p),
+        )
+
+
+# Finance helpers
+
+CategorizeKey = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
+
+
+class AiCategorizeItem(BaseModel):
+    """One transaction to file: a saved one, a statement row, or the transaction form."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: CategorizeKey = Field(
+        description="The caller's reference, such as a transaction id or a statement row's "
+        "fingerprint; returned with its suggestion. Unique within a request."
+    )
+    description: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+    ]
+    notes: Annotated[str, StringConstraints(max_length=2000)] = ""
+    amount: int = Field(ge=0, le=MAX_AMOUNT, description="Minor units, without a sign.")
+    direction: Direction
+    type: CategorizableType | None = Field(
+        default=None,
+        description="Known for saved transactions and forms; null for statement rows, where "
+        "money in may be income or a refund.",
+    )
+    occurred_on: date
+    account_id: uuid.UUID = Field(description="The account it's on; gives its currency.")
+
+    @model_validator(mode="after")
+    def _type_matches_direction(self) -> Self:
+        expected = {"expense": "out", "income": "in", "refund": "in"}
+        if self.type is not None and expected[self.type] != self.direction:
+            raise ValueError("Spending is money out; income and refunds are money in.")
+        return self
+
+    def to_item(self) -> CategorizeItem:
+        return CategorizeItem(
+            key=self.key,
+            description=self.description,
+            notes=self.notes,
+            amount=self.amount,
+            direction=self.direction,
+            type=self.type,
+            occurred_on=self.occurred_on,
+            account_id=self.account_id,
+        )
+
+
+class AiCategorizeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[AiCategorizeItem] = Field(min_length=1, max_length=CATEGORIZE_MAX_ITEMS)
+    include_amounts: bool = Field(
+        default=True, description="Send amounts to the model. Off sends everything else."
+    )
+
+    @model_validator(mode="after")
+    def _keys_unique(self) -> Self:
+        if len({item.key for item in self.items}) != len(self.items):
+            raise ValueError("Give each transaction its own key.")
+        return self
+
+
+class AiCategorySuggestionResponse(BaseModel):
+    key: str
+    category_id: uuid.UUID
+    confidence: float = Field(ge=0, le=1)
+    source: SuggestionSource = Field(
+        description="`learned` from earlier imports and the person's own history, which never "
+        "leaves the server; `ai` from the model."
+    )
+
+
+class AiCategorizeResponse(BaseModel):
+    """Suggested categories, only for the transactions Orbit could place. Nothing is saved."""
+
+    suggestions: list[AiCategorySuggestionResponse]
+    provider_name: str | None = Field(description="Null when every suggestion was learned.")
+    model: str | None
+    processing: Processing | None
+
+    @classmethod
+    def of(cls, result: CategorizeResult) -> "AiCategorizeResponse":
+        p = result.provenance
+        return cls(
+            suggestions=[
+                AiCategorySuggestionResponse(
+                    key=s.key, category_id=s.category_id, confidence=s.confidence, source=s.source
+                )
+                for s in result.suggestions
+            ],
+            provider_name=p.provider_name if p else None,
+            model=p.model if p else None,
+            processing=_processing(p) if p else None,
         )

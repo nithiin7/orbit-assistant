@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
+import { aiSettings } from "@/test/briefing";
 import { chooseOption } from "@/test/controls";
 import { renderSignedIn } from "@/test/session";
 
@@ -173,5 +174,69 @@ describe("TransactionDialog splitting", () => {
       await within(dialog).findByText("The shares add up to more than the expense."),
     ).toBeInTheDocument();
     expect(posted).toBe(false);
+  });
+});
+
+describe("TransactionDialog category suggestions", () => {
+  it("fills the category from what's typed, for the person to keep or change", async () => {
+    const user = userEvent.setup();
+    const asked: unknown[] = [];
+    mockApi({
+      ...session,
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["finance"] }),
+      [`POST ${WS}/ai/finance/categorize`]: (request: MockRequest) => {
+        asked.push(request.body);
+        return Response.json({
+          suggestions: [{ key: "form", category_id: food.id, confidence: 0.9, source: "learned" }],
+          provider_name: null,
+          model: null,
+          processing: null,
+        });
+      },
+    });
+
+    await renderSignedIn(
+      <TransactionDialog
+        workspaceId={personal.id}
+        type="expense"
+        accounts={[bank]}
+        categories={[food]}
+        onSaved={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Record a transaction" });
+    const suggest = await within(dialog).findByRole("button", { name: "Suggest a category" });
+    await user.click(suggest);
+    expect(await within(dialog).findByText("Add a description first.")).toBeInTheDocument();
+    expect(asked).toEqual([]);
+
+    await user.type(within(dialog).getByRole("textbox", { name: /Amount/ }), "450");
+    await user.type(within(dialog).getByRole("textbox", { name: "Description" }), "Swiggy dinner");
+    await user.click(suggest);
+
+    expect(
+      await within(dialog).findByText(/Food and dining \(Learned · high\)\. Learned from your/),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("combobox", { name: "Category" })).toHaveTextContent(
+      "Food and dining",
+    );
+    expect(asked).toEqual([
+      {
+        include_amounts: true,
+        items: [
+          {
+            key: "form",
+            description: "Swiggy dinner",
+            notes: "",
+            amount: 45_000,
+            direction: "out",
+            type: "expense",
+            occurred_on: expect.any(String) as unknown,
+            account_id: bank.id,
+          },
+        ],
+      },
+    ]);
   });
 });

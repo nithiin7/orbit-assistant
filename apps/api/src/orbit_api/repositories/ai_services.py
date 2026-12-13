@@ -36,6 +36,7 @@ from orbit_api.repositories.reminders import (
     SqlReminderRepository,
     build_task_service,
 )
+from orbit_api.repositories.statements import SqlStatementStore
 from orbit_api.repositories.tasks import SqlTaskRepository
 from orbit_api.repositories.transaction import SqlTransaction
 from orbit_api.services.ai.actions import ActionExecutor, ActionValidator, ProposalService
@@ -43,6 +44,7 @@ from orbit_api.services.ai.assist import AssistService
 from orbit_api.services.ai.assistant import AssistantService, Grounder
 from orbit_api.services.ai.configuration import AiConfigService
 from orbit_api.services.ai.context import ContextBuilder, Sources
+from orbit_api.services.ai.finance_assist import FinanceAssistService
 from orbit_api.services.ai.health_assist import HealthAssistService
 from orbit_api.services.ai.indexing import IndexService
 from orbit_api.services.ai.insights import InsightService
@@ -114,6 +116,7 @@ class AiServices:
     assistant: AssistantService
     assist: AssistService
     health: HealthAssistService
+    finance: FinanceAssistService
     watchlist: WatchlistAssistService
     portfolio: PortfolioReviewService
     insights: InsightService
@@ -251,6 +254,13 @@ def build_ai(
         assistant=assistant,
         assist=assist,
         health=health,
+        finance=FinanceAssistService(
+            config=config,
+            accounts=finance,
+            ledger=finance,
+            rules=SqlStatementStore(session),
+            clock=clock,
+        ),
         watchlist=WatchlistAssistService(config=config),
         portfolio=PortfolioReviewService(config=config),
         insights=insights,

@@ -336,11 +336,6 @@ export const ASSIST_ACTIONS = {
       label: "Upcoming payments",
       description: "What's due and what needs attention.",
     },
-    {
-      kind: "transaction_categories",
-      label: "Suggest categories",
-      description: "For uncategorized expenses, with confidence.",
-    },
   ],
   habits: [
     {
