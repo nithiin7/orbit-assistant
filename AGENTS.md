@@ -95,6 +95,10 @@ Module design: grep `^## `/`^### ` in `docs/architecture.md` and read only that 
   `components/habits/habits-nav.tsx`; no page-level tab strips.
 - Every data view has loading, error, empty, and success states. Tailwind with `src/styles/`
   tokens; `cn()` for conditional classes; keep the warm, calm look.
+- **Loading skeletons mirror the final layout.** Any UI change that moves, adds, or removes
+  layout (sections, cards, rail, header actions, grid columns) updates the matching skeleton
+  in the same change: the view's loading branch (`Skeleton`, `SkeletonText`, `HeroSkeleton`
+  from `ui/skeleton`), and `app-shell/app-shell-skeleton.tsx` for shell or navigation changes.
 - Next.js 16 differs from older versions; see `apps/web/node_modules/next/dist/docs/`. Only
   `NEXT_PUBLIC_*` reaches the browser: no secrets there.
 
