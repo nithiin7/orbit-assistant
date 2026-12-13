@@ -62,9 +62,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # uv reads the Python version from .python-version.
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version-file: .python-version
           enable-cache: true
 
       - name: Install dependencies
@@ -79,8 +79,9 @@ jobs:
       - name: Type check
         run: uv run pyright
 
+      # Spread across the runner's cores (pytest-xdist); each test has its own database.
       - name: Test
-        run: uv run pytest
+        run: uv run pytest -n auto
 
   e2e:
     name: End-to-end journeys (browser)
@@ -98,7 +99,6 @@ jobs:
 
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version-file: .python-version
           enable-cache: true
 
       - name: Install dependencies
@@ -149,7 +149,6 @@ jobs:
 
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version-file: .python-version
           enable-cache: true
 
       - name: Install dependencies
@@ -173,8 +172,6 @@ jobs:
           cache: pnpm
 
       - uses: astral-sh/setup-uv@v7
-        with:
-          python-version-file: .python-version
 
       # Known vulnerabilities in what ships: the web app's production dependencies and the
       # API's runtime dependencies. Development tools are left to Dependabot.

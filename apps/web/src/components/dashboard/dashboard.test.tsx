@@ -259,14 +259,16 @@ describe("Dashboard", () => {
     mockApi(routes);
     const user = await customize();
 
+    const before = widgetOrder();
+    const following = before[before.indexOf("Notes widget") + 1]?.replace(/ widget$/, "");
     await user.click(screen.getByRole("button", { name: "Remove Notes" }));
 
     expect(screen.queryByRole("heading", { name: "Notes" })).not.toBeInTheDocument();
-    const add = screen.getByRole("button", { name: "Add Notes" });
-    expect(add).toHaveFocus();
+    // Focus stays where the widget was, so the page doesn't jump to the Add widgets list.
+    expect(screen.getByRole("button", { name: `Remove ${following}` })).toHaveFocus();
     expect(readDashboardLayout(ada.id).map((widget) => widget.id)).not.toContain("notes");
 
-    await user.click(add);
+    await user.click(screen.getByRole("button", { name: "Add Notes" }));
 
     expect(screen.getByRole("heading", { name: "Notes" })).toBeInTheDocument();
     expect(widgetOrder().at(-1)).toBe("Notes widget");

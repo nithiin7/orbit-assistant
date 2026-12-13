@@ -320,7 +320,9 @@ uv run alembic downgrade -1           # revert the latest revision
 
 - `pnpm test:api` (or `uv run pytest`) uses a temporary SQLite database per test, copied from
   one migrated at the start of the run. It needs no database server or credentials, and never
-  touches your real database.
+  touches your real database. Add `-n auto` to run across your cores, as CI does; keep
+  `@pytest.mark.parametrize` values fixed (no `uuid4()`), or parallel workers collect
+  different test IDs.
 - Supabase Auth is never contacted by tests: `tests/test_supabase_auth.py` signs tokens with a key
   generated in the test and hands the verifier that key in place of the project's JWKS. No
   Supabase credentials are needed.

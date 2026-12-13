@@ -390,13 +390,17 @@ function DashboardLayout({ userId }: { userId: string }) {
                         size="icon"
                         className="size-8"
                         aria-label={`Remove ${title}`}
-                        onClick={() =>
+                        onClick={() => {
+                          const next = removeWidget(layout, widget.id);
+                          // Focus the widget that takes this one's place, so the page doesn't
+                          // scroll up to the Add widgets list; that list only when none is left.
+                          const neighbor = next[index] ?? next[index - 1];
                           update(
-                            removeWidget(layout, widget.id),
+                            next,
                             `${title} removed. You can add it back from Add widgets.`,
-                            `${id}-add-${widget.id}`,
-                          )
-                        }
+                            neighbor ? controlId(neighbor.id, "remove") : `${id}-add-${widget.id}`,
+                          );
+                        }}
                       >
                         <X aria-hidden="true" />
                       </Button>

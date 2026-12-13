@@ -16,7 +16,8 @@ what's needed. Never hand-edit generated contract files.
    logic and Yup schemas in `lib/<name>/`.
 2. Check generated request types before writing bodies (defaulted fields are required).
 3. Reuse `ui/` primitives and form fields.
-4. Cover loading, error, empty, and success states, keyboard use, and visible focus.
+4. Cover loading, error, empty, and success states, keyboard use, and visible focus. When the
+   layout changes, update the view's loading skeleton (or `app-shell-skeleton.tsx`) to match.
 5. Add or update co-located Vitest tests for changed behavior.
 
 **Verify** (AGENTS.md "Verification scope"): small:

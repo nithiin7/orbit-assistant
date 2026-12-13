@@ -19,6 +19,8 @@ Extends the core rule and `AGENTS.md`.
 - No `any`, unsafe `as`, or unexplained suppressions; explicit types on exported APIs.
 - Loading, error, empty, and success states for data views. Accessible: semantic HTML, labels,
   keyboard, `focus-visible:ring-2 focus-visible:ring-ring`.
+- Layout changes update the matching loading skeleton in the same change (the view's loading
+  branch, or `app-shell/app-shell-skeleton.tsx` for shell and navigation).
 - Tailwind with `src/styles/` tokens (colors in `tokens.css`); `cn()` from
   `src/utils/common/common.ts`.
 - Only `NEXT_PUBLIC_*` reaches the browser; validate in `src/lib/env/env.ts`.
