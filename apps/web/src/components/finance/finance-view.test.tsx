@@ -593,6 +593,44 @@ describe("FinancePanel", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Deleted “Tea”.");
   });
 
+  it("opens a link to loans on Bills & loans, with chips for its other views", async () => {
+    mockApi({
+      ...session,
+      ...finance(),
+      [`GET ${FINANCE}/loans`]: json({ loans: [] }),
+      [`GET ${FINANCE}/recurring-payments`]: json({ recurring_payments: [] }),
+      [`GET ${FINANCE}/payments`]: json({ payments: [] }),
+    });
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/finance?view=loans");
+
+    await renderSignedIn(<FinancePanel />);
+
+    const rail = await screen.findByRole("navigation", { name: "Finance views" });
+    expect(within(rail).getByRole("button", { name: "Bills & loans" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const chips = screen.getByRole("navigation", { name: "Bills & loans" });
+    expect(within(chips).getByRole("button", { name: "Loans" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await user.click(within(chips).getByRole("button", { name: "Bills" }));
+    expect(window.location.search).toBe("?view=bills");
+    expect(within(rail).getByRole("button", { name: "Bills & loans" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await user.click(within(chips).getByRole("button", { name: "Due soon" }));
+    expect(window.location.search).toBe("?view=upcoming");
+    expect(
+      await screen.findByRole("heading", { name: "Upcoming payments", level: 2 }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the view in the URL and lists every view in groups", async () => {
     mockApi({ ...session, ...finance() });
     const user = userEvent.setup();
@@ -607,11 +645,10 @@ describe("FinancePanel", () => {
       "true",
     );
     expect(within(nav).getByRole("group", { name: "Spending" })).toHaveTextContent(
-      /Transactions.*Budgets.*Plan/,
+      /Transactions.*Budgets.*Plan.*Bills & loans/,
     );
-    expect(within(nav).getByRole("group", { name: "Bills & loans" })).toHaveTextContent(
-      /Upcoming.*Loans.*Subscriptions.*Bills/,
-    );
+    // Loans, subscriptions, and bills are tabs of Bills & loans, not rail entries.
+    expect(within(nav).queryByRole("button", { name: "Loans" })).not.toBeInTheDocument();
     expect(within(nav).getByRole("group", { name: "Wealth" })).toHaveTextContent(
       /Net worth.*Accounts.*Investments.*Assets.*Goals/,
     );

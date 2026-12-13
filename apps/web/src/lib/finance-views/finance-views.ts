@@ -4,10 +4,10 @@ export const FINANCE_VIEWS = [
   { id: "transactions", label: "Transactions", group: "spending" },
   { id: "budgets", label: "Budgets", group: "spending" },
   { id: "plan", label: "Plan", group: "spending" },
-  { id: "upcoming", label: "Upcoming", group: "commitments" },
-  { id: "loans", label: "Loans", group: "commitments" },
-  { id: "subscriptions", label: "Subscriptions", group: "commitments" },
-  { id: "bills", label: "Bills", group: "commitments" },
+  { id: "upcoming", label: "Bills & loans", group: "spending" },
+  { id: "loans", label: "Loans", group: "spending" },
+  { id: "subscriptions", label: "Subscriptions", group: "spending" },
+  { id: "bills", label: "Bills", group: "spending" },
   { id: "net-worth", label: "Net worth", group: "wealth" },
   { id: "accounts", label: "Accounts", group: "wealth" },
   { id: "investments", label: "Investments", group: "wealth" },
@@ -19,14 +19,23 @@ export type FinanceView = (typeof FINANCE_VIEWS)[number]["id"];
 export type FinanceViewGroup = NonNullable<(typeof FINANCE_VIEWS)[number]["group"]>;
 
 /**
- * The groups the views sit in, under Overview, which summarizes them all: where money goes each
- * month, what is due, and what you own and owe (accounts and goals included, as money kept).
+ * The groups the views sit in, under Overview, which summarizes them all: where money goes, what
+ * is due included, and what you own and owe (accounts and goals included, as money kept).
  */
 export const FINANCE_VIEW_GROUPS: readonly { id: FinanceViewGroup; label: string }[] = [
   { id: "spending", label: "Spending" },
-  { id: "commitments", label: "Bills & loans" },
   { id: "wealth", label: "Wealth" },
 ];
+
+/**
+ * Views the rail doesn't list, each reached from the view it sits under: loans, subscriptions,
+ * and bills are tabs of Bills & loans. They keep their own ids, so links to them still work.
+ */
+const SUBVIEW_PARENTS: Partial<Record<FinanceView, FinanceView>> = {
+  loans: "upcoming",
+  subscriptions: "upcoming",
+  bills: "upcoming",
+};
 
 export const DEFAULT_FINANCE_VIEW: FinanceView = "overview";
 
@@ -53,9 +62,16 @@ export function financeViewLabel(view: FinanceView): string {
   return FINANCE_VIEWS.find((entry) => entry.id === view)?.label ?? "Overview";
 }
 
-/** The views in a group, or just Overview for `null`. */
+/** The rail's entry for a view: the view itself, or the one it sits under. */
+export function railViewOf(view: FinanceView): FinanceView {
+  return SUBVIEW_PARENTS[view] ?? view;
+}
+
+/** The views the rail lists in a group, or just Overview for `null`. */
 export function viewsInGroup(group: FinanceViewGroup | null): FinanceView[] {
-  return FINANCE_VIEWS.filter((view) => view.group === group).map((view) => view.id);
+  return FINANCE_VIEWS.filter(
+    (view) => view.group === group && railViewOf(view.id) === view.id,
+  ).map((view) => view.id);
 }
 
 export function groupOf(view: FinanceView): FinanceViewGroup | null {

@@ -198,8 +198,12 @@ function routes() {
   };
 }
 
-async function openTab(name: string) {
-  await userEvent.click(await screen.findByRole("button", { name }));
+/** Opens Bills & loans from the rail, then one of its chips. */
+async function openTab(name: "Due soon" | "Loans" | "Subscriptions" | "Bills") {
+  const rail = await screen.findByRole("navigation", { name: "Finance views" });
+  await userEvent.click(within(rail).getByRole("button", { name: "Bills & loans" }));
+  const chips = screen.getByRole("navigation", { name: "Bills & loans" });
+  await userEvent.click(within(chips).getByRole("button", { name }));
 }
 
 afterEach(() => {
@@ -231,7 +235,7 @@ describe("Finance commitments", () => {
 
     await userEvent.click(within(panel).getByRole("button", { name: /Upcoming payments/ }));
     expect(await screen.findByRole("heading", { name: "Nothing due" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Upcoming" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Due soon" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -416,7 +420,7 @@ describe("Finance commitments", () => {
       },
     });
     await renderSignedIn(<FinancePanel />);
-    await openTab("Upcoming");
+    await openTab("Due soon");
 
     const overdue = await screen.findByRole("region", { name: /Overdue/ });
     expect(within(overdue).getByText(`≈ ${formatMoney(180_000, "INR")}`)).toBeInTheDocument();

@@ -7,6 +7,7 @@ import {
   financeViewLabel,
   groupOf,
   parseFinanceView,
+  railViewOf,
   viewsInGroup,
 } from "./finance-views";
 
@@ -43,15 +44,25 @@ describe("financeViewHref", () => {
 });
 
 describe("groups", () => {
-  it("puts every view but the overview in exactly one group", () => {
+  it("lists every view but the overview and the tabs of Bills & loans in exactly one group", () => {
     const grouped = FINANCE_VIEW_GROUPS.flatMap((group) => viewsInGroup(group.id));
-    expect(grouped).toHaveLength(FINANCE_VIEWS.length - 1);
+    expect(grouped).toHaveLength(FINANCE_VIEWS.length - 4);
     expect(new Set(grouped).size).toBe(grouped.length);
+    expect(grouped).not.toContain("loans");
     expect(viewsInGroup(null)).toEqual(["overview"]);
   });
 
+  it("puts loans, subscriptions, and bills under Bills & loans", () => {
+    expect(railViewOf("loans")).toBe("upcoming");
+    expect(railViewOf("subscriptions")).toBe("upcoming");
+    expect(railViewOf("bills")).toBe("upcoming");
+    expect(railViewOf("upcoming")).toBe("upcoming");
+    expect(railViewOf("budgets")).toBe("budgets");
+    expect(financeViewLabel("upcoming")).toBe("Bills & loans");
+  });
+
   it("knows each view's group and label", () => {
-    expect(groupOf("bills")).toBe("commitments");
+    expect(groupOf("bills")).toBe("spending");
     expect(groupOf("overview")).toBeNull();
     expect(financeViewLabel("net-worth")).toBe("Net worth");
   });

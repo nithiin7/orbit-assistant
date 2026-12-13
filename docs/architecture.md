@@ -1123,8 +1123,9 @@ installment is 404; referencing its account, category, or transaction is 422. Ro
 
 ### Commitments in the web app
 
-- Views Upcoming, Loans, Subscriptions, Bills in `/finance`. The Overview shows a Commitments card
-  only when commitments exist.
+- One Bills & loans entry in the `/finance` rail, with chips for its views: Due soon
+  (`?view=upcoming`), Loans, Subscriptions, Bills. Each keeps its own `?view=` id, so links to
+  one kind land on it. The Overview shows a Commitments card only when commitments exist.
 - One `payment-dialog.tsx` records, links, or marks paid; Yup schemas in `lib/commitments`. Keys
   `["workspaces", id, "finance", "commitments", …]`, so any finance change refetches them;
   commitment changes also refetch reminders.

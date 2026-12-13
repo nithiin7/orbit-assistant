@@ -41,6 +41,7 @@ import { AccountsView } from "./accounts-view";
 import { AssetsView } from "./assets-view";
 import { BudgetsView } from "./budgets-view";
 import { CategoriesDialog } from "./categories-dialog";
+import { CommitmentsNav, isCommitmentView } from "./commitments-nav";
 import { FinanceNav, type ViewBadges } from "./finance-nav";
 import { FinanceOverview, OverviewSkeleton } from "./finance-overview";
 import { GoalsView } from "./goals-view";
@@ -322,6 +323,9 @@ function FinanceView({ workspaceId }: { workspaceId: string }) {
                 onCurrencyChange={setCurrency}
               />
             ) : null}
+            {isCommitmentView(tab) ? (
+              <CommitmentsNav view={tab} onChange={setTab} badges={badges} />
+            ) : null}
             <div key={tab} className="min-w-0 animate-page-in space-y-6">
               {needsAccount ? (
                 <EmptyState
@@ -511,7 +515,7 @@ function FinanceSkeleton() {
         <div aria-hidden="true" className="min-w-0">
           <Skeleton className="h-9 w-full @5xl/finance:hidden" />
           <div className="hidden space-y-1 @5xl/finance:block">
-            {Array.from({ length: 9 }, (_, row) => (
+            {Array.from({ length: 10 }, (_, row) => (
               <Skeleton key={row} className="h-9 rounded-lg" />
             ))}
           </div>

@@ -26,6 +26,7 @@ import {
   type FinanceViewGroup,
   financeViewLabel,
   groupOf,
+  railViewOf,
   viewsInGroup,
 } from "@/lib/finance-views";
 import { cn } from "@/utils/common";
@@ -61,23 +62,25 @@ const SECTIONS: readonly { id: FinanceViewGroup | null; label: string | null }[]
 ];
 
 /**
- * The thirteen finance views, grouped. A sticky side rail when the page is wide; below that, a
+ * The finance views, grouped. A sticky side rail when the page is wide; below that, a
  * picker that lists every view, and the current group's views as a row of chips.
  */
 export function FinanceNav({ view, onChange, badges }: FinanceNavProps) {
   const idPrefix = useId();
-  const current = groupOf(view);
+  // Loans, subscriptions, and bills light up Bills & loans, which they sit under.
+  const railView = railViewOf(view);
+  const current = groupOf(railView);
   const groupLabel = FINANCE_VIEW_GROUPS.find((group) => group.id === current)?.label;
-  const CurrentIcon = VIEW_ICONS[view];
+  const CurrentIcon = VIEW_ICONS[railView];
 
   return (
     <nav aria-label="Finance views" className="min-w-0 space-y-3 @5xl/finance:space-y-5">
       <div className="@5xl/finance:hidden">
         <Menu
           variant="outline"
-          aria-label={`Switch finance view, now ${financeViewLabel(view)}`}
+          aria-label={`Switch finance view, now ${financeViewLabel(railView)}`}
           className="w-full justify-start"
-          items={FINANCE_VIEWS.map((entry) => {
+          items={FINANCE_VIEWS.filter((entry) => railViewOf(entry.id) === entry.id).map((entry) => {
             const badge = badges[entry.id];
             return {
               id: entry.id,
@@ -85,7 +88,7 @@ export function FinanceNav({ view, onChange, badges }: FinanceNavProps) {
               description: badge && badge.count > 0 ? badge.label : undefined,
               icon: VIEW_ICONS[entry.id],
               group: FINANCE_VIEW_GROUPS.find((group) => group.id === entry.group)?.label,
-              checked: entry.id === view,
+              checked: entry.id === railView,
               onSelect: () => onChange(entry.id),
             };
           })}
@@ -93,7 +96,7 @@ export function FinanceNav({ view, onChange, badges }: FinanceNavProps) {
           <CurrentIcon aria-hidden="true" className="text-brand" />
           <span className="min-w-0 flex-1 truncate text-left">
             {groupLabel ? <span className="text-muted-foreground">{groupLabel} · </span> : null}
-            {financeViewLabel(view)}
+            {financeViewLabel(railView)}
           </span>
         </Menu>
       </div>
@@ -125,7 +128,7 @@ export function FinanceNav({ view, onChange, badges }: FinanceNavProps) {
                 <ViewButton
                   key={id}
                   view={id}
-                  selected={id === view}
+                  selected={id === railView}
                   badge={badges[id]}
                   onSelect={() => onChange(id)}
                 />
