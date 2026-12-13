@@ -1,28 +1,30 @@
 /** The Finance page's views, in the order the navigation lists them. */
 export const FINANCE_VIEWS = [
   { id: "overview", label: "Overview", group: null },
-  { id: "transactions", label: "Transactions", group: "money" },
-  { id: "accounts", label: "Accounts", group: "money" },
-  { id: "budgets", label: "Budgets", group: "planning" },
-  { id: "plan", label: "Plan", group: "planning" },
-  { id: "goals", label: "Goals", group: "planning" },
+  { id: "transactions", label: "Transactions", group: "spending" },
+  { id: "budgets", label: "Budgets", group: "spending" },
+  { id: "plan", label: "Plan", group: "spending" },
   { id: "upcoming", label: "Upcoming", group: "commitments" },
   { id: "loans", label: "Loans", group: "commitments" },
   { id: "subscriptions", label: "Subscriptions", group: "commitments" },
   { id: "bills", label: "Bills", group: "commitments" },
+  { id: "net-worth", label: "Net worth", group: "wealth" },
+  { id: "accounts", label: "Accounts", group: "wealth" },
   { id: "investments", label: "Investments", group: "wealth" },
   { id: "assets", label: "Assets", group: "wealth" },
-  { id: "net-worth", label: "Net worth", group: "wealth" },
+  { id: "goals", label: "Goals", group: "wealth" },
 ] as const satisfies readonly { id: string; label: string; group: string | null }[];
 
 export type FinanceView = (typeof FINANCE_VIEWS)[number]["id"];
 export type FinanceViewGroup = NonNullable<(typeof FINANCE_VIEWS)[number]["group"]>;
 
-/** The groups the views sit in, under Overview, which summarizes them all. */
+/**
+ * The groups the views sit in, under Overview, which summarizes them all: where money goes each
+ * month, what is due, and what you own and owe (accounts and goals included, as money kept).
+ */
 export const FINANCE_VIEW_GROUPS: readonly { id: FinanceViewGroup; label: string }[] = [
-  { id: "money", label: "Money" },
-  { id: "planning", label: "Planning" },
-  { id: "commitments", label: "Commitments" },
+  { id: "spending", label: "Spending" },
+  { id: "commitments", label: "Bills & loans" },
   { id: "wealth", label: "Wealth" },
 ];
 

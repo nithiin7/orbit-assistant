@@ -606,12 +606,29 @@ describe("FinancePanel", () => {
       "aria-pressed",
       "true",
     );
-    expect(within(nav).getByRole("group", { name: "Commitments" })).toHaveTextContent(
+    expect(within(nav).getByRole("group", { name: "Spending" })).toHaveTextContent(
+      /Transactions.*Budgets.*Plan/,
+    );
+    expect(within(nav).getByRole("group", { name: "Bills & loans" })).toHaveTextContent(
       /Upcoming.*Loans.*Subscriptions.*Bills/,
     );
+    expect(within(nav).getByRole("group", { name: "Wealth" })).toHaveTextContent(
+      /Net worth.*Accounts.*Investments.*Assets.*Goals/,
+    );
+    // Accounts isn't a monthly view, so the shared month control isn't shown.
+    expect(screen.queryByRole("group", { name: "Month and currency" })).not.toBeInTheDocument();
 
     await user.click(within(nav).getByRole("button", { name: "Budgets" }));
     expect(window.location.search).toBe("?view=budgets");
+    // Monthly views share one month control above them, which keeps its month between them.
+    const period = screen.getByRole("group", { name: "Month and currency" });
+    await user.click(within(period).getByRole("button", { name: "Next month" }));
+    await user.click(within(nav).getByRole("button", { name: "Plan" }));
+    expect(
+      within(screen.getByRole("group", { name: "Month and currency" })).getByRole("button", {
+        name: "This month",
+      }),
+    ).toBeInTheDocument();
     await user.click(within(nav).getByRole("button", { name: "Overview" }));
     expect(window.location.search).toBe("");
 

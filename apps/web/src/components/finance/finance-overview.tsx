@@ -26,7 +26,7 @@ import { ACCOUNT_TYPE_ICONS as TYPE_ICONS } from "./finance-meta";
 import type { FinanceData } from "./finance-view";
 import { LoadError, Panel } from "./panel";
 import { TransactionItem } from "./transaction-item";
-import { CurrencySwitcher, MonthSwitcher, ViewHeader } from "./view-header";
+import { ViewHeader } from "./view-header";
 
 /** How many accounts the overview lists before pointing to the Accounts view. */
 const ACCOUNTS_SHOWN = 6;
@@ -40,10 +40,7 @@ export function FinanceOverview({
   onShowTab,
   month: sharedMonth,
   thisMonth,
-  onMonthChange,
   currency,
-  currencies,
-  onCurrencyChange,
 }: FinanceData) {
   // Budgets and plans can look ahead; a report of what happened can't, so stop at this month.
   const month = sharedMonth > thisMonth ? thisMonth : sharedMonth;
@@ -53,19 +50,7 @@ export function FinanceOverview({
 
   return (
     <div className="space-y-6">
-      <ViewHeader
-        title="Overview"
-        controls={
-          <>
-            <MonthSwitcher month={month} thisMonth={thisMonth} onChange={onMonthChange} />
-            <CurrencySwitcher
-              currencies={currencies}
-              currency={currency}
-              onChange={onCurrencyChange}
-            />
-          </>
-        }
-      />
+      <ViewHeader title="Overview" />
 
       {resource.status === "error" ? (
         <LoadError message={resource.message} onRetry={reload} />

@@ -58,6 +58,7 @@ import { StatementImportDialog } from "./statement-import-dialog";
 import { TransactionDialog } from "./transaction-dialog";
 import { TransactionHistory } from "./transaction-history";
 import { UpcomingPayments } from "./upcoming-payments";
+import { CurrencySwitcher, MonthSwitcher } from "./view-header";
 
 export type FinanceTab = FinanceViewId;
 
@@ -65,6 +66,16 @@ const DESCRIPTION = "Private to you. Never connected to your bank.";
 
 /** Views that need an account to show anything useful. */
 const NEEDS_ACCOUNT: ReadonlySet<FinanceTab> = new Set(["overview", "transactions"]);
+
+/**
+ * Views that show one month in the page's currency, with the month and currency chosen once
+ * above them. Budgets and plans can look ahead; the overview reports what happened.
+ */
+const MONTHLY_VIEWS: Partial<Record<FinanceTab, { allowFuture: boolean }>> = {
+  overview: { allowFuture: false },
+  budgets: { allowFuture: true },
+  plan: { allowFuture: true },
+};
 
 /** Views where recording a transaction is the main thing to do. */
 const RECORDING_VIEWS: ReadonlySet<FinanceTab> = new Set(["overview", "transactions"]);
@@ -243,6 +254,9 @@ function FinanceView({ workspaceId }: { workspaceId: string }) {
   const pay = (target: PaymentTarget) => setDialog({ kind: "pay", target });
   const record = (type: FinanceTransactionType) => setDialog({ kind: "transaction", type });
 
+  const needsAccount = !hasActiveAccount && NEEDS_ACCOUNT.has(tab);
+  const monthly = needsAccount ? undefined : MONTHLY_VIEWS[tab];
+
   const recordMenu = hasActiveAccount ? (
     <Menu
       align="end"
@@ -295,74 +309,88 @@ function FinanceView({ workspaceId }: { workspaceId: string }) {
             <FinanceNav view={tab} onChange={setTab} badges={badges} />
           </aside>
 
-          <div key={tab} className="@container/list min-w-0 animate-page-in space-y-6">
-            {!hasActiveAccount && NEEDS_ACCOUNT.has(tab) ? (
-              <EmptyState
-                icon={Landmark}
-                title="Add an account to get started"
-                description="Add a bank account, cash, a card, or a wallet."
-              >
-                <Button onClick={() => setDialog({ kind: "account" })}>
-                  <Plus aria-hidden="true" />
-                  Add account
-                </Button>
-              </EmptyState>
-            ) : tab === "overview" ? (
-              <FinanceOverview {...data} />
-            ) : tab === "budgets" ? (
-              <BudgetsView {...data} />
-            ) : tab === "plan" ? (
-              <PlanView {...data} />
-            ) : tab === "goals" ? (
-              <GoalsView {...data} />
-            ) : tab === "upcoming" ? (
-              <UpcomingPayments {...data} onPay={pay} />
-            ) : tab === "transactions" ? (
-              <TransactionHistory
-                {...data}
-                onManageCategories={() => setDialog({ kind: "categories" })}
-                onImportStatement={() => setDialog({ kind: "import" })}
+          <div className="@container/list min-w-0 space-y-6">
+            {/* Outside the keyed view, so moving between monthly views doesn't redraw it. */}
+            {monthly ? (
+              <PeriodBar
+                month={monthly.allowFuture || month <= thisMonth ? month : thisMonth}
+                thisMonth={thisMonth}
+                onMonthChange={setMonth}
+                allowFuture={monthly.allowFuture}
+                currency={currency}
+                currencies={currencies}
+                onCurrencyChange={setCurrency}
               />
-            ) : tab === "investments" ? (
-              <InvestmentsView {...data} />
-            ) : tab === "assets" ? (
-              <AssetsView {...data} />
-            ) : tab === "net-worth" ? (
-              <NetWorthView {...data} />
-            ) : tab === "loans" ? (
-              <LoansView
-                {...data}
-                onAddLoan={() => setDialog({ kind: "loan" })}
-                onEditLoan={(loan) => setDialog({ kind: "loan", loan })}
-                onReschedule={(loan) => setDialog({ kind: "reschedule", loan })}
-                onAdjust={(loan, installment) =>
-                  setDialog({ kind: "installment", loan, installment })
-                }
-                onPay={pay}
-              />
-            ) : tab === "subscriptions" || tab === "bills" ? (
-              <RecurringView
-                {...data}
-                kind={tab === "subscriptions" ? "subscription" : "bill"}
-                onAdd={() =>
-                  setDialog({
-                    kind: "recurring",
-                    recurringKind: tab === "subscriptions" ? "subscription" : "bill",
-                  })
-                }
-                onEdit={(payment) =>
-                  setDialog({ kind: "recurring", recurringKind: payment.kind, payment })
-                }
-                onPay={pay}
-              />
-            ) : (
-              <AccountsView
-                {...data}
-                totals={accounts.data.totals}
-                onAddAccount={() => setDialog({ kind: "account" })}
-                onEditAccount={(account) => setDialog({ kind: "account", account })}
-              />
-            )}
+            ) : null}
+            <div key={tab} className="min-w-0 animate-page-in space-y-6">
+              {needsAccount ? (
+                <EmptyState
+                  icon={Landmark}
+                  title="Add an account to get started"
+                  description="Add a bank account, cash, a card, or a wallet."
+                >
+                  <Button onClick={() => setDialog({ kind: "account" })}>
+                    <Plus aria-hidden="true" />
+                    Add account
+                  </Button>
+                </EmptyState>
+              ) : tab === "overview" ? (
+                <FinanceOverview {...data} />
+              ) : tab === "budgets" ? (
+                <BudgetsView {...data} />
+              ) : tab === "plan" ? (
+                <PlanView {...data} />
+              ) : tab === "goals" ? (
+                <GoalsView {...data} />
+              ) : tab === "upcoming" ? (
+                <UpcomingPayments {...data} onPay={pay} />
+              ) : tab === "transactions" ? (
+                <TransactionHistory
+                  {...data}
+                  onManageCategories={() => setDialog({ kind: "categories" })}
+                  onImportStatement={() => setDialog({ kind: "import" })}
+                />
+              ) : tab === "investments" ? (
+                <InvestmentsView {...data} />
+              ) : tab === "assets" ? (
+                <AssetsView {...data} />
+              ) : tab === "net-worth" ? (
+                <NetWorthView {...data} />
+              ) : tab === "loans" ? (
+                <LoansView
+                  {...data}
+                  onAddLoan={() => setDialog({ kind: "loan" })}
+                  onEditLoan={(loan) => setDialog({ kind: "loan", loan })}
+                  onReschedule={(loan) => setDialog({ kind: "reschedule", loan })}
+                  onAdjust={(loan, installment) =>
+                    setDialog({ kind: "installment", loan, installment })
+                  }
+                  onPay={pay}
+                />
+              ) : tab === "subscriptions" || tab === "bills" ? (
+                <RecurringView
+                  {...data}
+                  kind={tab === "subscriptions" ? "subscription" : "bill"}
+                  onAdd={() =>
+                    setDialog({
+                      kind: "recurring",
+                      recurringKind: tab === "subscriptions" ? "subscription" : "bill",
+                    })
+                  }
+                  onEdit={(payment) =>
+                    setDialog({ kind: "recurring", recurringKind: payment.kind, payment })
+                  }
+                  onPay={pay}
+                />
+              ) : (
+                <AccountsView
+                  {...data}
+                  totals={accounts.data.totals}
+                  onAddAccount={() => setDialog({ kind: "account" })}
+                  onEditAccount={(account) => setDialog({ kind: "account", account })}
+                />
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -489,22 +517,54 @@ function FinanceSkeleton() {
           </div>
         </div>
         <div className="@container/list min-w-0 space-y-6">
-          <div
-            aria-hidden="true"
-            className="flex flex-col gap-3 @3xl/list:flex-row @3xl/list:items-end @3xl/list:justify-between"
-          >
-            <div className="min-w-0 space-y-1">
-              <SkeletonText className="w-28 text-lg" />
-              <SkeletonText className="w-72 text-sm" />
-            </div>
-            <div className="flex gap-2">
-              <Skeleton className="h-9 w-40" />
-              <Skeleton className="h-9 w-24" />
-            </div>
+          <div aria-hidden="true" className="flex flex-wrap items-center justify-between gap-2">
+            <Skeleton className="h-9 w-48" />
+            <Skeleton className="h-9 w-24" />
+          </div>
+          <div aria-hidden="true">
+            <SkeletonText className="w-28 text-lg" />
           </div>
           <OverviewSkeleton />
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The month and currency the monthly views show, set once above them so it reads the same in
+ * each and carries over when moving between them.
+ */
+function PeriodBar({
+  month,
+  thisMonth,
+  onMonthChange,
+  allowFuture,
+  currency,
+  currencies,
+  onCurrencyChange,
+}: {
+  month: string;
+  thisMonth: string;
+  onMonthChange: (month: string) => void;
+  allowFuture: boolean;
+  currency: Currency;
+  currencies: Currency[];
+  onCurrencyChange: (currency: Currency) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Month and currency"
+      className="flex flex-wrap items-center justify-between gap-2"
+    >
+      <MonthSwitcher
+        month={month}
+        thisMonth={thisMonth}
+        onChange={onMonthChange}
+        allowFuture={allowFuture}
+      />
+      <CurrencySwitcher currencies={currencies} currency={currency} onChange={onCurrencyChange} />
     </div>
   );
 }
