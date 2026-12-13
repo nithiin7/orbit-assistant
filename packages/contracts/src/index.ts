@@ -246,6 +246,7 @@ export type FinanceTransactionList = Schemas["TransactionListResponse"];
 export type CreateFinanceTransactionRequest = Schemas["CreateTransactionRequest"];
 export type UpdateFinanceTransactionRequest = Schemas["UpdateTransactionRequest"];
 export type CreateTransferRequest = Schemas["CreateTransferRequest"];
+export type SetTransactionCategoriesRequest = Schemas["SetTransactionCategoriesRequest"];
 /** Filters, sorting, and paging accepted when listing transactions. */
 export type FinanceTransactionListQuery = NonNullable<
   paths["/api/v1/workspaces/{workspace_id}/finance/transactions"]["get"]["parameters"]["query"]
@@ -727,6 +728,10 @@ export type AiPortfolioFacts = Schemas["AiPortfolioFactsResponse"];
 export type AiPortfolioImprovement = Schemas["AiPortfolioImprovementResponse"];
 export type AiPortfolioHoldingNote = Schemas["AiPortfolioHoldingNoteResponse"];
 export type AiFoodDraft = Schemas["AiFoodDraftResponse"];
+export type AiCategorizeItem = Schemas["AiCategorizeItem"];
+export type AiCategorizeRequest = Schemas["AiCategorizeRequest"];
+export type AiCategorizeResult = Schemas["AiCategorizeResponse"];
+export type AiCategorySuggestion = Schemas["AiCategorySuggestionResponse"];
 export type AiWorkoutSuggestionRequest = Schemas["AiWorkoutSuggestionRequest"];
 export type AiWorkoutSuggestion = Schemas["AiWorkoutSuggestionResponse"];
 export type AiSearchQuery = NonNullable<

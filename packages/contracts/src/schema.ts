@@ -2337,6 +2337,27 @@ export interface paths {
         patch: operations["update_transaction_api_v1_workspaces__workspace_id__finance_transactions__transaction_id__patch"];
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/finance/transactions/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set categories on several transactions
+         * @description Apply categories the person reviewed, such as AI suggestions they accepted. All are
+         *     saved, or none; returns the updated transactions.
+         */
+        post: operations["set_transaction_categories_api_v1_workspaces__workspace_id__finance_transactions_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/finance/transfers": {
         parameters: {
             query?: never;
@@ -7141,6 +7162,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/ai/finance/categorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest categories for transactions
+         * @description Categories for saved transactions, statement rows, or the transaction form. Learned
+         *     merchants are matched on the server first; only the rest go to the model. Needs permission
+         *     to read Finance. Nothing is saved: the person applies what they accept.
+         */
+        post: operations["categorize_transactions_api_v1_workspaces__workspace_id__ai_finance_categorize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/ai/watchlist/suggestions": {
         parameters: {
             query?: never;
@@ -9053,6 +9096,96 @@ export interface components {
             model_listing: boolean;
             /** Usage Reporting */
             usage_reporting: boolean;
+        };
+        /**
+         * AiCategorizeItem
+         * @description One transaction to file: a saved one, a statement row, or the transaction form.
+         */
+        AiCategorizeItem: {
+            /**
+             * Key
+             * @description The caller's reference, such as a transaction id or a statement row's fingerprint; returned with its suggestion. Unique within a request.
+             */
+            key: string;
+            /** Description */
+            description: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Amount
+             * @description Minor units, without a sign.
+             */
+            amount: number;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            /**
+             * Type
+             * @description Known for saved transactions and forms; null for statement rows, where money in may be income or a refund.
+             */
+            type?: ("expense" | "income" | "refund") | null;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /**
+             * Account Id
+             * Format: uuid
+             * @description The account it's on; gives its currency.
+             */
+            account_id: string;
+        };
+        /** AiCategorizeRequest */
+        AiCategorizeRequest: {
+            /** Items */
+            items: components["schemas"]["AiCategorizeItem"][];
+            /**
+             * Include Amounts
+             * @description Send amounts to the model. Off sends everything else.
+             * @default true
+             */
+            include_amounts: boolean;
+        };
+        /**
+         * AiCategorizeResponse
+         * @description Suggested categories, only for the transactions Orbit could place. Nothing is saved.
+         */
+        AiCategorizeResponse: {
+            /** Suggestions */
+            suggestions: components["schemas"]["AiCategorySuggestionResponse"][];
+            /**
+             * Provider Name
+             * @description Null when every suggestion was learned.
+             */
+            provider_name: string | null;
+            /** Model */
+            model: string | null;
+            /** Processing */
+            processing: ("local" | "cloud") | null;
+        };
+        /** AiCategorySuggestionResponse */
+        AiCategorySuggestionResponse: {
+            /** Key */
+            key: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Confidence */
+            confidence: number;
+            /**
+             * Source
+             * @description `learned` from earlier imports and the person's own history, which never leaves the server; `ai` from the model.
+             * @enum {string}
+             */
+            source: "learned" | "ai";
         };
         /** AiCitationResponse */
         AiCitationResponse: {
@@ -20024,6 +20157,15 @@ export interface components {
             /** Completed At */
             completed_at: string | null;
         };
+        /**
+         * SetTransactionCategoriesRequest
+         * @description File several transactions under categories at once. Each must be able to take its
+         *     category, as in a single correction; all are saved, or none.
+         */
+        SetTransactionCategoriesRequest: {
+            /** Items */
+            items: components["schemas"]["TransactionCategoryAssignment"][];
+        };
         /** SettledOccurrenceListResponse */
         SettledOccurrenceListResponse: {
             /**
@@ -21211,6 +21353,19 @@ export interface components {
             count: number;
             /** Amount */
             amount: number;
+        };
+        /** TransactionCategoryAssignment */
+        TransactionCategoryAssignment: {
+            /**
+             * Transaction Id
+             * Format: uuid
+             */
+            transaction_id: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
         };
         /** TransactionListResponse */
         TransactionListResponse: {
@@ -30579,6 +30734,8 @@ export interface operations {
                 /** @description Transactions on this account, either side of a transfer. */
                 account_id?: string | null;
                 category_id?: string | null;
+                /** @description Only transactions without a category, transfers included. */
+                uncategorized?: boolean;
                 /** @description Case-insensitive text to find in descriptions and notes. */
                 q?: string | null;
                 sort?: "date" | "amount";
@@ -30849,6 +31006,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, account, category, or transaction does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid input, or a rule broken: an account or category outside this workspace, an archived account, a transfer between currencies, or a category of the wrong type. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_transaction_categories_api_v1_workspaces__workspace_id__finance_transactions_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTransactionCategoriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionListResponse"];
                 };
             };
             /** @description Not signed in. */
@@ -48738,6 +48942,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiWorkoutSuggestionResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace (or record) does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    categorize_transactions_api_v1_workspaces__workspace_id__ai_finance_categorize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiCategorizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiCategorizeResponse"];
                 };
             };
             /** @description Not signed in. */
