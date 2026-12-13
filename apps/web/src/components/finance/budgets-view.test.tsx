@@ -524,7 +524,8 @@ describe("Monthly plan", () => {
   it("compares planned and actual lines and keeps allocations apart from spending", async () => {
     mockApi(routes());
     await renderSignedIn(<FinancePanel />);
-    await openTab("Plan");
+    await openTab("Budgets");
+    await openTab("Month plan");
 
     const table = await screen.findByRole("table", {
       name: `Planned and actual cash flow for ${monthLabel(MONTH)}`,
@@ -568,7 +569,8 @@ describe("Monthly plan", () => {
     });
     const user = userEvent.setup();
     await renderSignedIn(<FinancePanel />);
-    await openTab("Plan");
+    await openTab("Budgets");
+    await openTab("Month plan");
 
     const field = await screen.findByLabelText(`Expected in ${monthLabel(MONTH)} (INR)`);
     await user.clear(field);

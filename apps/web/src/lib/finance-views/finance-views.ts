@@ -3,7 +3,7 @@ export const FINANCE_VIEWS = [
   { id: "overview", label: "Overview", group: null },
   { id: "transactions", label: "Transactions", group: "spending" },
   { id: "budgets", label: "Budgets", group: "spending" },
-  { id: "plan", label: "Plan", group: "spending" },
+  { id: "plan", label: "Month plan", group: "spending" },
   { id: "upcoming", label: "Bills & loans", group: "spending" },
   { id: "loans", label: "Loans", group: "spending" },
   { id: "subscriptions", label: "Subscriptions", group: "spending" },
@@ -29,12 +29,14 @@ export const FINANCE_VIEW_GROUPS: readonly { id: FinanceViewGroup; label: string
 
 /**
  * Views the rail doesn't list, each reached from the view it sits under: loans, subscriptions,
- * and bills are tabs of Bills & loans. They keep their own ids, so links to them still work.
+ * and bills are tabs of Bills & loans, and the month plan a tab of Budgets. They keep their own
+ * ids, so links to them still work.
  */
 const SUBVIEW_PARENTS: Partial<Record<FinanceView, FinanceView>> = {
   loans: "upcoming",
   subscriptions: "upcoming",
   bills: "upcoming",
+  plan: "budgets",
 };
 
 export const DEFAULT_FINANCE_VIEW: FinanceView = "overview";
@@ -65,6 +67,17 @@ export function financeViewLabel(view: FinanceView): string {
 /** The rail's entry for a view: the view itself, or the one it sits under. */
 export function railViewOf(view: FinanceView): FinanceView {
   return SUBVIEW_PARENTS[view] ?? view;
+}
+
+/**
+ * The tabs of the rail entry a view belongs to, that entry first; empty when the entry has none.
+ */
+export function subviewsOf(view: FinanceView): FinanceView[] {
+  const parent = railViewOf(view);
+  const children = FINANCE_VIEWS.filter((entry) => SUBVIEW_PARENTS[entry.id] === parent).map(
+    (entry) => entry.id,
+  );
+  return children.length === 0 ? [] : [parent, ...children];
 }
 
 /** The views the rail lists in a group, or just Overview for `null`. */

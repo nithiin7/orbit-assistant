@@ -1449,7 +1449,8 @@ JSON integers; nothing logged about amounts.
 
 ### Budgets, goals, and plans in the web app
 
-- `/finance` views Budgets, Plan, Goals; Overview shows budget and goals when present. Yup in
+- `/finance` Budgets has two tabs, Budgets and Month plan (`?view=plan`); Goals sits under
+  Wealth. The Overview's summary cards show the budget and goals when present. Yup in
   `lib/budgets`, `lib/goals`. The web computes no spending, status, or progress. Keys
   `["workspaces", id, "finance", "budgets" | "goals" | "plan", …]`.
 

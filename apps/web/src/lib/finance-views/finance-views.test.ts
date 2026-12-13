@@ -8,6 +8,7 @@ import {
   groupOf,
   parseFinanceView,
   railViewOf,
+  subviewsOf,
   viewsInGroup,
 } from "./finance-views";
 
@@ -44,9 +45,10 @@ describe("financeViewHref", () => {
 });
 
 describe("groups", () => {
-  it("lists every view but the overview and the tabs of Bills & loans in exactly one group", () => {
+  it("lists every view but the overview and the tabs under another in exactly one group", () => {
     const grouped = FINANCE_VIEW_GROUPS.flatMap((group) => viewsInGroup(group.id));
-    expect(grouped).toHaveLength(FINANCE_VIEWS.length - 4);
+    expect(grouped).toHaveLength(FINANCE_VIEWS.length - 5);
+    expect(grouped).not.toContain("plan");
     expect(new Set(grouped).size).toBe(grouped.length);
     expect(grouped).not.toContain("loans");
     expect(viewsInGroup(null)).toEqual(["overview"]);
@@ -59,6 +61,15 @@ describe("groups", () => {
     expect(railViewOf("upcoming")).toBe("upcoming");
     expect(railViewOf("budgets")).toBe("budgets");
     expect(financeViewLabel("upcoming")).toBe("Bills & loans");
+  });
+
+  it("puts the month plan under Budgets, and lists each entry's tabs", () => {
+    expect(railViewOf("plan")).toBe("budgets");
+    expect(subviewsOf("plan")).toEqual(["budgets", "plan"]);
+    expect(subviewsOf("budgets")).toEqual(["budgets", "plan"]);
+    expect(subviewsOf("bills")).toEqual(["upcoming", "loans", "subscriptions", "bills"]);
+    expect(subviewsOf("transactions")).toEqual([]);
+    expect(subviewsOf("overview")).toEqual([]);
   });
 
   it("knows each view's group and label", () => {

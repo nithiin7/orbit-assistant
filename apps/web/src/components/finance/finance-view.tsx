@@ -41,7 +41,6 @@ import { AccountsView } from "./accounts-view";
 import { AssetsView } from "./assets-view";
 import { BudgetsView } from "./budgets-view";
 import { CategoriesDialog } from "./categories-dialog";
-import { CommitmentsNav, isCommitmentView } from "./commitments-nav";
 import { FinanceNav, type ViewBadges } from "./finance-nav";
 import { FinanceOverview, OverviewSkeleton } from "./finance-overview";
 import { GoalsView } from "./goals-view";
@@ -56,6 +55,7 @@ import { PlanView } from "./plan-view";
 import { RecurringDialog } from "./recurring-dialog";
 import { RecurringView } from "./recurring-view";
 import { StatementImportDialog } from "./statement-import-dialog";
+import { SubviewNav } from "./subview-nav";
 import { TransactionDialog } from "./transaction-dialog";
 import { TransactionHistory } from "./transaction-history";
 import { UpcomingPayments } from "./upcoming-payments";
@@ -311,7 +311,9 @@ function FinanceView({ workspaceId }: { workspaceId: string }) {
           </aside>
 
           <div className="@container/list min-w-0 space-y-6">
-            {/* Outside the keyed view, so moving between monthly views doesn't redraw it. */}
+            {/* Outside the keyed view, so moving between tabs and monthly views doesn't redraw
+                them. A rail entry's tabs come first; the month they show sits under them. */}
+            <SubviewNav view={tab} onChange={setTab} badges={badges} />
             {monthly ? (
               <PeriodBar
                 month={monthly.allowFuture || month <= thisMonth ? month : thisMonth}
@@ -322,9 +324,6 @@ function FinanceView({ workspaceId }: { workspaceId: string }) {
                 currencies={currencies}
                 onCurrencyChange={setCurrency}
               />
-            ) : null}
-            {isCommitmentView(tab) ? (
-              <CommitmentsNav view={tab} onChange={setTab} badges={badges} />
             ) : null}
             <div key={tab} className="min-w-0 animate-page-in space-y-6">
               {needsAccount ? (
@@ -515,7 +514,7 @@ function FinanceSkeleton() {
         <div aria-hidden="true" className="min-w-0">
           <Skeleton className="h-9 w-full @5xl/finance:hidden" />
           <div className="hidden space-y-1 @5xl/finance:block">
-            {Array.from({ length: 10 }, (_, row) => (
+            {Array.from({ length: 9 }, (_, row) => (
               <Skeleton key={row} className="h-9 rounded-lg" />
             ))}
           </div>

@@ -33,7 +33,7 @@ export function PlanView({ workspaceId, onAnnounce, onShowTab, month, currency }
 
   return (
     <div className="space-y-6">
-      <ViewHeader title="Plan" description="What’s left after your plans." />
+      <ViewHeader title="Month plan" description="What’s left after your plans." />
 
       {state.status === "error" ? (
         <LoadError message={state.message} onRetry={reload} />

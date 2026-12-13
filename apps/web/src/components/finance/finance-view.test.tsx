@@ -654,10 +654,12 @@ describe("FinancePanel", () => {
       "true",
     );
     expect(within(nav).getByRole("group", { name: "Spending" })).toHaveTextContent(
-      /Transactions.*Budgets.*Plan.*Bills & loans/,
+      /Transactions.*Budgets.*Bills & loans/,
     );
-    // Loans, subscriptions, and bills are tabs of Bills & loans, not rail entries.
+    // Loans, subscriptions, and bills are tabs of Bills & loans, and the month plan a tab of
+    // Budgets, not rail entries.
     expect(within(nav).queryByRole("button", { name: "Loans" })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole("button", { name: "Month plan" })).not.toBeInTheDocument();
     expect(within(nav).getByRole("group", { name: "Wealth" })).toHaveTextContent(
       /Net worth.*Accounts.*Investments.*Assets.*Goals/,
     );
@@ -669,7 +671,14 @@ describe("FinancePanel", () => {
     // Monthly views share one month control above them, which keeps its month between them.
     const period = screen.getByRole("group", { name: "Month and currency" });
     await user.click(within(period).getByRole("button", { name: "Next month" }));
-    await user.click(within(nav).getByRole("button", { name: "Plan" }));
+    const tabs = screen.getByRole("navigation", { name: "Budgets" });
+    await user.click(within(tabs).getByRole("button", { name: "Month plan" }));
+    expect(window.location.search).toBe("?view=plan");
+    expect(within(nav).getByRole("button", { name: "Budgets" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(await screen.findByRole("heading", { name: "Month plan", level: 2 })).toBeVisible();
     expect(
       within(screen.getByRole("group", { name: "Month and currency" })).getByRole("button", {
         name: "This month",
