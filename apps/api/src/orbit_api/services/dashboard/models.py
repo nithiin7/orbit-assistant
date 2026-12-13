@@ -31,6 +31,7 @@ WidgetId = Literal[
     "nutrition",
     "weight",
     "fitness_goals",
+    "activity",
 ]
 # `half` widgets sit side by side on wide screens.
 WidgetSize = Literal["half", "full"]

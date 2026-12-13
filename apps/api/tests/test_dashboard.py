@@ -51,7 +51,7 @@ def test_accepts_every_widget_including_finance(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json()["widgets"] == every
-    assert {"cash_flow", "upcoming_payments", "budget", "net_worth"} <= set(WIDGET_IDS)
+    assert {"cash_flow", "upcoming_payments", "budget", "net_worth", "activity"} <= set(WIDGET_IDS)
 
 
 def test_an_empty_dashboard_is_a_saved_layout(client: TestClient) -> None:
