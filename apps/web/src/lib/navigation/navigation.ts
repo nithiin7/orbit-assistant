@@ -20,7 +20,7 @@ import {
   Workflow,
 } from "lucide-react";
 
-export type NavGroupId = "home" | "plan" | "track" | "library" | "ai" | "system";
+export type NavGroupId = "home" | "today" | "life" | "collections" | "automate" | "system";
 
 export type NavGroup = {
   id: NavGroupId;
@@ -28,13 +28,16 @@ export type NavGroup = {
   label: string | null;
 };
 
-/** Sidebar sections, in order: what you do, what you track, what you keep, then AI help. */
+/**
+ * Sidebar sections, in order of how often they're used: home, what today holds, the areas of
+ * life you look after, what you keep, then automation.
+ */
 export const navGroups: readonly NavGroup[] = [
   { id: "home", label: null },
-  { id: "plan", label: "Plan" },
-  { id: "track", label: "Track" },
-  { id: "library", label: "Library" },
-  { id: "ai", label: "AI" },
+  { id: "today", label: "Today" },
+  { id: "life", label: "Life" },
+  { id: "collections", label: "Collections" },
+  { id: "automate", label: "Automate" },
 ];
 
 export type NavItem = {
@@ -56,109 +59,109 @@ export const navItems: readonly NavItem[] = [
     group: "home",
   },
   {
+    title: "Assistant",
+    href: "/assistant",
+    icon: Bot,
+    description: "Ask Orbit for help, privately.",
+    group: "home",
+  },
+  {
     title: "Tasks",
     href: "/tasks",
     icon: CheckSquare,
     description: "Plan and track what needs doing.",
-    group: "plan",
+    group: "today",
   },
   {
     title: "Calendar",
     href: "/calendar",
     icon: CalendarDays,
     description: "Plan events, meetings, and time for your tasks.",
-    group: "plan",
+    group: "today",
   },
   {
     title: "Reminders",
     href: "/reminders",
     icon: AlarmClock,
     description: "Get notified about tasks and anything else, once or on a schedule.",
-    group: "plan",
-  },
-  {
-    title: "Shopping",
-    href: "/shopping",
-    icon: ShoppingCart,
-    description: "Track what to buy across your shopping lists.",
-    group: "plan",
-  },
-  {
-    title: "People",
-    href: "/people",
-    icon: Users,
-    description: "The people who matter, with their birthdays, anniversaries, and reminders.",
-    group: "plan",
+    group: "today",
   },
   {
     title: "Habits",
     href: "/habits",
     icon: Repeat2,
     description: "Build habits and routines, and see how they add up.",
-    group: "track",
+    group: "today",
   },
   {
     title: "Health",
     href: "/health",
     icon: HeartPulse,
     description: "Workouts, measurements, nutrition, activity, and fitness goals.",
-    group: "track",
+    group: "life",
   },
   {
     title: "Finance",
     href: "/finance",
     icon: Wallet,
     description: "Track accounts, income, spending, and transfers.",
-    group: "track",
+    group: "life",
+  },
+  {
+    title: "People",
+    href: "/people",
+    icon: Users,
+    description: "The people who matter, with their birthdays, anniversaries, and reminders.",
+    group: "life",
   },
   {
     title: "Notes",
     href: "/notes",
     icon: NotebookPen,
     description: "Capture, organize, and connect your notes and journal.",
-    group: "library",
+    group: "collections",
   },
   {
     title: "Documents",
     href: "/documents",
     icon: FileLock2,
     description: "Store, organize, and find your important documents, and track when they expire.",
-    group: "library",
+    group: "collections",
+  },
+  {
+    title: "Shopping",
+    href: "/shopping",
+    icon: ShoppingCart,
+    description: "Track what to buy across your shopping lists.",
+    group: "collections",
   },
   {
     title: "Watchlist",
     href: "/watchlist",
     icon: Clapperboard,
     description: "Movies and series to watch, the ones you're watching, and what you thought.",
-    group: "library",
+    group: "collections",
   },
   {
     title: "Saved",
     href: "/saved",
     icon: Bookmark,
     description: "Links you come back to, and reels, videos, and articles to get to later.",
-    group: "library",
+    group: "collections",
   },
   {
     title: "Places",
     href: "/places",
     icon: MapPinned,
     description: "Where you’ve been and where you want to go, on a map of your world.",
-    group: "library",
-  },
-  {
-    title: "Assistant",
-    href: "/assistant",
-    icon: Bot,
-    description: "Ask Orbit for help, privately.",
-    group: "ai",
+    group: "collections",
   },
   {
     title: "Automation",
     href: "/automation",
     icon: Workflow,
     description: "Your personal agent, workflows, and approvals.",
-    group: "ai",
+    group: "automate",
   },
   {
     title: "Profile",
@@ -187,8 +190,8 @@ export function navItemKey(item: Pick<NavItem, "href">): string {
 }
 
 /** Every link can be hidden from the sidebar except the dashboard, Orbit's home. */
-export function canHideNavItem(item: Pick<NavItem, "group">): boolean {
-  return item.group !== "home";
+export function canHideNavItem(item: Pick<NavItem, "href">): boolean {
+  return item.href !== "/";
 }
 
 /** Routes with their own page; every other item is rendered by the `[section]` placeholder. */

@@ -34,14 +34,21 @@ describe("NavLinks", () => {
 
   it("groups links under labelled sections", () => {
     render(<NavLinks />);
-    const plan = screen.getByRole("list", { name: "Plan" });
+    const today = screen.getByRole("list", { name: "Today" });
     expect(
-      within(plan)
+      within(today)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Tasks", "Calendar", "Reminders", "Shopping", "People"]);
+    ).toEqual(["Tasks", "Calendar", "Reminders", "Habits"]);
     expect(
-      within(screen.getByRole("list", { name: "AI" })).getByRole("link", { name: "Assistant" }),
+      within(screen.getByRole("list", { name: "Life" }))
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Health", "Finance", "People"]);
+    expect(
+      within(screen.getByRole("list", { name: "Automate" })).getByRole("link", {
+        name: "Automation",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -73,7 +80,8 @@ describe("NavLinks", () => {
     render(<NavLinks />);
     expect(screen.queryByRole("link", { name: "Finance" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Habits" })).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "AI" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Assistant" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Automate" })).not.toBeInTheDocument();
   });
 
   it("folds a section to its heading, keeps the current page, and remembers it", async () => {
@@ -81,16 +89,16 @@ describe("NavLinks", () => {
     pathname.current = "/notes";
     render(<NavLinks />);
 
-    const heading = screen.getByRole("button", { name: "Library" });
+    const heading = screen.getByRole("button", { name: "Collections" });
     expect(heading).toHaveAttribute("aria-expanded", "true");
     await user.click(heading);
 
     expect(heading).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("link", { name: "Notes" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Documents" })).not.toBeInTheDocument();
-    expect(document.documentElement.dataset.navFolded).toBe("library");
+    expect(document.documentElement.dataset.navFolded).toBe("collections");
     expect(localStorage.getItem("orbit:nav")).toBe(
-      JSON.stringify({ hidden: [], folded: ["library"] }),
+      JSON.stringify({ hidden: [], folded: ["collections"] }),
     );
 
     await user.click(heading);
@@ -99,7 +107,7 @@ describe("NavLinks", () => {
 
   it("shows every link of a folded section in the collapsed sidebar", () => {
     document.documentElement.dataset.sidebar = "collapsed";
-    document.documentElement.dataset.navFolded = "library";
+    document.documentElement.dataset.navFolded = "collections";
     render(<NavLinks collapsible />);
     expect(screen.getByRole("link", { name: "Documents" })).toBeInTheDocument();
   });
