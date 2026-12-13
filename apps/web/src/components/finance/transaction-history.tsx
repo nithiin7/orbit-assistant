@@ -1,7 +1,16 @@
 "use client";
 
 import type { FinanceTransaction } from "@orbit/contracts";
-import { Download, FileUp, Receipt, Search, SearchX, SlidersHorizontal, Tags } from "lucide-react";
+import {
+  Download,
+  FileUp,
+  Receipt,
+  Search,
+  SearchX,
+  SlidersHorizontal,
+  Sparkles,
+  Tags,
+} from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { describeApiError } from "@/api/client";
@@ -12,6 +21,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Select, type SelectItems } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAiReady } from "@/hooks/use-ai";
 import {
   useExportTransactions,
   useFinanceMutations,
@@ -32,6 +42,7 @@ import {
 import { byId, cn, type Option } from "@/utils/common";
 import { localDateString } from "@/utils/dates";
 
+import { CategorizeDialog } from "./categorize-dialog";
 import { rowListClassName, SectionHeading } from "./finance-meta";
 import type { FinanceData } from "./finance-view";
 import { LoadError } from "./panel";
@@ -60,6 +71,8 @@ export function TransactionHistory({
   const [actionError, setActionError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [categorizing, setCategorizing] = useState(false);
+  const aiReady = useAiReady("finance");
   const listRef = useRef<HTMLDivElement>(null);
   const accountsById = useMemo(() => byId(accounts), [accounts]);
   const categoriesById = useMemo(() => byId(categories), [categories]);
@@ -125,6 +138,12 @@ export function TransactionHistory({
               <Tags aria-hidden="true" />
               Categories
             </Button>
+            {aiReady ? (
+              <Button variant="outline" onClick={() => setCategorizing(true)}>
+                <Sparkles aria-hidden="true" />
+                Categorize
+              </Button>
+            ) : null}
             <Button variant="outline" onClick={onImportStatement}>
               <FileUp aria-hidden="true" />
               Import statement
@@ -362,6 +381,14 @@ export function TransactionHistory({
           </div>
         )}
       </div>
+      {categorizing ? (
+        <CategorizeDialog
+          workspaceId={workspaceId}
+          categories={categories}
+          onAnnounce={onAnnounce}
+          onClose={() => setCategorizing(false)}
+        />
+      ) : null}
     </div>
   );
 

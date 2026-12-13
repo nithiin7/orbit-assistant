@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
+import { aiSettings } from "@/test/briefing";
 import { chooseOption } from "@/test/controls";
 import { renderSignedIn } from "@/test/session";
 
@@ -153,6 +154,103 @@ describe("StatementImportDialog", () => {
 
     await user.click(screen.getByRole("button", { name: "Undo import" }));
     expect(await screen.findByText(/Undid the import: removed 1 transactions/)).toBeInTheDocument();
+  });
+
+  it("suggests categories for rows without one, before anything is imported", async () => {
+    const user = userEvent.setup();
+    const asked: unknown[] = [];
+    const imports: unknown[] = [];
+    mockApi({
+      ...session,
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["finance"] }),
+      [`POST ${STATEMENTS}/preview`]: json(preview("ready", [swiggy, mismatch])),
+      [`POST /api/v1/workspaces/${personal.id}/ai/finance/categorize`]: (request) => {
+        asked.push(request.body);
+        return Response.json({
+          suggestions: [
+            { key: swiggy.fingerprint, category_id: dining.id, confidence: 0.86, source: "ai" },
+          ],
+          provider_name: "Ollama",
+          model: "llama3",
+          processing: "local",
+        });
+      },
+      [`POST ${STATEMENTS}/imports`]: (request) => {
+        imports.push(request.body);
+        return Response.json(
+          { batch_id: "batch-1", created: 1, settled: 0, already_imported: 0 },
+          { status: 201 },
+        );
+      },
+    });
+
+    await renderSignedIn(
+      <StatementImportDialog
+        workspaceId={personal.id}
+        accounts={[icici]}
+        categories={[dining]}
+        onAnnounce={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const file = new File(["%PDF-1.7"], "statement.pdf", { type: "application/pdf" });
+    await user.upload(await screen.findByLabelText("Statement file"), file);
+    await user.click(screen.getByRole("button", { name: "Read statement" }));
+
+    const suggest = await screen.findByRole("button", { name: "Suggest categories with AI" });
+    await user.click(screen.getByRole("checkbox", { name: "Include amounts" }));
+    await user.click(suggest);
+
+    expect(await screen.findByText(/Suggested categories for 1 of 1 rows/)).toBeInTheDocument();
+    expect(asked).toEqual([
+      {
+        include_amounts: false,
+        items: [
+          {
+            key: swiggy.fingerprint,
+            description: swiggy.description,
+            notes: "",
+            amount: 45_000,
+            direction: "out",
+            type: null,
+            occurred_on: "2026-10-01",
+            account_id: icici.id,
+          },
+        ],
+      },
+    ]);
+    expect(screen.getByText("AI · high")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /Category for 2026-10-01 UPI/ })).toHaveTextContent(
+      "Food and dining",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Import 1" }));
+    await waitFor(() => expect(imports).toHaveLength(1));
+    expect(imports[0]).toMatchObject({ rows: [{ category_id: dining.id, type: "expense" }] });
+  });
+
+  it("offers no suggestions when AI can't read Finance", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      ...session,
+      "GET /api/v1/me/ai/settings": json(aiSettings(true)),
+      [`POST ${STATEMENTS}/preview`]: json(preview("ready", [swiggy])),
+    });
+    await renderSignedIn(
+      <StatementImportDialog
+        workspaceId={personal.id}
+        accounts={[icici]}
+        categories={[dining]}
+        onAnnounce={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const file = new File(["%PDF-1.7"], "statement.pdf", { type: "application/pdf" });
+    await user.upload(await screen.findByLabelText("Statement file"), file);
+    await user.click(screen.getByRole("button", { name: "Read statement" }));
+
+    expect(await screen.findByText(/1 rows: 1 to import/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Suggest categories/ })).not.toBeInTheDocument();
   });
 
   it("says when the password is wrong", async () => {

@@ -7,6 +7,8 @@ import type {
 } from "@orbit/contracts";
 import { mixed, object, string } from "yup";
 
+import type { SuggestionNote } from "./categorize";
+
 /** What the person chose for one statement row in review. */
 export type RowChoice = "create" | "skip" | "settle" | "transfer";
 
@@ -16,6 +18,8 @@ export type ReviewRow = {
   categoryId: string;
   /** The other account, for a transfer. */
   toAccountId: string;
+  /** Set while `categoryId` is a suggestion the person hasn't changed. */
+  suggestion?: SuggestionNote;
 };
 
 /** Rows whose balance or amount didn't add up stay skipped: they can't be imported by mistake. */

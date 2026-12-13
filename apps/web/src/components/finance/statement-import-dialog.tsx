@@ -9,7 +9,7 @@ import type {
   StatementPreviewQuery,
   UndoStatementImportResult,
 } from "@orbit/contracts";
-import { FileUp, LockKeyhole } from "lucide-react";
+import { FileUp, LockKeyhole, Sparkles } from "lucide-react";
 import { useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { InferType } from "yup";
@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, DialogFormActions, DialogHeader } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { useAiReady, useCategorizeTransactions } from "@/hooks/use-ai";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { useStatementImport } from "@/hooks/use-statement-import";
 import {
@@ -30,13 +31,17 @@ import {
   mappingProblem,
   reviewProblem,
   type ReviewRow,
+  rowsNeedingCategories,
   statementFileSchema,
+  statementItemFor,
   statementPasswordSchema,
   toImportRows,
   toReviewRows,
+  withSuggestions,
 } from "@/lib/finance";
 import { localDateString } from "@/utils/dates";
 
+import { IncludeAmounts, suggestedBy } from "./categorize-parts";
 import { StatementReview } from "./statement-review";
 
 type FileValues = InferType<typeof statementFileSchema>;
@@ -186,6 +191,13 @@ export function StatementImportDialog({
         ) : step.kind === "review" && account ? (
           <div className="space-y-4">
             <ReviewSummary rows={step.rows} />
+            <SuggestCategories
+              workspaceId={workspaceId}
+              accountId={account.id}
+              rows={step.rows}
+              disabled={busy}
+              onSuggested={(rows) => setStep({ kind: "review", rows })}
+            />
             <StatementReview
               rows={step.rows}
               currency={account.currency}
@@ -238,6 +250,84 @@ export function StatementImportDialog({
         ) : null}
       </div>
     </Dialog>
+  );
+}
+
+/** Optional: fill categories for rows Orbit couldn't place, before anything is imported. */
+function SuggestCategories({
+  workspaceId,
+  accountId,
+  rows,
+  disabled,
+  onSuggested,
+}: {
+  workspaceId: string;
+  accountId: string;
+  rows: readonly ReviewRow[];
+  disabled: boolean;
+  onSuggested: (rows: ReviewRow[]) => void;
+}) {
+  const aiReady = useAiReady("finance");
+  const categorize = useCategorizeTransactions(workspaceId);
+  const [includeAmounts, setIncludeAmounts] = useState(true);
+  const [outcome, setOutcome] = useState<string | null>(null);
+  const needing = rowsNeedingCategories(rows);
+  if (!aiReady || (needing.length === 0 && outcome === null)) return null;
+
+  async function suggest() {
+    setOutcome(null);
+    try {
+      const result = await categorize.mutateAsync({
+        items: needing.map((entry) => statementItemFor(entry.row, accountId)),
+        include_amounts: includeAmounts,
+      });
+      onSuggested(withSuggestions(rows, result.suggestions));
+      setOutcome(
+        `Suggested categories for ${result.suggestions.length} of ${needing.length} rows. ` +
+          `${suggestedBy(result)} Check them before importing.`,
+      );
+    } catch {
+      // The error shows below; rows stay as they were.
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-lg border border-dashed p-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          variant="soft"
+          size="sm"
+          disabled={disabled || categorize.isPending || needing.length === 0}
+          onClick={() => void suggest()}
+        >
+          <Sparkles aria-hidden="true" />
+          {categorize.isPending ? "Suggesting…" : "Suggest categories with AI"}
+        </Button>
+        <IncludeAmounts
+          checked={includeAmounts}
+          disabled={categorize.isPending}
+          onChange={setIncludeAmounts}
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {needing.length === 0
+          ? "Every row being added has a category."
+          : `For the ${needing.length} rows being added without a category. Merchants you've ` +
+            "filed before are matched here first; the rest go to AI."}
+      </p>
+      {outcome ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          {outcome}
+        </p>
+      ) : null}
+      <FormAlert
+        message={
+          categorize.isError
+            ? describeApiError(categorize.error, "Couldn’t suggest categories. Try again.")
+            : null
+        }
+      />
+    </div>
   );
 }
 
