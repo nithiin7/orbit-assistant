@@ -667,12 +667,12 @@ def test_deleting_a_workspace_deletes_its_tasks(
         ("GET", ""),
         ("POST", ""),
         ("GET", "/summary"),
-        ("GET", f"/{uuid.uuid4()}"),
-        ("PATCH", f"/{uuid.uuid4()}"),
-        ("DELETE", f"/{uuid.uuid4()}"),
-        ("POST", f"/{uuid.uuid4()}/complete"),
-        ("POST", f"/{uuid.uuid4()}/reopen"),
-        ("POST", f"/{uuid.uuid4()}/move"),
+        ("GET", f"/{uuid.UUID(int=1)}"),
+        ("PATCH", f"/{uuid.UUID(int=1)}"),
+        ("DELETE", f"/{uuid.UUID(int=1)}"),
+        ("POST", f"/{uuid.UUID(int=1)}/complete"),
+        ("POST", f"/{uuid.UUID(int=1)}/reopen"),
+        ("POST", f"/{uuid.UUID(int=1)}/move"),
     ],
 )
 def test_every_task_endpoint_requires_authentication(

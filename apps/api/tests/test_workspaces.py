@@ -149,9 +149,9 @@ def test_invalid_workspace_ids_are_rejected(client: TestClient, ada: dict[str, s
     [
         ("GET", WORKSPACES),
         ("POST", WORKSPACES),
-        ("GET", f"{WORKSPACES}/{uuid.uuid4()}"),
-        ("PATCH", f"{WORKSPACES}/{uuid.uuid4()}"),
-        ("DELETE", f"{WORKSPACES}/{uuid.uuid4()}"),
+        ("GET", f"{WORKSPACES}/{uuid.UUID(int=1)}"),
+        ("PATCH", f"{WORKSPACES}/{uuid.UUID(int=1)}"),
+        ("DELETE", f"{WORKSPACES}/{uuid.UUID(int=1)}"),
         ("GET", "/api/v1/me"),
         ("PATCH", "/api/v1/me"),
         ("GET", "/api/v1/me/avatar"),
