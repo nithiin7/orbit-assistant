@@ -2381,10 +2381,19 @@ reference.
   `builtin_key` (archived skipped), saved as ordinary templates.
 - Charts are SVGs with a visually hidden data table. Every change refetches the whole module plus
   touched habits/calendar/reminders/notes; saved workouts are written to cache at once.
+- Activity rings also live on the dashboard (`activity-widget.tsx`, on by default, only the
+  viewer's own entries). Steps and sleep are entered as the day's total, as a phone or watch shows
+  it: `changeForTotal` adds an entry when the day has none, else changes the newest one by the
+  difference (never deletes; if older entries already exceed the total it asks for a correction
+  in Health). `+15`/`+30 min` add a walk. `activityNudge` asks for sleep before noon, steps after
+  18:00, or anything while the day is empty. The "Steps & sleep" quick action opens the same
+  dialog as Health.
 
 ### Health limitations
 
 - No device, app, food-database, or barcode integrations; no medical features; AI only drafts.
+  Activity entries carry `source = 'manual'` so a future import (Apple Health through a
+  Shortcut or export, Android Health Connect through a companion app) can be told apart.
 - Habit sync applies only after linking, to records saved from then on; only steps and water
   can be logged from Habits.
 - Only body-weight and strength goals self-track (not workouts per week).
@@ -2450,8 +2459,9 @@ data. Other widgets reuse existing contracts.
 - `hooks/use-dashboard-layout.ts`: `localStorage` `orbit:dashboard:<user id>` for first paint;
   account copy wins unless locally changed; pre-account cache uploaded once; saves serialized in
   one mutation scope, overtaken saves skipped; failed save kept locally with retry.
-- Defaults in `lib/dashboard/dashboard.ts` (`defaultVisible`); health, net worth, and others
-  opt-in. Compact density also tightens card padding via one unlayered rule in
+- Defaults in `lib/dashboard/dashboard.ts` (`defaultVisible`); activity rings on (own data,
+  logged daily), other health, net worth, and others opt-in. New widgets don't appear on saved
+  layouts; people add them from Customize. Compact density also tightens card padding via one unlayered rule in
   `styles/utilities.css`. No drag-and-drop, per-widget settings, or side panel.
 
 ### Global command center
@@ -2473,8 +2483,8 @@ the only creation path for dashboard and palette, reusing module dialogs; no new
 ### Privacy and authorization
 
 - `WorkspaceDep` on both (`404 Workspace not found.`); isolation tested incl. per-user layout.
-- Health widgets opt-in, person-scoped; health is searched only by its owner and is not in the
-  overview.
+- Health widgets person-scoped and opt-in except the activity rings; health is searched only by
+  its owner and is not in the overview.
 - No amounts in overview or search; `HiddenAmountsProvider` dots dashboard amounts; net worth
   opt-in. Documents expose only id, title, expiry (search: title, state).
 - Cache per workspace, cleared on sign-out or user change.

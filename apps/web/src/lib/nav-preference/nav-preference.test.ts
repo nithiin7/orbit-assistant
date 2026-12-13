@@ -17,14 +17,14 @@ afterEach(() => {
 
 describe("nav preference", () => {
   it("round-trips through <html> and localStorage", () => {
-    writeNavPreference({ hidden: ["finance", "places"], folded: ["library"] });
+    writeNavPreference({ hidden: ["finance", "places"], folded: ["collections"] });
     expect(document.documentElement.dataset.navHidden).toBe("finance places");
-    expect(document.documentElement.dataset.navFolded).toBe("library");
+    expect(document.documentElement.dataset.navFolded).toBe("collections");
     expect(JSON.parse(localStorage.getItem(NAV_STORAGE_KEY) ?? "")).toEqual({
       hidden: ["finance", "places"],
-      folded: ["library"],
+      folded: ["collections"],
     });
-    expect(readNavPreference()).toEqual({ hidden: ["finance", "places"], folded: ["library"] });
+    expect(readNavPreference()).toEqual({ hidden: ["finance", "places"], folded: ["collections"] });
   });
 
   it("returns the same object until the preference changes", () => {
@@ -35,15 +35,18 @@ describe("nav preference", () => {
   });
 
   it("ignores unknown section ids", () => {
-    document.documentElement.dataset.navFolded = "plan bogus";
-    expect(readNavPreference().folded).toEqual(["plan"]);
+    document.documentElement.dataset.navFolded = "today plan bogus";
+    expect(readNavPreference().folded).toEqual(["today"]);
   });
 
   it("applies the saved preference from the head script", () => {
-    localStorage.setItem(NAV_STORAGE_KEY, JSON.stringify({ hidden: ["notes"], folded: ["ai"] }));
+    localStorage.setItem(
+      NAV_STORAGE_KEY,
+      JSON.stringify({ hidden: ["notes"], folded: ["automate"] }),
+    );
     new Function(navPreferenceScript)();
     expect(document.documentElement.dataset.navHidden).toBe("notes");
-    expect(document.documentElement.dataset.navFolded).toBe("ai");
+    expect(document.documentElement.dataset.navFolded).toBe("automate");
   });
 
   it("survives a corrupt saved value", () => {
@@ -54,9 +57,13 @@ describe("nav preference", () => {
 
   it("has first-paint rules for links, empty sections, and folded sections", () => {
     expect(navPreferenceStyles).toContain('[data-nav-hidden~="finance"] [data-nav-item="finance"]');
-    expect(navPreferenceStyles).toContain('[data-nav-group="ai"]');
-    expect(navPreferenceStyles).toContain('html[data-nav-folded~="plan"]');
+    expect(navPreferenceStyles).toContain('[data-nav-group="automate"]');
+    expect(navPreferenceStyles).toContain('html[data-nav-folded~="today"]');
     expect(navPreferenceStyles).not.toContain('[data-nav-item="dashboard"]');
+    // The assistant shares the dashboard's unlabelled section but can still be hidden.
+    expect(navPreferenceStyles).toContain(
+      '[data-nav-hidden~="assistant"] [data-nav-item="assistant"]',
+    );
     expect(navPreferenceStyles.endsWith("{display:none}")).toBe(true);
   });
 });

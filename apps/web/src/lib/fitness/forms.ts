@@ -841,6 +841,32 @@ export const activitySchema = object({
   });
 });
 
+/** The quick "today's total" form on the dashboard's rings: steps, or hours of sleep. */
+export type RingTotalValues = { value: string };
+
+export function ringTotalSchema(ring: "steps" | "sleep") {
+  return object({
+    value:
+      ring === "steps"
+        ? wholeNumber("Use 1 to 200,000 steps.", 1, 200_000)
+            .required("Enter your steps.")
+            // Phones show "6,512"; accept it as typed.
+            .transform((value: string) => withoutSeparators(value))
+        : requiredNumber("Use 0.1 to 24 hours.", 0.1, 24),
+  });
+}
+
+/** The total a ring's quick form asks for: steps, or seconds of sleep. */
+export function parseRingTotal(ring: "steps" | "sleep", values: RingTotalValues): number {
+  return ring === "steps"
+    ? Number(withoutSeparators(values.value))
+    : (parseHours(values.value) ?? 0);
+}
+
+function withoutSeparators(value: string): string {
+  return value.replace(/[\s,]/g, "");
+}
+
 export function newActivityValues(day: string, kind: ActivityKind = "steps"): ActivityFormValues {
   return { day, kind, steps: "", distance: "", duration: "", note: "" };
 }

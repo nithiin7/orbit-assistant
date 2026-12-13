@@ -88,8 +88,8 @@ export const FITNESS_VIEW_GROUPS: readonly {
   views: readonly FitnessView[];
 }[] = [
   { label: null, views: ["overview"] },
-  // Templates is a tab inside Exercises, so it has no rail entry of its own.
-  { label: "Train", views: ["workouts", "exercises"] },
+  // Exercises is a tab inside Workouts, so it has no rail entry of its own.
+  { label: "Train", views: ["workouts", "templates"] },
   { label: "Track daily", views: ["nutrition", "water", "body", "activity"] },
   { label: "Review", views: ["goals", "progress"] },
   { label: null, views: ["settings"] },
@@ -98,11 +98,12 @@ export const FITNESS_VIEW_GROUPS: readonly {
 /** What each view is for, in a line, so it's clear whether to use it. */
 export const FITNESS_VIEW_HINTS: Record<FitnessView, string> = {
   overview: "Today at a glance. Start a workout or log something in a tap.",
-  workouts: "Start a workout and log sets as you go, or record one you’ve already done.",
+  workouts:
+    "Start a workout and log sets as you go, record one you’ve already done, or browse the exercises you pick from.",
   templates:
     "Workouts you repeat, ready to start in one tap. Add a starter plan or build your own.",
   exercises:
-    "Every exercise you can add to a workout, and the templates you build from them to repeat.",
+    "The movements you pick from when adding to a workout or template, like Bench press or Running. Open one for its history and records.",
   nutrition: "Optional. Log meals to see calories and protein against your daily targets.",
   water: "Optional. Tap to add a glass and see how close you are to your target.",
   body: "Optional. Record your weight and measurements now and then to see the trend.",
@@ -134,15 +135,15 @@ export function fitnessHref(location: FitnessLocation): string {
   return location.view === "overview" ? "/health" : `/health?view=${location.view}`;
 }
 
-/** The rail entry a view or detail page belongs to. Templates live under Exercises. */
+/** The rail entry a view or detail page belongs to. Exercises live under Workouts. */
 export function viewOf(location: FitnessLocation): FitnessView {
   switch (location.kind) {
     case "view":
-      return location.view === "templates" ? "exercises" : location.view;
+      return location.view === "exercises" ? "workouts" : location.view;
     case "workout":
       return "workouts";
     case "exercise":
-      return "exercises";
+      return "workouts";
     case "goal":
       return "goals";
   }

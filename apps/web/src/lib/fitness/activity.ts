@@ -170,3 +170,57 @@ export function ringsClosedBySave(
     allClosed: now.length === RING_KEYS.length,
   };
 }
+
+/** A ring whose day total people read off another device and type in: steps or sleep. */
+export type TotalRing = "steps" | "sleep";
+
+type Logged = Entry & { id: string };
+
+/**
+ * How to make a day's steps or sleep total `target` (steps, or seconds of sleep): add an entry
+ * when there is none, otherwise change the most recent one by the difference. `entries` are
+ * newest first, as the API lists them. `too_low` means older entries already add up to more than
+ * the target, so only editing them by hand can bring it down.
+ */
+export type TotalChange =
+  | { action: "none" }
+  | { action: "create"; amount: number }
+  | { action: "update"; id: string; amount: number }
+  | { action: "too_low"; others: number };
+
+export function changeForTotal(
+  entries: readonly Logged[],
+  day: string,
+  ring: TotalRing,
+  target: number,
+): TotalChange {
+  const amountOf = (entry: Logged) => (ring === "steps" ? entry.steps : entry.duration_s) ?? 0;
+  const same = entries.filter((entry) => entry.day === day && entry.kind === ring);
+  const total = same.reduce((sum, entry) => sum + amountOf(entry), 0);
+  if (total === target) return { action: "none" };
+  const [latest] = same;
+  if (!latest) return { action: "create", amount: target };
+  const others = total - amountOf(latest);
+  if (target <= others) return { action: "too_low", others };
+  return { action: "update", id: latest.id, amount: target - others };
+}
+
+/** A gentle prompt to log what's most likely missing, or `null` when nothing needs one. */
+export type ActivityNudge = { ring: RingKey | null; message: string };
+
+/**
+ * What to ask for at this hour of the person's day: last night's sleep in the morning, the
+ * day's steps from the evening, or anything at all while nothing is logged.
+ */
+export function activityNudge(totals: DayTotals, hour: number): ActivityNudge | null {
+  if (hour >= 4 && hour < 12 && totals.sleep_s === 0) {
+    return { ring: "sleep", message: "How did you sleep? Add last night’s hours." };
+  }
+  if (hour >= 18 && totals.steps === 0 && !totals.rest) {
+    return { ring: "steps", message: "Add today’s steps from your phone or watch." };
+  }
+  if (totals.entries === 0) {
+    return { ring: null, message: "Nothing logged yet today. One tap below is enough." };
+  }
+  return null;
+}

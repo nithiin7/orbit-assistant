@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   activityGoals,
+  activityNudge,
+  changeForTotal,
   closedRings,
   dayTotals,
   DEFAULT_ACTIVITY_GOALS,
@@ -124,5 +126,61 @@ describe("activity rings", () => {
         goals,
       ),
     ).toEqual({ closed: ["sleep"], allClosed: true });
+  });
+});
+
+describe("changeForTotal", () => {
+  const day = "2030-01-14";
+
+  it("adds an entry when the day has none, and does nothing when the total already matches", () => {
+    const other = entry("2030-01-13", "steps", { steps: 9000 });
+    expect(changeForTotal([other], day, "steps", 6500)).toEqual({
+      action: "create",
+      amount: 6500,
+    });
+    const today = entry(day, "steps", { steps: 6500 });
+    expect(changeForTotal([today, other], day, "steps", 6500)).toEqual({ action: "none" });
+  });
+
+  it("changes the newest entry by the difference, keeping older ones", () => {
+    const newest = entry(day, "steps", { steps: 3000 });
+    const older = entry(day, "steps", { steps: 1000 });
+    const walk = entry(day, "walk", { minutes: 20 });
+    expect(changeForTotal([newest, walk, older], day, "steps", 6500)).toEqual({
+      action: "update",
+      id: newest.id,
+      amount: 5500,
+    });
+  });
+
+  it("reports when older entries already reach the target", () => {
+    const newest = entry(day, "sleep", { minutes: 60 });
+    const older = entry(day, "sleep", { minutes: 7 * 60 });
+    expect(changeForTotal([newest, older], day, "sleep", 6 * 3600)).toEqual({
+      action: "too_low",
+      others: 7 * 3600,
+    });
+  });
+});
+
+describe("activityNudge", () => {
+  const totals = (logged: Kind[]) =>
+    dayTotals(
+      totalsByDay(logged.map((kind) => entry("2030-01-14", kind, { steps: 100, minutes: 60 }))),
+      "2030-01-14",
+    );
+
+  it("asks for sleep in the morning and steps in the evening", () => {
+    expect(activityNudge(totals(["steps"]), 7)?.ring).toBe("sleep");
+    expect(activityNudge(totals(["sleep"]), 20)?.ring).toBe("steps");
+  });
+
+  it("asks for anything while nothing is logged, and nothing once it's covered", () => {
+    expect(activityNudge(totals([]), 14)).toEqual({
+      ring: null,
+      message: "Nothing logged yet today. One tap below is enough.",
+    });
+    expect(activityNudge(totals(["sleep", "steps"]), 9)).toBeNull();
+    expect(activityNudge(totals(["rest_day"]), 20)).toBeNull();
   });
 });

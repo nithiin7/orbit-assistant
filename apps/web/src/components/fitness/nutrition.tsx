@@ -908,6 +908,43 @@ function NutrientInputs({
   );
 }
 
+/** Fill a form from an AI estimate of a food: the button, where it ran, and any error. */
+function EstimateWithAi({
+  estimate,
+  onEstimate,
+  hint,
+}: {
+  estimate: ReturnType<typeof useEstimateFood>;
+  onEstimate: () => void;
+  hint: string;
+}) {
+  const aiReady = useAiReady();
+  return (
+    <>
+      {aiReady ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="soft" size="sm" onClick={onEstimate} disabled={estimate.isPending}>
+            <Sparkles aria-hidden="true" />
+            {estimate.isPending ? "Estimating…" : "Estimate with AI"}
+          </Button>
+          <p className="text-xs text-muted-foreground">{hint}</p>
+        </div>
+      ) : null}
+      {estimate.data ? (
+        <p role="status" className="rounded-lg bg-muted p-2.5 text-xs text-muted-foreground">
+          Estimated by {estimate.data.provider_name} ({processingLabel(estimate.data.processing)}
+          ). {estimate.data.food.note} Check the numbers before saving.
+        </p>
+      ) : null}
+      <FormAlert
+        message={
+          estimate.isError ? describeApiError(estimate.error, "Couldn’t estimate this food.") : null
+        }
+      />
+    </>
+  );
+}
+
 function FoodDialog({
   workspaceId,
   editing,
@@ -920,7 +957,6 @@ function FoodDialog({
   onClose: () => void;
 }) {
   const run = useFitnessAction(workspaceId);
-  const aiReady = useAiReady();
   const estimate = useEstimateFood(workspaceId);
   const {
     register,
@@ -1003,30 +1039,10 @@ function FoodDialog({
           error={errors.servingUnit?.message}
         />
       </div>
-      {aiReady ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="soft"
-            size="sm"
-            onClick={estimateNutrients}
-            disabled={estimate.isPending}
-          >
-            <Sparkles aria-hidden="true" />
-            {estimate.isPending ? "Estimating…" : "Estimate with AI"}
-          </Button>
-          <p className="text-xs text-muted-foreground">Sends only the name and serving.</p>
-        </div>
-      ) : null}
-      {estimate.data ? (
-        <p role="status" className="rounded-lg bg-muted p-2.5 text-xs text-muted-foreground">
-          Estimated by {estimate.data.provider_name} ({processingLabel(estimate.data.processing)}
-          ). {estimate.data.food.note} Check the numbers before saving.
-        </p>
-      ) : null}
-      <FormAlert
-        message={
-          estimate.isError ? describeApiError(estimate.error, "Couldn’t estimate this food.") : null
-        }
+      <EstimateWithAi
+        estimate={estimate}
+        onEstimate={estimateNutrients}
+        hint="Sends only the name and serving."
       />
       <NutrientInputs
         fields={{
@@ -1062,6 +1078,7 @@ export function FoodEntryDialog({
 }) {
   const id = useId();
   const run = useFitnessAction(workspaceId);
+  const estimate = useEstimateFood(workspaceId);
   const foods = useFoods(workspaceId);
   const list = foods.state.status === "success" ? foods.state.data.foods : [];
   const initial = editing
@@ -1085,6 +1102,8 @@ export function FoodEntryDialog({
     handleSubmit,
     setError,
     setValue,
+    getValues,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<EntryFormValues>({ resolver: yupResolver(entrySchema), defaultValues: initial });
   const [foodId, quantity] = useWatch({ control, name: ["foodId", "quantity"] });
@@ -1098,6 +1117,26 @@ export function FoodEntryDialog({
 
   function chooseFood(id: string) {
     setValue("foodId", id, { shouldValidate: errors.name !== undefined });
+  }
+
+  /** Fill the amount and nutrients of a typed-in food with an AI estimate to review. */
+  function estimateEntry() {
+    const { name, quantity: amount, servingUnit } = getValues();
+    if (!name.trim()) {
+      setError("name", { message: "Describe the food to estimate it, such as “2 idli”." });
+      return;
+    }
+    const portion = `${amount.trim()} ${servingUnit.trim()}`.trim();
+    estimate.mutate(portion ? `${name.trim()}, ${portion}` : name.trim(), {
+      onSuccess: ({ food: estimated }) => {
+        const values = toFoodFormValues(estimated, units);
+        setValue("quantity", values.servingQuantity, { shouldDirty: true });
+        setValue("servingUnit", values.servingUnit, { shouldDirty: true });
+        const fields = ["energy", "protein", "carbs", "fat", "fiber"] as const;
+        for (const field of fields) setValue(field, values[field], { shouldDirty: true });
+        clearErrors();
+      },
+    });
   }
 
   async function save(values: EntryFormValues, close: () => void) {
@@ -1247,6 +1286,11 @@ export function FoodEntryDialog({
               error={errors.servingUnit?.message}
             />
           </div>
+          <EstimateWithAi
+            estimate={estimate}
+            onEstimate={estimateEntry}
+            hint="Sends only the food and amount."
+          />
           <p className="text-xs text-muted-foreground">Nutrients for the whole amount.</p>
           <NutrientInputs
             fields={{

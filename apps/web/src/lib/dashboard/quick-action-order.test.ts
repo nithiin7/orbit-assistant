@@ -32,6 +32,7 @@ describe("orderQuickActions", () => {
       "reminder",
       "workout",
       "document",
+      "activity",
     ]);
   });
 });

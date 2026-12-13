@@ -129,12 +129,12 @@ describe("widgetCatalog", () => {
     expect(widgetCatalog.map((widget) => widget.id)).toEqual(widgetIds);
   });
 
-  it("starts new dashboards with today first and keeps health and net worth opt-in", () => {
+  it("starts new dashboards with today and the rings, and keeps other health opt-in", () => {
     expect(defaultLayout.slice(0, 4).map((widget) => widget.id)).toEqual([
       "today",
+      "activity",
       "quick_actions",
       "calendar",
-      "tasks",
     ]);
     const shown = new Set(defaultLayout.map((widget) => widget.id));
     for (const id of ["workouts", "water", "nutrition", "weight", "fitness_goals", "net_worth"]) {

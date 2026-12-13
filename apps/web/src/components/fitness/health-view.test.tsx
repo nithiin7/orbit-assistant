@@ -416,24 +416,29 @@ describe("HealthPanel: workouts", () => {
 });
 
 describe("HealthPanel: exercises and templates", () => {
-  it("opens templates as a tab of Exercises", async () => {
-    navigation.params = new URLSearchParams("view=templates");
+  it("gives templates a rail entry and keeps exercises as a tab of Workouts", async () => {
+    navigation.params = new URLSearchParams("view=exercises");
     const user = userEvent.setup();
     mockApi({
       ...session(),
       [`GET ${WS}/templates`]: json({ templates: [] }),
       [`GET ${WS}/exercises`]: json({ exercises: [] }),
+      [`GET ${WS}/sessions`]: json({ sessions: [] }),
     });
     await renderSignedIn(<HealthPanel />);
     const nav = await screen.findByRole("navigation", { name: "Health views" });
-    expect(within(nav).queryByRole("link", { name: "Templates" })).toBeNull();
-    expect(within(nav).getByRole("link", { name: "Exercises" })).toHaveAttribute(
+    expect(within(nav).queryByRole("link", { name: "Exercises" })).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Workouts" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("tab", { name: "Templates" })).toHaveAttribute("aria-selected", "true");
-    await user.click(screen.getByRole("tab", { name: "Exercises" }));
+    expect(within(nav).getByRole("link", { name: "Templates" })).toHaveAttribute(
+      "href",
+      "/health?view=templates",
+    );
     expect(screen.getByRole("tab", { name: "Exercises" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("tab", { name: "Start" }));
+    expect(await screen.findByRole("button", { name: /Empty workout/ })).toBeInTheDocument();
   });
 });
 

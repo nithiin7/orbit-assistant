@@ -12,7 +12,8 @@ import type { Resource } from "@/hooks/query-resource";
 import { cn } from "@/utils/common";
 
 /** The card behind a dashboard widget. */
-export const WIDGET_CARD_CLASS = "rounded-2xl shadow-elevation-1";
+export const WIDGET_CARD_CLASS =
+  "rounded-2xl shadow-elevation-1 transition-shadow duration-200 hover:shadow-elevation-2";
 
 /**
  * The frame dashboard widgets share: a heading with an icon, an optional action, a link to the
@@ -45,7 +46,7 @@ export function WidgetCard({
   return (
     <section aria-labelledby={headingId} className="h-full">
       <Card className={cn("flex h-full flex-col", WIDGET_CARD_CLASS, className)} aria-busy={busy}>
-        <div className="widget-header flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b px-5 py-4">
+        <div className="widget-header flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 pt-4">
           <h2 id={headingId} className="flex items-center gap-2.5 text-base font-semibold">
             <IconChip icon={icon} tone={tone} />
             {title}

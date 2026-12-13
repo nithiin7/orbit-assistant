@@ -24,12 +24,12 @@ export function SidebarSettings() {
           // min-w-0: a fieldset defaults to min-content width, which the truncated descriptions
           // would stretch past the screen on small widths.
           <fieldset key={id} className="min-w-0 rounded-lg border bg-card p-1.5 shadow-elevation-1">
-            <legend className="sr-only">{label}</legend>
+            <legend className="sr-only">{label ?? "Home"}</legend>
             <p
               aria-hidden="true"
               className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground"
             >
-              {label}
+              {label ?? "Home"}
             </p>
             <ul className="divide-y divide-border/60">
               {items.map(({ title, href, description, icon: Icon }) => {

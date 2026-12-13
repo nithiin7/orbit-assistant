@@ -21,6 +21,7 @@ import {
   FileText,
   FileUp,
   Folder,
+  Footprints,
   HeartPulse,
   Hourglass,
   ListTodo,
@@ -431,6 +432,13 @@ function useCreateCommands(): Command[] {
     ),
     create("water", `Record ${waterLabel} of water`, Droplets, ["water", "drink", "health"], () =>
       run("water"),
+    ),
+    create(
+      "activity",
+      "Log steps, sleep, or activity",
+      Footprints,
+      ["activity", "steps", "sleep", "walk", "run", "rings", "health"],
+      () => run("activity"),
     ),
     create("routine", "Start a routine", Play, ["routine", "habit", "start"], () =>
       router.push(habitsHref({ kind: "view", view: "routines" })),

@@ -10,6 +10,7 @@ import { addWater, fitnessKeys } from "@/api/fitness";
 import { taskListOptions } from "@/api/tasks";
 import { NewEventDialog, nextEventValues } from "@/components/calendar/calendar-widget";
 import { TransactionDialog } from "@/components/finance/transaction-dialog";
+import { ActivityDialog } from "@/components/fitness/activity";
 import { useStartWorkout } from "@/components/fitness/workouts";
 import { useQuickCapture } from "@/components/notes/quick-capture";
 import { ReminderDialog } from "@/components/reminders/reminder-dialog";
@@ -22,20 +23,28 @@ import {
   useViewerTimeZone,
 } from "@/hooks/use-calendar";
 import { useFinanceSetup } from "@/hooks/use-finance";
-import { useFitnessAction, useFitnessProfile } from "@/hooks/use-fitness";
+import { useFitnessAction, useFitnessProfile, useUnits } from "@/hooks/use-fitness";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { useReminderMutations } from "@/hooks/use-reminders";
 import { useTaskMutations } from "@/hooks/use-tasks";
 import { todayIn } from "@/lib/calendar";
 import { documentsHref } from "@/lib/documents";
-import { formatWater } from "@/lib/fitness";
+import { describeActivity, formatWater } from "@/lib/fitness";
 import { useAuth, useCurrentUser } from "@/providers/auth";
 
 /** Things Orbit can create or record from anywhere, without opening the module first. */
 export type QuickAction =
-  "task" | "note" | "event" | "reminder" | "expense" | "water" | "workout" | "document";
+  | "task"
+  | "note"
+  | "event"
+  | "reminder"
+  | "expense"
+  | "water"
+  | "activity"
+  | "workout"
+  | "document";
 
-type DialogAction = "task" | "event" | "reminder" | "expense";
+type DialogAction = "task" | "event" | "reminder" | "expense" | "activity";
 
 type QuickActionsValue = {
   /** Open the action's dialog, or do it at once (water, a workout, a quick note). */
@@ -163,6 +172,9 @@ export function QuickActionsProvider({ children }: { children: ReactNode }) {
       {workspaceId && dialog === "expense" ? (
         <ExpenseAction workspaceId={workspaceId} onClose={close} onCreated={done} />
       ) : null}
+      {workspaceId && dialog === "activity" ? (
+        <ActivityAction workspaceId={workspaceId} today={today} onClose={close} onCreated={done} />
+      ) : null}
     </QuickActionsContext.Provider>
   );
 }
@@ -238,6 +250,27 @@ function ReminderAction({ workspaceId, onClose, onCreated }: ActionProps) {
         onCreated(`Saved the reminder “${saved.title}”.`);
       }}
       onClose={onClose}
+    />
+  );
+}
+
+/** Health's activity dialog, starting on today's steps: the entry people most often forget. */
+function ActivityAction({
+  workspaceId,
+  today,
+  onClose,
+  onCreated,
+}: ActionProps & { today: string }) {
+  const units = useUnits(workspaceId);
+  return (
+    <ActivityDialog
+      workspaceId={workspaceId}
+      editing={null}
+      initial={{ kind: "steps", day: today }}
+      today={today}
+      units={units}
+      onClose={onClose}
+      onSaved={(activity) => onCreated(`Saved to Activity: ${describeActivity(activity, units)}.`)}
     />
   );
 }

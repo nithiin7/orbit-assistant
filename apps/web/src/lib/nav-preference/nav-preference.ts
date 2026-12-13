@@ -29,13 +29,14 @@ export const navPreferenceScript = `try{var p=JSON.parse(localStorage.getItem(${
  * from it. After hydration React leaves these items out itself, so the rules only cover first paint.
  */
 export const navPreferenceStyles = sidebarSections
-  // Sections with a link that can't be hidden (the dashboard's) have no heading to fold either.
-  .filter((section) => section.label !== null && section.items.every(canHideNavItem))
   .flatMap((section) => {
-    const keys = section.items.map(navItemKey);
+    const keys = section.items.filter(canHideNavItem).map(navItemKey);
+    const itemRules = keys.map((key) => `[data-nav-hidden~="${key}"] [data-nav-item="${key}"]`);
+    // Sections with a link that can't be hidden (the dashboard's) have no heading to fold either.
+    if (section.label === null || keys.length < section.items.length) return itemRules;
     const hideAll = keys.map((key) => `[data-nav-hidden~="${key}"]`).join("");
     return [
-      ...keys.map((key) => `[data-nav-hidden~="${key}"] [data-nav-item="${key}"]`),
+      ...itemRules,
       // A section whose links are all hidden loses its heading too.
       `html${hideAll} [data-nav-group="${section.id}"]`,
       // Folded sections keep the current page; the collapsed (icon) sidebar ignores folding.
