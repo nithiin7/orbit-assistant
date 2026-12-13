@@ -284,7 +284,7 @@ describe("Dashboard", () => {
     });
     const user = await customize();
 
-    const health = screen.getByRole("heading", { name: "Health", level: 4 });
+    const health = screen.getByRole("heading", { name: "Health", level: 3 });
     expect(health.nextElementSibling).toHaveTextContent("Water");
     await user.click(screen.getByRole("button", { name: "Add Water" }));
 
