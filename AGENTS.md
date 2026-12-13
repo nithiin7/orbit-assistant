@@ -12,7 +12,8 @@ talking only over HTTP. Every record belongs to a workspace.
 **Built:** local or Supabase accounts and workspaces; tasks (including repeating tasks and a focus timer that feeds achievements); shopping; reminders and in-app
 notifications (DB-backed worker); snooze for reminders, tasks, and briefing items; finance (ledger, commitments, investments, budgets, goals,
 plans, auto-debit SIPs; opt-in prices from mfapi.in and Yahoo; bank statement import from PDF,
-Excel, or CSV, reviewed before anything is saved); notes; calendar (RFC 5545);
+Excel, or CSV, reviewed before anything is saved; AI category suggestions, applied only when
+accepted); notes; calendar (RFC 5545);
 habits and routines; documents vault; health and fitness (per person); saved links (`/saved`,
 "bookmarks" in code; opt-in previews); watchlist (opt-in TMDB); places (world map; opt-in online
 maps and Nominatim); people (birthdays, anniversaries, managed reminders; money owed, shares split from expenses;
