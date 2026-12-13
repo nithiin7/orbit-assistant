@@ -2,7 +2,15 @@
 
 import { yupResolver } from "@hookform/resolvers/yup";
 import type { WorkoutStatus, WorkoutSummary, WorkoutTemplate } from "@orbit/contracts";
-import { ChevronRight, Dumbbell, History, LayoutTemplate, Play, Plus } from "lucide-react";
+import {
+  ChevronRight,
+  Dumbbell,
+  History,
+  LayoutTemplate,
+  ListChecks,
+  Play,
+  Plus,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -36,15 +44,17 @@ import {
 } from "@/lib/fitness";
 import { cn } from "@/utils/common";
 
+import { ExercisesView } from "./exercises";
 import { Loaded, Section, shortDate, type ViewTab, ViewTabs } from "./shared";
 
 const PAGE = 20;
 
-type WorkoutTab = "start" | "history";
+type WorkoutTab = "start" | "history" | "exercises";
 
 const WORKOUT_TABS: readonly ViewTab<WorkoutTab>[] = [
   { id: "start", label: "Start", icon: Play },
   { id: "history", label: "History", icon: History },
+  { id: "exercises", label: "Exercises", icon: ListChecks },
 ];
 
 /** Starting a workout: empty, or from one of the templates. */
@@ -217,18 +227,24 @@ function byMonth(
   return groups;
 }
 
+/**
+ * Starting a workout (empty, or from a template), past workouts, and the exercise library they
+ * draw on; `?view=exercises` opens the last tab.
+ */
 export function WorkoutsView({
+  initialTab = "start",
   workspaceId,
   today,
   timeZone,
   onLogPast,
 }: {
+  initialTab?: WorkoutTab;
   workspaceId: string;
   today: string;
   timeZone: string;
   onLogPast: () => void;
 }) {
-  const [tab, setTab] = useState<WorkoutTab>("start");
+  const [tab, setTab] = useState<WorkoutTab>(initialTab);
   const templates = useTemplates(workspaceId);
   const active = useActiveWorkout(workspaceId);
   const start = useStartWorkout(workspaceId, today, timeZone);
@@ -262,7 +278,9 @@ export function WorkoutsView({
           </Button>
         }
       >
-        {tab === "history" ? (
+        {tab === "exercises" ? (
+          <ExercisesView workspaceId={workspaceId} />
+        ) : tab === "history" ? (
           <WorkoutHistory workspaceId={workspaceId} />
         ) : running ? (
           <p className="text-sm text-muted-foreground">

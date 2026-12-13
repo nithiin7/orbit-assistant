@@ -624,7 +624,7 @@ export function ExercisePicker({
         <ul className="min-h-0 flex-1 overflow-y-auto p-2">
           {matches.length === 0 ? (
             <li className="p-4 text-center text-sm text-muted-foreground">
-              No exercises match. Add your own under Exercises.
+              No exercises match. Add your own under Workouts → Exercises.
             </li>
           ) : (
             matches.map((exercise) => {
