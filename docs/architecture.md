@@ -973,7 +973,9 @@ under `…/finance/statements`.
   request is safe. **Undo** deletes a batch's transactions except those a payment or goal uses
   (kept and counted); fingerprints of kept rows stay.
 - Web: **Import statement** in Transactions opens `StatementImportDialog` (file, password,
-  mapping, review, done with Undo).
+  mapping, review, done with Undo). On review, **Suggest categories with AI** (optional; see
+  [Finance helpers](#finance-helpers)) fills rows still without a category, each marked with
+  where its suggestion came from, before anything is imported.
 
 ### Web app
 
@@ -2848,6 +2850,29 @@ on and allowed to read the module.
 - Typed text fenced as a record; prompt forbids medical, dietary, treatment advice.
 - Without AI, food ideas come from built-in packs (`orbit:food-pack` in browser). Location never
   detected.
+
+### Finance helpers
+
+`FinanceAssistService.categorize` (`services/ai/finance_assist.py`, `POST …/ai/finance/categorize`)
+suggests categories for up to 200 transactions at once: saved ones, statement rows, or the
+transaction form. Nothing is saved; the person applies what they accept through
+`POST …/finance/transactions/categories` (all or none) or by saving the form or import.
+
+- Needs AI on and Finance readable. Learned matches come first and never reach the model: the
+  merchant's statement-import rule (`finance_category_rules`), else the category the person used
+  for that merchant (first merchant word, as in rules) at least twice and 60% of the time in the
+  past year.
+- The rest go to the model in batches of 40: the person's categories as `C1`, `C2` references,
+  how they filed merchants before (those in the batch first, then the most common, at most 60),
+  and each transaction's date, direction, account name, description, notes, and amount unless
+  `include_amounts` is off. Text is fenced as records.
+- Output is checked: only listed references, only a category type the transaction can take
+  (spending and refunds take spending categories, income takes income, a statement row's money in
+  either), one per transaction; confidence clamped to 0-1. A reply that isn't JSON is 502.
+- Web: **Suggest a category** in the transaction form; **Categorize** in Transactions opens
+  `CategorizeDialog` (the newest 200 uncategorized transactions, via `uncategorized=true` on the
+  list route; suggestions at least 0.7 confident start ticked); the statement review step. The
+  bulk dialog and import offer **Include amounts**. Buttons show only when AI can read Finance.
 
 `GET …/ai/insights` is deterministic (no model): spending vs same days last month, budgets,
 payments within a week, habit vs 30-day rate, tasks, calendar load, documents expiring within 30

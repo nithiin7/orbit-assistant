@@ -773,3 +773,69 @@ def test_finance_requires_sign_in(client: TestClient, fin: str) -> None:
     response = client.get(f"{fin}/accounts")
 
     assert response.status_code == 401
+
+
+def test_categories_can_be_set_on_several_transactions_at_once(
+    client: TestClient, ada: Headers, fin: str
+) -> None:
+    bank = open_account(client, fin, ada)
+    coffee = record(client, fin, ada, amount=25_000, account_id=bank["id"], description="Coffee")
+    pay = record(
+        client, fin, ada, type="income", amount=9_000_000, account_id=bank["id"], description="Pay"
+    )
+    record(
+        client,
+        fin,
+        ada,
+        amount=100,
+        account_id=bank["id"],
+        category_id=category(client, fin, ada, "Shopping"),
+    )
+    uncategorized = client.get(f"{fin}/transactions", params={"uncategorized": True}, headers=ada)
+    assert {t["id"] for t in uncategorized.json()["transactions"]} == {coffee["id"], pay["id"]}
+
+    food, salary = (
+        category(client, fin, ada, "Food and dining"),
+        category(client, fin, ada, "Salary"),
+    )
+    url = f"{fin}/transactions/categories"
+    # Salary is income: an expense can't take it, and then nothing is saved.
+    wrong = [
+        {"transaction_id": coffee["id"], "category_id": food},
+        {"transaction_id": pay["id"], "category_id": food},
+    ]
+    assert client.post(url, json={"items": wrong}, headers=ada).status_code == 422
+    assert (
+        client.get(f"{fin}/transactions/{coffee['id']}", headers=ada).json()["category_id"] is None
+    )
+    missing = [{"transaction_id": str(uuid.uuid4()), "category_id": food}]
+    assert client.post(url, json={"items": missing}, headers=ada).status_code == 404
+    twice = [wrong[0], wrong[0]]
+    assert client.post(url, json={"items": twice}, headers=ada).status_code == 422
+    assert client.post(url, json={"items": []}, headers=ada).status_code == 422
+
+    right = [wrong[0], {"transaction_id": pay["id"], "category_id": salary}]
+    response = client.post(url, json={"items": right}, headers=ada)
+    assert response.status_code == 200, response.text
+    assert {t["id"]: t["category_id"] for t in response.json()["transactions"]} == {
+        coffee["id"]: food,
+        pay["id"]: salary,
+    }
+    after = client.get(f"{fin}/transactions", params={"uncategorized": True}, headers=ada)
+    assert after.json()["total"] == 0
+
+
+def test_another_person_cannot_set_categories_on_transactions(
+    client: TestClient, ada: Headers, grace: Headers, fin: str
+) -> None:
+    bank = open_account(client, fin, ada)
+    coffee = record(client, fin, ada, account_id=bank["id"], amount=100)
+    theirs = finance_url(client, grace)
+    item = {"transaction_id": coffee["id"], "category_id": category(client, theirs, grace, "Rent")}
+    response = client.post(
+        f"{theirs}/transactions/categories", json={"items": [item]}, headers=grace
+    )
+    assert response.status_code == 404
+    assert (
+        client.get(f"{fin}/transactions/{coffee['id']}", headers=ada).json()["category_id"] is None
+    )

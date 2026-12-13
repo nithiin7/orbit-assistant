@@ -15,6 +15,7 @@ import type {
   FinanceTrendQuery,
   MonthlySummary,
   RenameFinanceCategoryRequest,
+  SetTransactionCategoriesRequest,
   SpendingByCategory,
   UpdateFinanceAccountRequest,
   UpdateFinanceTransactionRequest,
@@ -184,6 +185,19 @@ export function updateFinanceTransaction(
 ): Promise<FinanceTransaction> {
   return request<FinanceTransaction>(itemPath(workspaceId, "transactions", transactionId), {
     method: "PATCH",
+    body,
+    token,
+  });
+}
+
+/** File several transactions under categories at once; all are saved, or none. */
+export function setTransactionCategories(
+  token: string,
+  workspaceId: string,
+  body: SetTransactionCategoriesRequest,
+): Promise<FinanceTransactionList> {
+  return request<FinanceTransactionList>(financePath(workspaceId, "/transactions/categories"), {
+    method: "POST",
     body,
     token,
   });

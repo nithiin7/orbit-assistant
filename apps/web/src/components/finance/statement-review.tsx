@@ -13,6 +13,8 @@ import {
 } from "@/lib/finance";
 import { cn } from "@/utils/common";
 
+import { SuggestionBadge } from "./categorize-parts";
+
 type StatementReviewProps = {
   rows: readonly ReviewRow[];
   currency: Currency;
@@ -113,13 +115,18 @@ export function StatementReview({
                   options={choicesFor(entry)}
                 />
                 {choice === "create" ? (
-                  <Select
-                    aria-label={`Category for ${label}`}
-                    className="sm:w-56"
-                    value={entry.categoryId}
-                    onValueChange={(value) => onChange(index, { categoryId: value })}
-                    options={categoriesFor(entry, categories)}
-                  />
+                  <div className="flex items-center gap-2">
+                    <Select
+                      aria-label={`Category for ${label}`}
+                      className="sm:w-56"
+                      value={entry.categoryId}
+                      onValueChange={(value) =>
+                        onChange(index, { categoryId: value, suggestion: undefined })
+                      }
+                      options={categoriesFor(entry, categories)}
+                    />
+                    {entry.suggestion ? <SuggestionBadge note={entry.suggestion} /> : null}
+                  </div>
                 ) : choice === "transfer" ? (
                   <Select
                     aria-label={`${row.direction === "out" ? "To" : "From"} account for ${label}`}

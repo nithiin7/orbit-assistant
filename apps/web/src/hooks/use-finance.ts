@@ -13,6 +13,7 @@ import type {
   FinanceTransactionListQuery,
   FinanceTrend,
   MonthlySummary,
+  SetTransactionCategoriesRequest,
   SpendingByCategory,
   UpdateFinanceAccountRequest,
   UpdateFinanceTransactionRequest,
@@ -36,6 +37,7 @@ import {
   financeTrendOptions,
   monthlySummaryOptions,
   setDefaultFinanceAccount,
+  setTransactionCategories,
   spendingOptions,
   updateFinanceAccount,
   updateFinanceTransaction,
@@ -189,6 +191,11 @@ export function useFinanceMutations(workspaceId: string) {
       withToken((token) => updateFinanceTransaction(token, workspaceId, id, changes)),
     onSuccess: refetchFinance,
   });
+  const setCategories = useMutation({
+    mutationFn: (body: SetTransactionCategoriesRequest) =>
+      withToken((token) => setTransactionCategories(token, workspaceId, body)),
+    onSuccess: refetchFinance,
+  });
   const deleteTransaction = useMutation({
     mutationFn: (transaction: FinanceTransaction) =>
       withToken((token) => deleteFinanceTransaction(token, workspaceId, transaction.id)),
@@ -228,6 +235,7 @@ export function useFinanceMutations(workspaceId: string) {
   return {
     createTransaction,
     updateTransaction,
+    setCategories,
     deleteTransaction,
     createAccount,
     updateAccount,

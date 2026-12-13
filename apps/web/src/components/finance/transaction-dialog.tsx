@@ -8,6 +8,7 @@ import type {
   FinanceTransaction,
   FinanceTransactionType,
 } from "@orbit/contracts";
+import { Sparkles } from "lucide-react";
 import { useId, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import type { InferType } from "yup";
@@ -19,6 +20,7 @@ import { newSplitRow, SplitWith } from "@/components/people/split-with";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFormActions, DialogHeader } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { useAiReady, useCategorizeTransactions } from "@/hooks/use-ai";
 import { useFinanceMutations } from "@/hooks/use-finance";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { useLedgerMutations, useTransactionSplits } from "@/hooks/use-people";
@@ -26,6 +28,7 @@ import {
   categoryTypeFor,
   DEFAULT_CURRENCY,
   parseAmount,
+  suggestionLabel,
   toDecimalString,
   TRANSACTION_TYPES,
   transactionSchema,
@@ -33,6 +36,8 @@ import {
 import { type ParsedSplit, parseSplits, type SplitRow } from "@/lib/people";
 import { cn } from "@/utils/common";
 import { localDateString } from "@/utils/dates";
+
+import { suggestedBy } from "./categorize-parts";
 
 type TransactionDialogProps = {
   workspaceId: string;
@@ -88,6 +93,8 @@ export function TransactionDialog({
     register,
     control,
     handleSubmit,
+    getValues,
+    setValue,
     setError,
     formState: { errors, isSubmitting: saving },
   } = useForm<Values>({
@@ -122,6 +129,50 @@ export function TransactionDialog({
   const currency = source?.currency ?? DEFAULT_CURRENCY;
   const categoryType = categoryTypeFor(selectedType);
   const transfer = selectedType === "transfer";
+  const aiReady = useAiReady("finance");
+  const categorize = useCategorizeTransactions(workspaceId);
+  const [suggested, setSuggested] = useState<string | null>(null);
+
+  /** Ask for a category from what's typed so far; the person keeps or changes it. */
+  async function suggestCategory() {
+    setSuggested(null);
+    const values = getValues();
+    const description = values.description.trim();
+    if (values.type === "transfer" || !values.accountId) return;
+    if (!description) {
+      setSuggested("Add a description first.");
+      return;
+    }
+    try {
+      const result = await categorize.mutateAsync({
+        items: [
+          {
+            key: "form",
+            description,
+            notes: values.notes,
+            amount: parseAmount(values.amount, currency) ?? 0,
+            direction: values.type === "expense" ? "out" : "in",
+            type: values.type,
+            occurred_on: values.occurredOn,
+            account_id: values.accountId,
+          },
+        ],
+        include_amounts: true,
+      });
+      const [suggestion] = result.suggestions;
+      if (!suggestion) {
+        setSuggested("No confident suggestion. Choose a category yourself.");
+        return;
+      }
+      setValue("categoryId", suggestion.category_id, { shouldDirty: true });
+      const name = categories.find((entry) => entry.id === suggestion.category_id)?.name;
+      setSuggested(
+        `${name ?? "Category"} (${suggestionLabel(suggestion)}). ${suggestedBy(result)}`,
+      );
+    } catch {
+      // The error shows below the button.
+    }
+  }
 
   async function save(values: Values) {
     // The amount's precision depends on the chosen account's currency.
@@ -322,6 +373,38 @@ export function TransactionDialog({
             />
           )}
         </div>
+
+        {!transfer && aiReady ? (
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="soft"
+                size="sm"
+                disabled={categorize.isPending}
+                onClick={() => void suggestCategory()}
+              >
+                <Sparkles aria-hidden="true" />
+                {categorize.isPending ? "Suggesting…" : "Suggest a category"}
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Sends the description, notes, amount, and date to AI, unless Orbit knows the
+                merchant.
+              </p>
+            </div>
+            {suggested ? (
+              <p role="status" className="text-xs text-muted-foreground">
+                {suggested}
+              </p>
+            ) : null}
+            <FormAlert
+              message={
+                categorize.isError
+                  ? describeApiError(categorize.error, "Couldn’t suggest a category.")
+                  : null
+              }
+            />
+          </div>
+        ) : null}
 
         <div className="space-y-1.5">
           <label htmlFor={`${id}-notes`} className="block text-sm font-medium">

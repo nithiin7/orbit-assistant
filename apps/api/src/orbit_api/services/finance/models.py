@@ -178,6 +178,8 @@ class TransactionQuery:
     # Transactions on this account, on either side of a transfer.
     account_id: uuid.UUID | None = None
     category_id: uuid.UUID | None = None
+    # Only transactions without a category (transfers never have one).
+    uncategorized: bool = False
     # Inclusive calendar dates.
     date_from: date | None = None
     date_to: date | None = None
