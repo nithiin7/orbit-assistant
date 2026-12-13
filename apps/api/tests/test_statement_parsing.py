@@ -23,6 +23,7 @@ from orbit_api.services.statements.readers import (
 from tests.statement_files import (
     HDFC_ROWS,
     ICICI_HEADER,
+    icici_history_pdf,
     icici_line,
     icici_pdf,
     statement_pdf,
@@ -140,6 +141,27 @@ def test_an_icici_pdf_is_read_with_its_password() -> None:
         (5, "out", 120000),
     ]
     assert parsed.rows[0].description == "UPI/627412345678/SWIGGY/okaxis/ Payment from Phone"
+    assert all(row.issue is None for row in parsed.rows)
+
+
+def test_an_icici_history_pdf_with_a_stacked_header_and_centred_narrations_is_read() -> None:
+    table = read_statement(icici_history_pdf())
+    found = find_header(table.rows)
+    assert found is not None
+    assert table.rows[found.row][1] == "Transaction Date"
+    assert table.rows[found.row][4] == "Withdrawal Amount (INR)"
+    parsed = parse_rows(table.rows[found.row + 1 :], found.columns, "INR", "pdf", None)
+
+    assert [(row.occurred_on.day, row.direction, row.amount) for row in parsed.rows] == [
+        (1, "out", 45000),
+        (2, "in", 5000000),
+        (3, "out", 120000),
+    ]
+    assert [row.description for row in parsed.rows] == [
+        "SWIGGY UPI/SWIGGY/swiggy@icici/UPI/ICICI Bank/627412345678/ICI0a1b2c3",
+        "ACME LTD NEFT-SALARY ACME LTD- HSBC0400002",
+        "Self BIL/INFT/CC BillPay-1234/Self",
+    ]
     assert all(row.issue is None for row in parsed.rows)
 
 

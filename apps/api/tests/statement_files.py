@@ -13,6 +13,7 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 Cell = tuple[float, str]
+Placed = tuple[float, float, str]
 # Left edges of the left-aligned columns and right edges of the right-aligned ones, in points.
 ICICI_LAYOUT = {
     "DATE": 40.0,
@@ -36,6 +37,22 @@ def _x(edge: float, text: str) -> float:
 
 def statement_pdf(pages: Sequence[Sequence[Sequence[Cell]]], password: str | None = None) -> bytes:
     """Each page is a list of lines; each line a list of (edge, text) cells."""
+    return placed_pdf(
+        [
+            [
+                (edge, 800 - index * 14, text)
+                for index, line in enumerate(lines)
+                for edge, text in line
+            ]
+            for lines in pages
+        ],
+        password,
+    )
+
+
+def placed_pdf(pages: Sequence[Sequence[Placed]], password: str | None = None) -> bytes:
+    """Each page is a list of (edge, height, text) pieces, for layouts that don't sit on even
+    lines."""
     writer = PdfWriter()
     font = DictionaryObject(
         {
@@ -44,13 +61,11 @@ def statement_pdf(pages: Sequence[Sequence[Sequence[Cell]]], password: str | Non
             NameObject("/BaseFont"): NameObject("/Helvetica"),
         }
     )
-    for lines in pages:
+    for pieces in pages:
         page = writer.add_blank_page(595, 842)
         operations = [f"BT /F1 {_FONT_SIZE} Tf"]
-        for index, line in enumerate(lines):
-            y = 800 - index * 14
-            for edge, text in line:
-                operations.append(f"1 0 0 1 {_x(edge, text):.1f} {y} Tm ({_escape(text)}) Tj")
+        for edge, y, text in pieces:
+            operations.append(f"1 0 0 1 {_x(edge, text):.1f} {y} Tm ({_escape(text)}) Tj")
         operations.append("ET")
         stream = DecodedStreamObject()
         stream.set_data("\n".join(operations).encode("latin-1"))
@@ -116,6 +131,76 @@ def icici_pdf(password: str | None = None) -> bytes:
             ],
         ],
         password,
+    )
+
+
+def _icici_entry(
+    y: float,
+    serial: str,
+    day: str,
+    lines: Sequence[str],
+    withdrawal: str,
+    deposit: str,
+    balance: str,
+) -> list[Placed]:
+    """One row of ICICI's transaction history: the narration's first line sits just above the
+    date and the rest below it, with the row's own remarks cell left empty."""
+    first, *rest = lines
+    pieces: list[Placed] = [(192.0, y + 5, first), (30.0, y, serial), (61.0, y, day)]
+    pieces += [(192.0, y - 5 - 10 * index, text) for index, text in enumerate(rest)]
+    pieces += [(edge, y, text) for edge, text in ((-453.0, withdrawal), (-519.0, deposit)) if text]
+    return [*pieces, (-571.0, y, balance)]
+
+
+def icici_history_pdf() -> bytes:
+    """ICICI's transaction history download: a header stacked over three lines, a serial number
+    column, narrations centred on their dates, and a footer under the table."""
+    return placed_pdf(
+        [
+            [
+                (64.0, 780, "Statement of Transactions in Account no. 000000000000 in INR"),
+                (60.0, 680, "Transaction"),
+                (399.0, 680, "Withdrawal"),
+                (474.0, 680, "Deposit"),
+                (532.0, 680, "Balance"),
+                (24.0, 668, "S No."),
+                (122.0, 668, "Cheque Number"),
+                (247.0, 668, "Transaction Remarks"),
+                (74.0, 656, "Date"),
+                (396.0, 656, "Amount (INR)"),
+                (462.0, 656, "Amount (INR)"),
+                (538.0, 656, "(INR)"),
+                *_icici_entry(
+                    600,
+                    "1",
+                    "01.12.2026",
+                    ["SWIGGY", "UPI/SWIGGY/swiggy@icici/UPI/ICICI", "Bank/627412345678/ICI0a1b2c3"],
+                    "450.00",
+                    "",
+                    "9,550.00",
+                ),
+                *_icici_entry(
+                    560,
+                    "2",
+                    "02.12.2026",
+                    ["ACME LTD", "NEFT-SALARY ACME LTD-", "HSBC0400002"],
+                    "",
+                    "50,000.00",
+                    "59,550.00",
+                ),
+                *_icici_entry(
+                    520,
+                    "3",
+                    "03.12.2026",
+                    ["Self", "BIL/INFT/CC BillPay-1234/Self"],
+                    "1,200.00",
+                    "",
+                    "58,350.00",
+                ),
+                (230.0, 100, "www.examplebank.in"),
+                (171.0, 86, "Please call from your registered mobile number for faster access"),
+            ]
+        ]
     )
 
 
