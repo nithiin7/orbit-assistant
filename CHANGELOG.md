@@ -5,6 +5,23 @@ All notable changes to Orbit are recorded here. Orbit uses
 [Release workflow](.github/workflows/release.yml) from the Conventional Commit messages since
 the previous release.
 
+## [1.3.0](https://github.com/nithiin7/orbit-assistant/compare/v1.2.0...v1.3.0) (2026-12-13)
+
+
+### Features
+
+* **api:** suggest transaction categories with AI ([2ae22c0](https://github.com/nithiin7/orbit-assistant/commit/2ae22c068979d2aae5169d61f0e288588e23716c))
+* suggest transaction categories with AI ([71b293a](https://github.com/nithiin7/orbit-assistant/commit/71b293a1c5fd881ad6a7bcea610c1a6d3db0f1f4))
+* suggest transaction categories with AI ([5ac5fa8](https://github.com/nithiin7/orbit-assistant/commit/5ac5fa8b93356217bde14b2562e36732a840c8ad))
+* **web:** suggest categories in the form, in bulk, and on import ([0a40006](https://github.com/nithiin7/orbit-assistant/commit/0a40006a42737858784b2dc54ced4e9530148042))
+
+
+### Bug Fixes
+
+* **api:** read ICICI transaction history PDFs ([59051cf](https://github.com/nithiin7/orbit-assistant/commit/59051cfeee90147351e9a32cbfb144d28a88e609))
+* **api:** read ICICI transaction history PDFs ([2fa8c4d](https://github.com/nithiin7/orbit-assistant/commit/2fa8c4da9a502c18e3169df2c2bc3e5c8e6cf5f7))
+* **api:** read ICICI transaction history PDFs ([8cc49df](https://github.com/nithiin7/orbit-assistant/commit/8cc49dfd54b451ac3375b726a84af34df8a6ea13))
+
 ## [1.2.0](https://github.com/nithiin7/orbit-assistant/compare/v1.1.0...v1.2.0) (2026-11-28)
 
 
