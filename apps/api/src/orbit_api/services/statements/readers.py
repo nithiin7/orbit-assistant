@@ -49,6 +49,11 @@ _PAGE_FURNITURE: Final = re.compile(
 # about a character splits cells.
 _WORD_GAP: Final = 0.2
 _CELL_GAP: Final = 1.0
+# Some banks stack a header's words over lines ("Withdrawal" above "Amount (INR)").
+_HEADER_LINES: Final = 3
+# A description-only line further below the row above it than this many font sizes isn't part
+# of that row: it's a footer or closing text.
+_CONTINUATION_GAP: Final = 2.0
 
 
 class StatementUnreadableError(Exception):
@@ -187,6 +192,15 @@ class _Cell:
         return _NUMBER.match(self.text) is not None
 
 
+@dataclass(frozen=True, slots=True)
+class _Line:
+    """One line of text: its height on the page (larger is higher), font size, and cells."""
+
+    y: float
+    size: float
+    cells: list[_Cell]
+
+
 def _pages(data: bytes, password: str | None) -> list[LTPage]:
     def load(secret: str) -> list[LTPage]:
         return list(extract_pages(io.BytesIO(data), password=secret, maxpages=MAX_PDF_PAGES + 1))
@@ -227,7 +241,7 @@ def _chars(item: LTItem) -> Iterator[LTChar]:
             yield from _chars(child)
 
 
-def _lines(page: LTPage) -> list[list[_Cell]]:
+def _lines(page: LTPage) -> list[_Line]:
     """The page's lines from top to bottom, each split into cells."""
     chars = sorted(
         (char for char in _chars(page) if char.get_text().strip()),
@@ -239,7 +253,14 @@ def _lines(page: LTPage) -> list[list[_Cell]]:
             rows[-1].append(char)
         else:
             rows.append([char])
-    return [_split(sorted(row, key=lambda char: char.x0)) for row in rows]
+    return [
+        _Line(
+            row[0].y0,
+            max(max(char.size, 1) for char in row),
+            _split(sorted(row, key=lambda char: char.x0)),
+        )
+        for row in rows
+    ]
 
 
 def _split(row: list[LTChar]) -> list[_Cell]:
@@ -263,9 +284,18 @@ def _is_header(cells: list[_Cell]) -> bool:
     return match_columns([cell.text for cell in cells]) is not None
 
 
+def _overlap(column: _Cell, cell: _Cell) -> float:
+    return min(column.end, cell.end) - max(column.start, cell.start)
+
+
 def _column_of(cell: _Cell, header: list[_Cell]) -> int:
     """The header cell this cell sits under. Amounts are usually right-aligned, so a number goes
-    under the amount column whose right edge is nearest."""
+    under the amount column whose right edge is nearest, unless it sits only under another
+    column (a serial number)."""
+
+    def overlap(index: int) -> float:
+        return _overlap(header[index], cell)
+
     if cell.is_number:
         numeric = [
             index
@@ -273,12 +303,9 @@ def _column_of(cell: _Cell, header: list[_Cell]) -> int:
             if (kind := classify(column.text)) is not None
             and kind[0] in ("withdrawal", "deposit", "amount", "balance")
         ]
-        if numeric:
+        under = [index for index in range(len(header)) if overlap(index) > 0]
+        if numeric and not (under and all(index not in numeric for index in under)):
             return min(numeric, key=lambda index: abs(header[index].end - cell.end))
-
-    def overlap(index: int) -> float:
-        column = header[index]
-        return min(column.end, cell.end) - max(column.start, cell.start)
 
     def distance(index: int) -> float:
         column = header[index]
@@ -288,29 +315,131 @@ def _column_of(cell: _Cell, header: list[_Cell]) -> int:
     return best if overlap(best) > 0 else min(range(len(header)), key=distance)
 
 
-def _pdf_rows(pages: list[list[list[_Cell]]]) -> list[list[str]]:
+def _stack(columns: list[_Cell], cells: list[_Cell]) -> list[_Cell]:
+    """Columns with a lower line's cells added: a cell joins the column above it that it
+    overlaps, or starts a column of its own."""
+    stacked = list(columns)
+    for cell in cells:
+        above = next(
+            (
+                index
+                for index, column in enumerate(columns)
+                if min(column.end, cell.end) > max(column.start, cell.start)
+            ),
+            None,
+        )
+        if above is None:
+            stacked.append(cell)
+        else:
+            column = stacked[above]
+            stacked[above] = _Cell(
+                min(column.start, cell.start),
+                max(column.end, cell.end),
+                f"{column.text} {cell.text}",
+            )
+    return sorted(stacked, key=lambda column: column.start)
+
+
+def _header_at(lines: list[_Line], index: int) -> tuple[list[_Cell], int] | None:
+    """The header that starts at this line and how many lines it takes. A stack of lines is a
+    header only if none of its lower lines is a header alone, so a title above the real header
+    never joins it."""
+    columns: list[_Cell] = []
+    for used, line in enumerate(lines[index : index + _HEADER_LINES], 1):
+        if used > 1 and _is_header(line.cells):
+            return None
+        columns = _stack(columns, line.cells)
+        if _is_header(columns):
+            return columns, used
+    return None
+
+
+def _widened(header: list[_Cell], lines: list[_Line]) -> list[_Cell]:
+    """The header with each column stretched over the text that sits under it alone, up to the
+    page's footer. A header can be narrower than its column ("Transaction Remarks" centred over
+    long narrations), and a short line of that text would otherwise fall nearer the next one."""
+    starts = [column.start for column in header]
+    ends = [column.end for column in header]
+    for line in lines:
+        if _PAGE_FURNITURE.match(" ".join(cell.text for cell in line.cells)):
+            break
+        for cell in line.cells:
+            under = [i for i, column in enumerate(header) if _overlap(column, cell) > 0]
+            if not cell.is_number and len(under) == 1:
+                starts[under[0]] = min(starts[under[0]], cell.start)
+                ends[under[0]] = max(ends[under[0]], cell.end)
+    return [
+        _Cell(start, end, column.text)
+        for start, end, column in zip(starts, ends, header, strict=True)
+    ]
+
+
+def _grid(line: _Line, header: list[_Cell]) -> list[str]:
+    grid = [""] * len(header)
+    for cell in line.cells:
+        position = _column_of(cell, header)
+        grid[position] = f"{grid[position]} {cell.text}".strip()
+    return grid
+
+
+def _only_description(grid: list[str], description: int) -> bool:
+    return all(not text for index, text in enumerate(grid) if index != description)
+
+
+def _pdf_rows(pages: list[list[_Line]]) -> list[list[str]]:
     """One grid under the first header found. Lines above the header (bank and account
-    details) and page footers are left out; each page uses its own header when it repeats it."""
+    details) and page footers are left out; each page uses its own header when it repeats it.
+
+    A line with only description text continues the row above it, as long narrations do, if it
+    sits close below. ICICI starts a narration just above its date, so a description line less
+    than a line's height above a dated row whose own description is empty begins that row."""
     rows: list[list[str]] = []
     header: list[_Cell] | None = None
+    description = 0
     for lines in pages:
         in_table = header is not None
-        for cells in lines:
-            if _is_header(cells):
+        # The last line on this page that belongs to the table, header included.
+        previous: _Line | None = None
+        lead = ""
+        index = 0
+        while index < len(lines):
+            line = lines[index]
+            found = _header_at(lines, index)
+            if found is not None:
+                cells, used = found
                 if header is None:
                     rows.append([cell.text for cell in cells])
-                header = cells
-                in_table = True
+                header, in_table = _widened(cells, lines[index + used :]), True
+                columns = match_columns([cell.text for cell in cells])
+                description = columns.description if columns is not None else 0
+                previous, lead = lines[index + used - 1], ""
+                index += used
                 continue
+            index += 1
             if header is None or not in_table:
                 continue
-            if _PAGE_FURNITURE.match(" ".join(cell.text for cell in cells)):
+            if _PAGE_FURNITURE.match(" ".join(cell.text for cell in line.cells)):
                 in_table = False
                 continue
-            grid = [""] * len(header)
-            for cell in cells:
-                position = _column_of(cell, header)
-                grid[position] = f"{grid[position]} {cell.text}".strip()
+            grid = _grid(line, header)
+            if _only_description(grid, description):
+                following = _grid(lines[index], header) if index < len(lines) else None
+                if (
+                    following is not None
+                    and not following[description]
+                    and not _only_description(following, description)
+                    and line.y - lines[index].y < lines[index].size
+                ):
+                    lead = f"{lead} {grid[description]}".strip()
+                    previous = line
+                    continue
+                if previous is None or previous.y - line.y > line.size * _CONTINUATION_GAP:
+                    previous = None
+                    continue
+            elif lead:
+                grid[description] = f"{lead} {grid[description]}".strip()
+                lead = ""
+            previous = line
             rows.append(grid)
     if header is None:
         raise StatementUnreadableError(
