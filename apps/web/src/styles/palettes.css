@@ -207,64 +207,163 @@
 
 /* Light mode. `:root[...]:not(...)` outranks both `:root` and `.dark` in tokens.css. */
 :root[data-palette]:not([data-palette="clay"]):not([data-palette="signal"]) {
-  --background: oklch(0.985 0.006 var(--palette-neutral-hue));
-  --foreground: oklch(0.22 0.012 var(--palette-neutral-hue));
-  --card: oklch(0.998 0.002 var(--palette-neutral-hue));
+  --background: oklch(
+    0.985 calc(0.006 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue)
+  );
+  --foreground: oklch(0.22 calc(0.012 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
+  --card: oklch(0.998 calc(0.002 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
   --card-foreground: var(--foreground);
-  --popover: oklch(0.998 0.002 var(--palette-neutral-hue));
+  --popover: oklch(0.998 calc(0.002 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
   --popover-foreground: var(--foreground);
 
   --primary: oklch(0.54 var(--palette-brand-chroma) var(--palette-brand-hue));
-  --primary-foreground: oklch(0.99 0.005 var(--palette-neutral-hue));
-  --secondary: oklch(0.955 0.008 var(--palette-neutral-hue));
-  --secondary-foreground: oklch(0.24 0.012 var(--palette-neutral-hue));
-  --muted: oklch(0.955 0.008 var(--palette-neutral-hue));
-  --muted-foreground: oklch(0.5 0.015 var(--palette-neutral-hue));
-  --accent: oklch(0.945 0.012 var(--palette-neutral-hue));
-  --accent-foreground: oklch(0.24 0.012 var(--palette-neutral-hue));
+  --primary-foreground: oklch(
+    0.99 calc(0.005 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue)
+  );
+  --secondary: oklch(0.955 calc(0.008 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
+  --secondary-foreground: oklch(
+    0.24 calc(0.012 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue)
+  );
+  --muted: oklch(0.955 calc(0.008 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
+  --muted-foreground: oklch(
+    0.5 calc(0.015 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue)
+  );
+  --accent: oklch(0.945 calc(0.012 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
+  --accent-foreground: oklch(
+    0.24 calc(0.012 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue)
+  );
   --brand: var(--primary);
   --brand-foreground: var(--primary-foreground);
-  --brand-subtle: oklch(0.955 0.028 var(--palette-brand-hue));
-  --brand-2: oklch(0.8 0.13 var(--palette-glow-hue));
+  --brand-subtle: oklch(0.955 calc(0.028 * var(--palette-brand-tint, 1)) var(--palette-brand-hue));
+  --brand-2: oklch(0.8 var(--palette-glow-chroma, 0.13) var(--palette-glow-hue));
 
-  --border: oklch(0.91 0.008 var(--palette-neutral-hue));
-  --input: oklch(0.88 0.01 var(--palette-neutral-hue));
+  --border: oklch(0.91 calc(0.008 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
+  --input: oklch(0.88 calc(0.01 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
   --ring: oklch(0.6 var(--palette-brand-chroma) var(--palette-brand-hue));
 
-  --sidebar: oklch(0.97 0.008 var(--palette-neutral-hue));
+  --sidebar: oklch(0.97 calc(0.008 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
   --sidebar-foreground: var(--foreground);
-  --sidebar-accent: oklch(0.935 0.014 var(--palette-neutral-hue));
+  --sidebar-accent: oklch(
+    0.935 calc(0.014 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue)
+  );
   --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: oklch(0.905 0.01 var(--palette-neutral-hue));
+  --sidebar-border: oklch(
+    0.905 calc(0.01 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue)
+  );
 }
 
 /* Dark mode. Lines and shadows keep the default dark values. */
 :root.dark[data-palette]:not([data-palette="clay"]):not([data-palette="signal"]) {
-  --background: oklch(0.17 0.008 var(--palette-neutral-hue));
-  --foreground: oklch(0.95 0.008 var(--palette-neutral-hue));
-  --card: oklch(0.205 0.009 var(--palette-neutral-hue));
-  --popover: oklch(0.225 0.01 var(--palette-neutral-hue));
+  --background: oklch(0.17 calc(0.008 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
+  --foreground: oklch(0.95 calc(0.008 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
+  --card: oklch(0.205 calc(0.009 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
+  --popover: oklch(0.225 calc(0.01 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
 
   --primary: oklch(0.72 var(--palette-brand-chroma-dark) var(--palette-brand-hue));
-  --primary-foreground: oklch(0.2 0.02 var(--palette-brand-hue));
-  --secondary: oklch(0.26 0.01 var(--palette-neutral-hue));
+  --primary-foreground: oklch(
+    0.2 calc(0.02 * var(--palette-brand-tint, 1)) var(--palette-brand-hue)
+  );
+  --secondary: oklch(0.26 calc(0.01 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.255 0.01 var(--palette-neutral-hue));
-  --muted-foreground: oklch(0.72 0.015 var(--palette-neutral-hue));
-  --accent: oklch(0.27 0.012 var(--palette-neutral-hue));
+  --muted: oklch(0.255 calc(0.01 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
+  --muted-foreground: oklch(
+    0.72 calc(0.015 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue)
+  );
+  --accent: oklch(0.27 calc(0.012 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
   --accent-foreground: var(--foreground);
   --brand: oklch(0.75 var(--palette-brand-chroma-dark) var(--palette-brand-hue));
   --brand-foreground: var(--primary-foreground);
-  --brand-subtle: oklch(0.3 0.05 var(--palette-brand-hue));
-  --brand-2: oklch(0.78 0.12 var(--palette-glow-hue));
+  --brand-subtle: oklch(0.3 calc(0.05 * var(--palette-brand-tint, 1)) var(--palette-brand-hue));
+  --brand-2: oklch(0.78 var(--palette-glow-chroma-dark, 0.12) var(--palette-glow-hue));
 
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.72 var(--palette-brand-chroma-dark) var(--palette-brand-hue));
 
-  --sidebar: oklch(0.185 0.008 var(--palette-neutral-hue));
-  --sidebar-accent: oklch(0.27 0.025 var(--palette-brand-hue));
+  --sidebar: oklch(0.185 calc(0.008 * var(--palette-neutral-tint, 1)) var(--palette-neutral-hue));
+  --sidebar-accent: oklch(0.27 calc(0.025 * var(--palette-brand-tint, 1)) var(--palette-brand-hue));
   --sidebar-border: oklch(1 0 0 / 8%);
 
   --shadow-color: 30 30% 3%;
+}
+
+/*
+ * Bolder themes made to pair with the looks (Neon, Cyberpunk, Retro, …). Besides the usual
+ * parameters they can tint their neutrals more strongly (`--palette-neutral-tint`, a multiplier on
+ * the neutral chroma; 0 is pure gray), drop the brand tint from neutrals (`--palette-brand-tint`),
+ * and set the glow color's chroma. The shared blocks below default each to the values above.
+ */
+:root[data-palette="synthwave"] {
+  --palette-neutral-hue: 285;
+  --palette-neutral-tint: 3;
+  --palette-brand-hue: 350;
+  --palette-brand-chroma: 0.21;
+  --palette-brand-chroma-dark: 0.19;
+  --palette-glow-hue: 205;
+  --palette-glow-chroma: 0.13;
+  --palette-glow-chroma-dark: 0.13;
+  --shadow-color: 280 30% 20%;
+}
+:root[data-palette="hazard"] {
+  --palette-neutral-hue: 100;
+  --palette-neutral-tint: 0;
+  --palette-brand-hue: 118;
+  --palette-brand-chroma: 0.16;
+  --palette-brand-chroma-dark: 0.2;
+  --palette-glow-hue: 210;
+  --palette-glow-chroma: 0.14;
+  --palette-glow-chroma-dark: 0.13;
+  --shadow-color: 0 0% 10%;
+}
+:root[data-palette="phosphor"] {
+  --palette-neutral-hue: 150;
+  --palette-neutral-tint: 2.5;
+  --palette-brand-hue: 148;
+  --palette-brand-chroma: 0.15;
+  --palette-brand-chroma-dark: 0.19;
+  --palette-glow-hue: 75;
+  --palette-glow-chroma: 0.15;
+  --palette-glow-chroma-dark: 0.14;
+  --shadow-color: 150 30% 12%;
+}
+:root[data-palette="mono"] {
+  --palette-neutral-hue: 0;
+  --palette-neutral-tint: 0;
+  --palette-brand-hue: 0;
+  --palette-brand-chroma: 0;
+  --palette-brand-chroma-dark: 0;
+  --palette-brand-tint: 0;
+  --palette-glow-hue: 0;
+  --palette-glow-chroma: 0;
+  --palette-glow-chroma-dark: 0;
+  --shadow-color: 0 0% 15%;
+}
+:root[data-palette="aurora"] {
+  --palette-neutral-hue: 205;
+  --palette-neutral-tint: 1.5;
+  --palette-brand-hue: 182;
+  --palette-brand-chroma: 0.12;
+  --palette-brand-chroma-dark: 0.12;
+  --palette-glow-hue: 300;
+  --palette-glow-chroma: 0.15;
+  --palette-glow-chroma-dark: 0.14;
+  --shadow-color: 210 25% 20%;
+}
+
+/*
+ * Mono's brand is the ink itself: dark gray in light mode and light gray in dark mode, like the
+ * Signal theme's primary, so buttons and selections stay strong without any hue. The `:not()`s
+ * match the shared blocks' specificity, so these come after them and win.
+ */
+:root[data-palette="mono"]:not([data-palette="clay"]):not([data-palette="signal"]) {
+  --primary: oklch(0.22 0 0);
+  --brand: oklch(0.22 0 0);
+  --ring: oklch(0.45 0 0);
+}
+:root.dark[data-palette="mono"]:not([data-palette="clay"]):not([data-palette="signal"]) {
+  --primary: oklch(0.93 0 0);
+  --primary-foreground: oklch(0.18 0 0);
+  --brand: oklch(0.93 0 0);
+  --brand-foreground: oklch(0.18 0 0);
+  --ring: oklch(0.75 0 0);
 }

@@ -64,6 +64,36 @@ export const PALETTES = [
     description: "Quiet grays with indigo",
     swatch: ["oklch(0.985 0.006 255)", "oklch(0.54 0.17 275)", "oklch(0.8 0.13 300)"],
   },
+  {
+    value: "synthwave",
+    label: "Synthwave",
+    description: "Deep indigo, hot magenta, cyan",
+    swatch: ["oklch(0.2 0.024 285)", "oklch(0.75 0.19 350)", "oklch(0.78 0.13 205)"],
+  },
+  {
+    value: "hazard",
+    label: "Hazard",
+    description: "Near black, electric lime, cyan",
+    swatch: ["oklch(0.17 0 0)", "oklch(0.75 0.2 118)", "oklch(0.78 0.13 210)"],
+  },
+  {
+    value: "phosphor",
+    label: "Phosphor",
+    description: "Terminal green and amber",
+    swatch: ["oklch(0.17 0.02 150)", "oklch(0.75 0.19 148)", "oklch(0.78 0.14 75)"],
+  },
+  {
+    value: "mono",
+    label: "Mono",
+    description: "Pure grayscale, ink only",
+    swatch: ["oklch(0.985 0 0)", "oklch(0.22 0 0)", "oklch(0.8 0 0)"],
+  },
+  {
+    value: "aurora",
+    label: "Aurora",
+    description: "Northern-light teal and violet",
+    swatch: ["oklch(0.985 0.009 205)", "oklch(0.54 0.12 182)", "oklch(0.8 0.15 300)"],
+  },
 ] as const;
 
 export const FONTS = [
@@ -107,6 +137,17 @@ export type AppFont = (typeof FONTS)[number]["value"];
 export type Density = (typeof DENSITIES)[number]["value"];
 
 export const DEFAULT_LOOK: Look = "soft";
+
+/** The color theme each look was designed around, offered as a one-tap pairing in Settings. */
+export const LOOK_PAIRINGS: Partial<Record<Look, Palette>> = {
+  glass: "aurora",
+  bold: "mono",
+  minimal: "mono",
+  inset: "aurora",
+  retro: "phosphor",
+  neon: "synthwave",
+  cyberpunk: "hazard",
+};
 export const DEFAULT_PALETTE: Palette = "studio";
 export const DEFAULT_FONT: AppFont = "inter-tight";
 export const DEFAULT_DENSITY: Density = "comfortable";

@@ -1,15 +1,18 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DENSITIES,
   type Density,
   FONTS,
   type Look,
+  LOOK_PAIRINGS,
   LOOKS,
+  type Palette,
   PALETTES,
 } from "@/lib/appearance-preference";
 import { cn } from "@/utils/common";
@@ -103,26 +106,64 @@ function AppearanceSection({
 
 function LookSelector() {
   const look = useLook();
+  const palette = usePalette();
 
-  if (!look) return <OptionsSkeleton label="Loading looks…" count={LOOKS.length} />;
+  if (!look || !palette) return <OptionsSkeleton label="Loading looks…" count={LOOKS.length} />;
 
   return (
-    <fieldset>
-      <legend className="sr-only">Look</legend>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {LOOKS.map((option) => (
-          <OptionCard
-            key={option.value}
-            name="look"
-            checked={look === option.value}
-            onSelect={() => setLook(option.value)}
-            label={option.label}
-            description={option.description}
-            preview={<LookPreview look={option.value} />}
+    <div className="space-y-3">
+      <fieldset>
+        <legend className="sr-only">Look</legend>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {LOOKS.map((option) => (
+            <OptionCard
+              key={option.value}
+              name="look"
+              checked={look === option.value}
+              onSelect={() => setLook(option.value)}
+              label={option.label}
+              description={option.description}
+              preview={<LookPreview look={option.value} />}
+            />
+          ))}
+        </div>
+      </fieldset>
+      <LookPairing look={look} palette={palette} />
+    </div>
+  );
+}
+
+/**
+ * Suggests the color theme the chosen look was designed around. The button stays after it is
+ * used (as "Using …") so keyboard focus isn't lost, and pressing it again changes nothing.
+ */
+function LookPairing({ look, palette }: { look: Look; palette: Palette }) {
+  const pairing = LOOK_PAIRINGS[look];
+  const match = PALETTES.find((option) => option.value === pairing);
+  if (!match) return null;
+
+  const lookLabel = LOOKS.find((option) => option.value === look)?.label ?? look;
+  const inUse = palette === match.value;
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-dashed px-4 py-3">
+      <span className="flex -space-x-1" aria-hidden="true">
+        {match.swatch.map((color) => (
+          <span
+            key={color}
+            className="size-4 rounded-full border border-foreground/10"
+            style={{ backgroundColor: color }}
           />
         ))}
-      </div>
-    </fieldset>
+      </span>
+      <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+        {lookLabel} pairs well with the {match.label} color theme.
+      </p>
+      <Button variant="soft" size="sm" aria-pressed={inUse} onClick={() => setPalette(match.value)}>
+        {inUse ? <Check aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+        {inUse ? `Using ${match.label}` : `Use ${match.label}`}
+      </Button>
+    </div>
   );
 }
 

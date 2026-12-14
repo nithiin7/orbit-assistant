@@ -26,6 +26,25 @@ afterEach(() => {
 });
 
 describe("AppearanceSettings", () => {
+  it("offers the matching color theme for a look and applies it", async () => {
+    const user = userEvent.setup();
+    render(<AppearanceSettings />);
+
+    // Soft is the default and has no pairing.
+    expect(screen.queryByRole("button", { name: /Use / })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: /^Neon/ }));
+    expect(screen.getByText("Neon pairs well with the Synthwave color theme.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Use Synthwave" }));
+
+    expect(root.dataset.palette).toBe("synthwave");
+    expect(localStorage.getItem(PALETTE_STORAGE_KEY)).toBe("synthwave");
+    expect(screen.getByRole("radio", { name: /^Synthwave/ })).toBeChecked();
+    const used = screen.getByRole("button", { name: "Using Synthwave" });
+    expect(used).toHaveAttribute("aria-pressed", "true");
+    expect(used).toHaveFocus();
+  });
+
   it("offers every look", () => {
     render(<AppearanceSettings />);
 
