@@ -38075,7 +38075,8 @@
                   "documents",
                   "finance",
                   "health",
-                  "watchlist"
+                  "watchlist",
+                  "people"
                 ],
                 "type": "string"
               },
@@ -44634,7 +44635,8 @@
               "documents",
               "finance",
               "health",
-              "watchlist"
+              "watchlist",
+              "people"
             ],
             "title": "Module"
           },
@@ -45663,7 +45665,8 @@
                 "documents",
                 "finance",
                 "health",
-                "watchlist"
+                "watchlist",
+                "people"
               ]
             },
             "type": "array",
@@ -75347,11 +75350,12 @@
                     "documents",
                     "finance",
                     "health",
-                    "watchlist"
+                    "watchlist",
+                    "people"
                   ]
                 },
                 "type": "array",
-                "maxItems": 9
+                "maxItems": 10
               },
               {
                 "type": "null"

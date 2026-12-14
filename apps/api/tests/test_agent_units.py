@@ -127,6 +127,16 @@ def test_permissions_deny_before_autonomy_is_considered() -> None:
     assert outcome(agent(), summarize, ai_modules=frozenset[AiModule]()) == "deny"
 
 
+def test_reading_people_needs_ai_permission_but_adding_someone_does_not() -> None:
+    everyone = agent(modules=frozenset({"people"}))
+    history = spec("get_person_history", module="people", access="read")
+    add_person = spec("add_person", module="people", access="create")
+    assert outcome(everyone, history, model_reads=True) == "deny"
+    people = frozenset[AiModule]({"people"})
+    assert outcome(everyone, history, model_reads=True, ai_modules=people) == "allow"
+    assert outcome(everyone, add_person, model_reads=True) == "approval"
+
+
 # Schedules
 
 

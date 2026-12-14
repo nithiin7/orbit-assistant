@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Annotated, Any, Final, Literal, Protocol, cast
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from orbit_api.api.ai_actions import (
     AddPerson,
@@ -59,10 +59,12 @@ from orbit_api.services.agent.tools import (
 )
 from orbit_api.services.ai.assist import AssistRequest, AssistService
 from orbit_api.services.ai.context import ContextBlock, ContextBuilder, Viewer, format_money
+from orbit_api.services.ai.lookups import people_named
 from orbit_api.services.ai.models import (
     ActionKind,
     ActionResult,
     AiDisabledError,
+    AiModule,
     AiNotConfiguredError,
     CloudProcessingNotAllowedError,
     InvalidActionError,
@@ -94,6 +96,7 @@ class _Args(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+MAX_SPENDING_DAYS: Final = 366
 Limit = Annotated[int, Field(ge=1, le=25, description="Most results to return.")]
 Days = Annotated[int, Field(ge=0, le=366)]
 Text = Annotated[str, Field(min_length=1, max_length=200)]
@@ -146,6 +149,34 @@ class TransactionsArgs(_Args):
     days_back: Annotated[int, Field(ge=1, le=366)] = 30
     query: str | None = Field(default=None, max_length=200)
     limit: Annotated[int, Field(ge=1, le=50)] = 20
+
+
+class SpendingArgs(_Args):
+    date_from: date = Field(description="First day, YYYY-MM-DD.")
+    date_to: date = Field(description="Last day, inclusive, YYYY-MM-DD.")
+    category: str | None = Field(
+        default=None,
+        max_length=80,
+        description="Everyday words or a category name to total, such as 'eating out'.",
+    )
+    compare_from: date | None = Field(default=None, description="First day of a period to compare.")
+    compare_to: date | None = Field(default=None, description="Last day of that period.")
+
+    @model_validator(mode="after")
+    def _ranges(self) -> "SpendingArgs":
+        if (self.compare_from is None) != (self.compare_to is None):
+            raise ValueError("Give both compare_from and compare_to, or neither.")
+        ranges = [(self.date_from, self.date_to)]
+        if self.compare_from is not None and self.compare_to is not None:
+            ranges.append((self.compare_from, self.compare_to))
+        for start, end in ranges:
+            if end < start or (end - start).days > MAX_SPENDING_DAYS:
+                raise ValueError("Each period must end after it starts, within a year.")
+        return self
+
+
+class PersonHistoryArgs(_Args):
+    name: Annotated[str, Field(min_length=2, max_length=120, description="The person's name.")]
 
 
 class FinanceSummaryArgs(_Args):
@@ -290,6 +321,8 @@ class ToolDeps:
     workflow_title: WorkflowTitle
     mail: MailReader | None
     briefing_today: Callable[[ToolContext], Awaitable[str]]
+    # The modules both the agent and Settings → AI may read, for tools that span modules.
+    readable_modules: Callable[[ToolContext], Awaitable[frozenset[AiModule]]]
     validator: ModuleActionValidator = field(default_factory=ModuleActionValidator)
 
 
@@ -554,6 +587,7 @@ def build_tools(deps: ToolDeps) -> ToolRegistry:
             *_note_tools(deps),
             *_document_tools(deps),
             *_finance_tools(deps),
+            *_people_tools(deps),
             *_health_tools(deps),
             *_capture_tools(deps),
             *_briefing_tools(deps),
@@ -1185,6 +1219,37 @@ def _finance_tools(deps: ToolDeps) -> list[Tool]:
         _Read("Summarize finances", FinanceSummaryArgs, finance_summary),
     )
 
+    async def get_spending(args: SpendingArgs, ctx: ToolContext) -> ToolOutput:
+        first = (args.date_from, args.date_to, f"{args.date_from:%d %b} to {args.date_to:%d %b %Y}")
+        second = (
+            (
+                args.compare_from,
+                args.compare_to,
+                f"{args.compare_from:%d %b} to {args.compare_to:%d %b %Y}",
+            )
+            if args.compare_from is not None and args.compare_to is not None
+            else None
+        )
+        blocks = await context.spending(
+            _viewer(ctx), first, second, about=args.category or "", insist=bool(args.category)
+        )
+        return _blocks(blocks)
+
+    add(
+        _spec(
+            "get_spending",
+            "Spending for any period",
+            "Net spending by category for any dates, optionally totals for categories named in "
+            "everyday words ('eating out'), and optionally compared with a second period. "
+            "Orbit calculates every total and difference.",
+            "finance",
+            "read",
+            "low",
+            SpendingArgs,
+        ),
+        _Read("Read spending", SpendingArgs, get_spending),
+    )
+
     async def get_budgets(args: NoArgs, ctx: ToolContext) -> ToolOutput:
         rows: list[tuple[str, RecordRef | None]] = []
         for view in await sources.budgets.views(ctx.workspace_id, ctx.today):
@@ -1249,6 +1314,37 @@ def _finance_tools(deps: ToolDeps) -> list[Tool]:
         _Read("Read upcoming payments", PaymentsArgs, upcoming_payments),
     )
 
+    return tools
+
+
+def _people_tools(deps: ToolDeps) -> list[Tool]:
+    """People (read only)."""
+    context = deps.context
+    tools: list[Tool] = []
+    add = _adder(tools)
+
+    async def person_history(args: PersonHistoryArgs, ctx: ToolContext) -> ToolOutput:
+        named = people_named(args.name, await context.sources.people.people(ctx.workspace_id))
+        if not named:
+            return _lines(f"No saved person is named “{args.name}”", [])
+        # Calendar, notes, and money each need their own permission.
+        permitted = await deps.readable_modules(ctx)
+        viewer = _viewer(ctx)
+        return _blocks([await context.person_history(viewer, p, permitted) for p in named[:3]])
+
+    add(
+        _spec(
+            "get_person_history",
+            "Time with a person",
+            "When you last saw someone saved in People and what's planned next (from calendar "
+            "events naming them), notes about them, and money between you, calculated by Orbit.",
+            "people",
+            "read",
+            "low",
+            PersonHistoryArgs,
+        ),
+        _Read("Look up a person", PersonHistoryArgs, person_history),
+    )
     return tools
 
 
@@ -1618,5 +1714,6 @@ def tool_factory(inputs: ToolInputs) -> ToolRegistry:
             workflow_title=inputs.workflow_title,
             mail=inputs.mail,
             briefing_today=inputs.briefing_today,
+            readable_modules=inputs.readable_modules,
         )
     )

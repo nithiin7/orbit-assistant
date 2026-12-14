@@ -162,7 +162,7 @@ class UpdateAiSettingsRequest(BaseModel):
     fallback_provider_id: uuid.UUID | None = None
     fallback_model: ModelName | None = None
     allow_cloud: bool | None = None
-    modules: list[AiModule] | None = Field(default=None, max_length=9)
+    modules: list[AiModule] | None = Field(default=None, max_length=10)
     response_style: ResponseStyle | None = None
     monthly_token_limit: int | None = Field(default=None, ge=1000, le=10**10)
     indexing_enabled: bool | None = None

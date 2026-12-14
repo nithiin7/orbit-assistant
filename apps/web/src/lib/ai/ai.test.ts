@@ -36,6 +36,8 @@ describe("recordHref", () => {
     expect(recordHref(ref("event"))).toContain("2026-11-03");
     expect(recordHref(ref("finance_summary", null))).toContain("/finance");
     expect(recordHref(ref("budget", null))).toContain("budgets");
+    expect(recordHref(ref("person"))).toBe("/people?person=1b6f6b2e-0000-4000-8000-000000000001");
+    expect(recordHref(ref("person_money"))).toBe("/people?view=money");
     expect(recordHref(ref("unknown"))).toBeNull();
   });
 });

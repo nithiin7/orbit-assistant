@@ -2844,7 +2844,7 @@ shared `httpx2.AsyncClient`, no vendor SDKs, built only by `providers/ai/registr
 
 - `ai_settings` (per person): defaults off; tasks, notes, calendar, reminders, habits, watchlist
   readable (watchlist only by watchlist suggestions; settings saved before it existed lack it);
-  documents, finance (also gates the portfolio review), health off; `allow_cloud` off; optional fallback, monthly token limit,
+  documents, finance (also gates the portfolio review), health, people off; `allow_cloud` off; optional fallback, monthly token limit,
   keep-index flag.
 - `ai_providers` (per person): optional user-entered prices (no shipped price list); Fernet API
   key, never returned (`has_api_key`) or logged. Key `ORBIT_AI_SECRET_KEY`, or local-mode `0600`
@@ -2895,9 +2895,29 @@ query's most distinctive words; semantic half ranks chunks; merged by reciprocal
    question (no model call).
 2. Route (`routing.py`) deterministically: keywords and date phrases in the viewer's time zone to
    modules, range, and create intent; works with small local models that can't plan tool calls.
+   Months may be abbreviated or carry a year ("Oct", "September 2025"; "may" and "march" only
+   after a word like "in"); two named periods ("Oct vs Sep", "this month vs last month") give a
+   comparison range, "from Aug to Oct" one range.
 3. Ground (`context.py`) from module services (`FinanceService`, `CommitmentService`,
    `BudgetService`, `HabitService`, owner-scoped health, calendar overlaps computed by Orbit) plus
    hybrid retrieval; numbered sources `[S1]…`, 16,000-char budget.
+
+### Asking about your data
+
+`lookups.py` finds what a question names, in code: expense categories by name or an everyday word
+("eating out" finds "Food and dining"; words match at word starts), and saved people by full name,
+else first name.
+
+- **Spending** (`ContextBuilder.spending`): net spending by category per period and currency; with
+  a comparison, both periods plus a "Calculated by Orbit" line with each difference and percent
+  (integer arithmetic), for the named categories and for all spending.
+- **People** (`ContextBuilder.person_history`): runs whenever AI may read People and the question
+  names a saved person, even without words like "met". Gives the latest calendar event naming them
+  in the past year ("last saw", with days ago and a count), the next one within 60 days, notes
+  naming them, and their balance and latest money entries. Each part only when AI may also read
+  Calendar, Notes, or Finance; at most three people per question. "Seeing" someone means a
+  calendar event naming them: Orbit records no visits.
+
 4. Generate: ≤ 8 recent messages (6,000 chars). SSE events `start`, `sources`, `delta`, `error`,
    `done`.
 5. Drop citations to nonexistent sources; save answer with sources, provider, model, local/cloud,
@@ -3415,19 +3435,20 @@ Each tool declares name, description, input schema (Pydantic, `extra="forbid"`),
 idempotency, always-asks, whether it sends record content to the AI provider, and workflow use.
 `GET …/agent/tools` lists them with current decisions.
 
-| Module           | Read                                                                                                             | Write (risk)                                                             |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Tasks            | `search_tasks`                                                                                                   | `create_task` (low), `complete_task` (low), `update_task` (medium)       |
-| Reminders        | `get_reminders`                                                                                                  | `create_reminder` (low), `send_notification` (low, in-app to owner only) |
-| Calendar         | `search_calendar` (Orbit finds overlaps)                                                                         | `create_event` (medium)                                                  |
-| Notes            | `search_notes`, `summarize_note` (AI)                                                                            | `create_note` (low), `append_to_note` (medium), `add_note_tags` (low)    |
-| Documents        | `search_documents`, `get_document` (no reference numbers), `summarize_document`, `extract_document_details` (AI) | `update_document_details` (medium; descriptive fields only)              |
-| Finance          | `get_accounts`, `get_transactions`, `get_finance_summary`, `get_budgets`, `get_upcoming_payments`                | `add_transaction` (high; always asks; agent runs only)                   |
-| Habits, health   | `get_habit_progress`, `get_workout_history`, `get_health_summary` (owner only)                                   | `create_habit`, `log_water`, `log_weight`, `log_activity` (low)          |
-| Shopping, places |                                                                                                                  | `add_shopping_item`, `add_place` (low)                                   |
-| Saved, watchlist |                                                                                                                  | `save_link`, `add_watch_item` (low)                                      |
-| Mail (read only) | `search_email` (labels chosen for Orbit, via the integrations' mail service)                                     | none                                                                     |
-| The agent's own  |                                                                                                                  | `remember_preference`, `run_workflow` (agent runs only; both always ask) |
+| Module           | Read                                                                                                                                                  | Write (risk)                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Tasks            | `search_tasks`                                                                                                                                        | `create_task` (low), `complete_task` (low), `update_task` (medium)       |
+| Reminders        | `get_reminders`                                                                                                                                       | `create_reminder` (low), `send_notification` (low, in-app to owner only) |
+| Calendar         | `search_calendar` (Orbit finds overlaps)                                                                                                              | `create_event` (medium)                                                  |
+| Notes            | `search_notes`, `summarize_note` (AI)                                                                                                                 | `create_note` (low), `append_to_note` (medium), `add_note_tags` (low)    |
+| Documents        | `search_documents`, `get_document` (no reference numbers), `summarize_document`, `extract_document_details` (AI)                                      | `update_document_details` (medium; descriptive fields only)              |
+| Finance          | `get_accounts`, `get_transactions`, `get_finance_summary`, `get_spending` (any dates, categories, comparison), `get_budgets`, `get_upcoming_payments` | `add_transaction` (high; always asks; agent runs only)                   |
+| People           | `get_person_history` (parts gated by Calendar, Notes, Finance)                                                                                        | `add_person` (low; needs no AI permission)                               |
+| Habits, health   | `get_habit_progress`, `get_workout_history`, `get_health_summary` (owner only)                                                                        | `create_habit`, `log_water`, `log_weight`, `log_activity` (low)          |
+| Shopping, places |                                                                                                                                                       | `add_shopping_item`, `add_place` (low)                                   |
+| Saved, watchlist |                                                                                                                                                       | `save_link`, `add_watch_item` (low)                                      |
+| Mail (read only) | `search_email` (labels chosen for Orbit, via the integrations' mail service)                                                                          | none                                                                     |
+| The agent's own  |                                                                                                                                                       | `remember_preference`, `run_workflow` (agent runs only; both always ask) |
 
 Agents created before these modules existed keep their saved module list until the person allows
 the new ones. No tool deletes, pays, transfers, invests, sends email or messages, shares documents, changes
