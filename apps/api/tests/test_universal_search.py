@@ -250,6 +250,17 @@ def seed_everything(client: TestClient, ws: str, headers: Headers) -> None:
         headers,
         {"name": "Orchard Road", "country_code": "SG", "status": "visited"},
     )
+    post(
+        client,
+        f"{ws}/garage/vehicles",
+        headers,
+        {
+            "make": "Tata",
+            "model": "Ace",
+            "nickname": "Orchard runner",
+            "chassis_number": "ORCHARD9",
+        },
+    )
 
 
 class TestModules:
@@ -282,6 +293,7 @@ class TestModules:
             "watch_item",
             "bookmark",
             "place",
+            "vehicle",
         }
         assert body["total"] == len(body["hits"])
         assert [f["module"] for f in body["facets"]] == list(UNIVERSAL_MODULES)
@@ -291,6 +303,28 @@ class TestModules:
         assert facets(body)["watchlist"] == 1
         assert facets(body)["bookmarks"] == 1
         assert facets(body)["places"] == 1
+        assert facets(body)["garage"] == 1
+
+    def test_finds_vehicles_by_plate_but_never_by_chassis(
+        self, client: TestClient, ws: str, ada: Headers
+    ) -> None:
+        post(
+            client,
+            f"{ws}/garage/vehicles",
+            ada,
+            {
+                "make": "Maruti",
+                "model": "Swift",
+                "registration_number": "KA 01 AB 1234",
+                "chassis_number": "MA3SECRET",
+            },
+        )
+
+        [hit] = search(client, ws, ada, "ka01ab")["hits"]
+        assert hit["title"] == "Maruti Swift"
+        assert hit["module"] == "garage"
+        assert "KA01AB1234" not in str(hit)
+        assert search(client, ws, ada, "ma3secret")["hits"] == []
 
     def test_hits_never_carry_amounts_or_private_notes(
         self, client: TestClient, ws: str, ada: Headers
@@ -727,11 +761,11 @@ class TestPrivacy:
         response = client.get(f"{ws}/search/results", params={"q": "orchard"})
         assert response.status_code == 401
 
-    def test_health_records_are_only_searched_for_their_owner(
+    def test_health_and_garage_records_are_only_searched_for_their_owner(
         self, client: TestClient, ws: str, ada: Headers
     ) -> None:
         """Workspaces aren't shared yet, so this checks the owner filter directly: the same
-        workspace searched as someone else finds no health records, nor counts them."""
+        workspace searched as someone else finds no health or garage records, nor counts them."""
         seed_everything(client, ws, ada)
         workspace_id = uuid.UUID(ws.rsplit("/", 1)[1])
         app: Any = client.app
@@ -741,8 +775,12 @@ class TestPrivacy:
                 service = build_universal_search(session)
                 stranger = SearchScope(workspace_id=workspace_id, user_id=uuid.uuid4())
                 results = await service.search(stranger, UniversalQuery(text="orchard", limit=50))
-                health = {f.module: f.total for f in results.facets}["health"]
-                return health, sum(1 for hit in results.hits if hit.module == "health")
+                totals = {f.module: f.total for f in results.facets}
+                personal = {"health", "garage"}
+                return (
+                    sum(totals[module] for module in personal),
+                    sum(1 for hit in results.hits if hit.module in personal),
+                )
 
         assert client.portal is not None
         assert client.portal.call(as_someone_else) == (0, 0)

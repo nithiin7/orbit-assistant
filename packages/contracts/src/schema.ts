@@ -2028,6 +2028,180 @@ export interface paths {
         patch: operations["update_person_api_v1_workspaces__workspace_id__people__person_id__patch"];
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/garage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List your vehicles
+         * @description Each with its current papers, next service, latest reading, and mileage.
+         */
+        get: operations["list_vehicles_api_v1_workspaces__workspace_id__garage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a vehicle */
+        post: operations["create_vehicle_api_v1_workspaces__workspace_id__garage_vehicles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a vehicle and its history */
+        get: operations["get_vehicle_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a vehicle
+         * @description Deletes its papers, services, fuel entries, and reminder too. Finance expenses recorded
+         *     with them stay.
+         */
+        delete: operations["delete_vehicle_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update or archive a vehicle */
+        patch: operations["update_vehicle_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}/papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add or renew a paper
+         * @description A renewal is a new paper of the same kind; the one that runs latest is current.
+         */
+        post: operations["create_paper_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__papers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}/papers/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a paper */
+        delete: operations["delete_paper_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__papers__entry_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update a paper */
+        patch: operations["update_paper_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__papers__entry_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log a service or repair */
+        post: operations["create_service_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__services_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}/services/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a service
+         * @description A Finance expense recorded with it stays; delete that in Finance if needed.
+         */
+        delete: operations["delete_service_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__services__entry_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update a service */
+        patch: operations["update_service_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__services__entry_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}/fuel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log a fill-up or charge */
+        post: operations["create_fuel_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__fuel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}/fuel/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a fill-up
+         * @description A Finance expense recorded with it stays; delete that in Finance if needed.
+         */
+        delete: operations["delete_fuel_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__fuel__entry_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update a fill-up */
+        patch: operations["update_fuel_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__fuel__entry_id__patch"];
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/reminders": {
         parameters: {
             query?: never;
@@ -13360,6 +13534,222 @@ export interface components {
              */
             notes: string;
         };
+        /** CreateVehicleFuelRequest */
+        CreateVehicleFuelRequest: {
+            /**
+             * Filled On
+             * Format: date
+             */
+            filled_on: string;
+            /**
+             * Quantity Milli
+             * @description Thousandths of the unit: 32.5 litres is 32500.
+             */
+            quantity_milli: number;
+            /**
+             * Unit
+             * @default litre
+             * @enum {string}
+             */
+            unit: "litre" | "kg" | "kwh";
+            /** Odometer Km */
+            odometer_km?: number | null;
+            /** Cost */
+            cost?: number | null;
+            /**
+             * Currency
+             * @default INR
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /**
+             * Full Tank
+             * @description Filled to the top or charged to full; mileage needs these.
+             * @default true
+             */
+            full_tank: boolean;
+            /**
+             * Station
+             * @default
+             */
+            station: string;
+            /** @description Also record the cost as a Finance expense. */
+            record_in_finance?: components["schemas"]["GarageFinanceRecordRequest"] | null;
+        };
+        /**
+         * CreateVehiclePaperRequest
+         * @description Add a paper. To renew one, add a new paper of the same kind: the one that runs latest is
+         *     current, and earlier ones are kept as history.
+         */
+        CreateVehiclePaperRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "insurance" | "puc" | "registration" | "road_tax" | "fitness" | "permit" | "warranty" | "roadside_assistance" | "other";
+            /**
+             * Label
+             * @description Required for `other`, empty otherwise.
+             * @default
+             */
+            label: string;
+            /**
+             * Provider
+             * @default
+             */
+            provider: string;
+            /**
+             * Number
+             * @default
+             */
+            number: string;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Expires On */
+            expires_on?: string | null;
+            /** Cost */
+            cost?: number | null;
+            /**
+             * Currency
+             * @default INR
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /** Insurance Type */
+            insurance_type?: ("comprehensive" | "third_party" | "own_damage") | null;
+            /** Insured Value */
+            insured_value?: number | null;
+            /** No Claim Bonus */
+            no_claim_bonus?: number | null;
+            /**
+             * Document Id
+             * @description A document in the vault.
+             */
+            document_id?: string | null;
+            /**
+             * Remind Days Before
+             * @default 30
+             */
+            remind_days_before: number | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** @description Also record the cost as a Finance expense. */
+            record_in_finance?: components["schemas"]["GarageFinanceRecordRequest"] | null;
+        };
+        /** CreateVehicleRequest */
+        CreateVehicleRequest: {
+            /** Make */
+            make: string;
+            /** Model */
+            model: string;
+            /**
+             * Body Style
+             * @default hatchback
+             * @enum {string}
+             */
+            body_style: "hatchback" | "sedan" | "suv" | "muv" | "pickup" | "van" | "motorbike" | "scooter";
+            /**
+             * Fuel Type
+             * @default petrol
+             * @enum {string}
+             */
+            fuel_type: "petrol" | "diesel" | "cng" | "electric" | "hybrid" | "lpg";
+            /**
+             * Variant
+             * @default
+             */
+            variant: string;
+            /**
+             * Nickname
+             * @default
+             */
+            nickname: string;
+            /** Year */
+            year?: number | null;
+            /**
+             * Registration Number
+             * @description Stored as upper-case letters and digits; empty if not yet.
+             * @default
+             */
+            registration_number: string;
+            /**
+             * Colour
+             * @description `#rrggbb`.
+             * @default #9ca3af
+             */
+            colour: string;
+            /** Purchased On */
+            purchased_on?: string | null;
+            /** Purchase Price */
+            purchase_price?: number | null;
+            /**
+             * Currency
+             * @default INR
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /** Odometer Km */
+            odometer_km?: number | null;
+            /**
+             * Chassis Number
+             * @default
+             */
+            chassis_number: string;
+            /**
+             * Engine Number
+             * @default
+             */
+            engine_number: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Reminder Time
+             * @description When reminders fire; 09:00 if omitted.
+             */
+            reminder_time?: string | null;
+            /**
+             * Timezone
+             * @description Reminder time zone; the user's zone if omitted.
+             */
+            timezone?: string | null;
+        };
+        /** CreateVehicleServiceRequest */
+        CreateVehicleServiceRequest: {
+            /**
+             * Serviced On
+             * Format: date
+             */
+            serviced_on: string;
+            /** Work Done */
+            work_done: string;
+            /** Odometer Km */
+            odometer_km?: number | null;
+            /**
+             * Garage
+             * @default
+             */
+            garage: string;
+            /** Cost */
+            cost?: number | null;
+            /**
+             * Currency
+             * @default INR
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /** Next Due On */
+            next_due_on?: string | null;
+            /** Next Due Km */
+            next_due_km?: number | null;
+            /** @description Also record the cost as a Finance expense. */
+            record_in_finance?: components["schemas"]["GarageFinanceRecordRequest"] | null;
+        };
         /**
          * CreateWatchItemRequest
          * @description Add a title found in a search (`source_id` and `kind`), or one entered by hand (`title`
@@ -13399,6 +13789,21 @@ export interface components {
         CreateWorkspaceRequest: {
             /** Name */
             name: string;
+        };
+        /** CurrentVehiclePaperResponse */
+        CurrentVehiclePaperResponse: {
+            paper: components["schemas"]["VehiclePaperResponse"];
+            /**
+             * Status
+             * @description `expiring` within 30 days; `none` when it never lapses.
+             * @enum {string}
+             */
+            status: "valid" | "expiring" | "expired" | "none";
+            /**
+             * Days Left
+             * @description Negative once expired; null when it never lapses.
+             */
+            days_left: number | null;
         };
         /** DashboardLayoutRequest */
         DashboardLayoutRequest: {
@@ -14491,7 +14896,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people";
+            module: "tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage";
             /** Label */
             label: string;
             /** Formats */
@@ -14500,7 +14905,7 @@ export interface components {
         /** ExportModuleRequest */
         ExportModuleRequest: {
             /** Module */
-            module: ("tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people") | null;
+            module: ("tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage") | null;
             /**
              * Format
              * @enum {string}
@@ -14818,6 +15223,28 @@ export interface components {
             use_count: number;
             /** Last Used At */
             last_used_at: string | null;
+        };
+        /**
+         * GarageFinanceRecordRequest
+         * @description Record the cost as an expense in Finance too, in the same commit.
+         */
+        GarageFinanceRecordRequest: {
+            /**
+             * Account Id
+             * Format: uuid
+             * @description The account it was paid from, in the same currency.
+             */
+            account_id: string;
+            /**
+             * Category Id
+             * @description An expense category.
+             */
+            category_id?: string | null;
+        };
+        /** GarageResponse */
+        GarageResponse: {
+            /** Vehicles */
+            vehicles: components["schemas"]["VehicleSummaryResponse"][];
         };
         /** GoalListResponse */
         GoalListResponse: {
@@ -19110,10 +19537,10 @@ export interface components {
         ReminderCommitmentResponse: {
             /**
              * Kind
-             * @description `loan`, `recurring_payment` for a subscription or bill, `deposit` for a fixed or recurring deposit's maturity, `calendar_alert` for one of a calendar event's alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder time (`id` is the reminder time's), `document` for a document's expiry, renewal, and review alerts (`id` is the document's), or `person` for a person's birthday, anniversary, and other dates (`id` is the person's).
+             * @description `loan`, `recurring_payment` for a subscription or bill, `deposit` for a fixed or recurring deposit's maturity, `calendar_alert` for one of a calendar event's alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder time (`id` is the reminder time's), `document` for a document's expiry, renewal, and review alerts (`id` is the document's), `person` for a person's birthday, anniversary, and other dates (`id` is the person's), or `vehicle` for a vehicle's paper renewals and next service (`id` is the vehicle's).
              * @enum {string}
              */
-            kind: "loan" | "recurring_payment" | "deposit" | "calendar_alert" | "habit_reminder" | "document" | "person";
+            kind: "loan" | "recurring_payment" | "deposit" | "calendar_alert" | "habit_reminder" | "document" | "person" | "vehicle";
             /**
              * Id
              * Format: uuid
@@ -19663,12 +20090,12 @@ export interface components {
              * Module
              * @description Repeat to search only some modules.
              */
-            module?: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people")[];
+            module?: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage")[];
             /**
              * Type
              * @description Repeat to search only some record types.
              */
-            type?: ("task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person")[];
+            type?: ("task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle")[];
             /**
              * Date From
              * @description The record's own date: due date, event, transaction, …
@@ -19824,7 +20251,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people";
+            module: "tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage";
             /**
              * Total
              * @description Matches under every filter except the module filter.
@@ -21476,12 +21903,12 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people";
+            module: "tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage";
             /**
              * Entity Type
              * @enum {string}
              */
-            entity_type: "task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person";
+            entity_type: "task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle";
             /**
              * Id
              * Format: uuid
@@ -21573,7 +22000,7 @@ export interface components {
              * Unavailable
              * @description Modules that couldn't be searched.
              */
-            unavailable: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people")[];
+            unavailable: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage")[];
         };
         /** UnlockWithDeviceRequest */
         UnlockWithDeviceRequest: {
@@ -22535,6 +22962,121 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** UpdateVehicleFuelRequest */
+        UpdateVehicleFuelRequest: {
+            /** Filled On */
+            filled_on?: string | null;
+            /** Quantity Milli */
+            quantity_milli?: number | null;
+            /** Unit */
+            unit?: ("litre" | "kg" | "kwh") | null;
+            /** Odometer Km */
+            odometer_km?: number | null;
+            /** Cost */
+            cost?: number | null;
+            /** Currency */
+            currency?: ("INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY") | null;
+            /** Full Tank */
+            full_tank?: boolean | null;
+            /** Station */
+            station?: string | null;
+        };
+        /**
+         * UpdateVehiclePaperRequest
+         * @description Change some of a paper's fields; its kind stays.
+         */
+        UpdateVehiclePaperRequest: {
+            /** Label */
+            label?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Number */
+            number?: string | null;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Expires On */
+            expires_on?: string | null;
+            /** Cost */
+            cost?: number | null;
+            /** Currency */
+            currency?: ("INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY") | null;
+            /** Insurance Type */
+            insurance_type?: ("comprehensive" | "third_party" | "own_damage") | null;
+            /** Insured Value */
+            insured_value?: number | null;
+            /** No Claim Bonus */
+            no_claim_bonus?: number | null;
+            /** Document Id */
+            document_id?: string | null;
+            /** Remind Days Before */
+            remind_days_before?: number | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * UpdateVehicleRequest
+         * @description Change some of a vehicle's fields. `archived: true` hides it from the garage and stops
+         *     its reminders (for a vehicle sold or scrapped); its history stays.
+         */
+        UpdateVehicleRequest: {
+            /** Make */
+            make?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Body Style */
+            body_style?: ("hatchback" | "sedan" | "suv" | "muv" | "pickup" | "van" | "motorbike" | "scooter") | null;
+            /** Fuel Type */
+            fuel_type?: ("petrol" | "diesel" | "cng" | "electric" | "hybrid" | "lpg") | null;
+            /** Variant */
+            variant?: string | null;
+            /** Nickname */
+            nickname?: string | null;
+            /** Year */
+            year?: number | null;
+            /** Registration Number */
+            registration_number?: string | null;
+            /** Colour */
+            colour?: string | null;
+            /** Purchased On */
+            purchased_on?: string | null;
+            /** Purchase Price */
+            purchase_price?: number | null;
+            /** Currency */
+            currency?: ("INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY") | null;
+            /** Odometer Km */
+            odometer_km?: number | null;
+            /** Chassis Number */
+            chassis_number?: string | null;
+            /** Engine Number */
+            engine_number?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Reminder Time */
+            reminder_time?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+            /** Archived */
+            archived?: boolean | null;
+        };
+        /** UpdateVehicleServiceRequest */
+        UpdateVehicleServiceRequest: {
+            /** Serviced On */
+            serviced_on?: string | null;
+            /** Work Done */
+            work_done?: string | null;
+            /** Odometer Km */
+            odometer_km?: number | null;
+            /** Garage */
+            garage?: string | null;
+            /** Cost */
+            cost?: number | null;
+            /** Currency */
+            currency?: ("INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY") | null;
+            /** Next Due On */
+            next_due_on?: string | null;
+            /** Next Due Km */
+            next_due_km?: number | null;
+        };
         /**
          * UpdateVoiceSettingsRequest
          * @description Replaces the settings. Provider engines need a provider and model (and a voice for
@@ -22662,6 +23204,331 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VehicleDetailResponse */
+        VehicleDetailResponse: {
+            summary: components["schemas"]["VehicleSummaryResponse"];
+            /**
+             * Papers
+             * @description Every paper, history included, latest expiry first.
+             */
+            papers: components["schemas"]["VehiclePaperResponse"][];
+            /**
+             * Services
+             * @description Newest first.
+             */
+            services: components["schemas"]["VehicleServiceResponse"][];
+            /**
+             * Fuel
+             * @description Newest first.
+             */
+            fuel: components["schemas"]["VehicleFuelResponse"][];
+        };
+        /** VehicleFuelResponse */
+        VehicleFuelResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /**
+             * Filled On
+             * Format: date
+             */
+            filled_on: string;
+            /** Odometer Km */
+            odometer_km: number | null;
+            /**
+             * Quantity Milli
+             * @description Thousandths of `unit`.
+             */
+            quantity_milli: number;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "litre" | "kg" | "kwh";
+            /** Cost */
+            cost: number | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /** Full Tank */
+            full_tank: boolean;
+            /** Station */
+            station: string;
+            /** Transaction Id */
+            transaction_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * VehicleMileageResponse
+         * @description From full-tank entries with readings; null until there are two.
+         */
+        VehicleMileageResponse: {
+            /**
+             * Latest Milli
+             * @description Km per unit in thousandths, last fill.
+             */
+            latest_milli: number | null;
+            /**
+             * Average Milli
+             * @description Km per unit in thousandths, all fills.
+             */
+            average_milli: number | null;
+            /**
+             * Cost Per Km
+             * @description Minor units of fuel cost per km.
+             */
+            cost_per_km: number | null;
+            /** Unit */
+            unit: ("litre" | "kg" | "kwh") | null;
+        };
+        /** VehicleNextServiceResponse */
+        VehicleNextServiceResponse: {
+            /** Due On */
+            due_on: string | null;
+            /** Due Km */
+            due_km: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "due_soon" | "overdue";
+            /** Days Left */
+            days_left: number | null;
+            /**
+             * Km Left
+             * @description Null without both a due reading and a reading.
+             */
+            km_left: number | null;
+        };
+        /** VehiclePaperResponse */
+        VehiclePaperResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "insurance" | "puc" | "registration" | "road_tax" | "fitness" | "permit" | "warranty" | "roadside_assistance" | "other";
+            /**
+             * Label
+             * @description The paper's name for `other`; empty otherwise.
+             */
+            label: string;
+            /** Provider */
+            provider: string;
+            /** Number */
+            number: string;
+            /** Starts On */
+            starts_on: string | null;
+            /**
+             * Expires On
+             * @description `null` for a paper that never lapses.
+             */
+            expires_on: string | null;
+            /** Cost */
+            cost: number | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /** Insurance Type */
+            insurance_type: ("comprehensive" | "third_party" | "own_damage") | null;
+            /** Insured Value */
+            insured_value: number | null;
+            /** No Claim Bonus */
+            no_claim_bonus: number | null;
+            /** Document Id */
+            document_id: string | null;
+            /** Remind Days Before */
+            remind_days_before: number | null;
+            /** Notes */
+            notes: string;
+            /**
+             * Transaction Id
+             * @description The expense recorded in Finance with it, if any.
+             */
+            transaction_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** VehicleResponse */
+        VehicleResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Body Style
+             * @enum {string}
+             */
+            body_style: "hatchback" | "sedan" | "suv" | "muv" | "pickup" | "van" | "motorbike" | "scooter";
+            /**
+             * Fuel Type
+             * @enum {string}
+             */
+            fuel_type: "petrol" | "diesel" | "cng" | "electric" | "hybrid" | "lpg";
+            /** Make */
+            make: string;
+            /** Model */
+            model: string;
+            /**
+             * Variant
+             * @description Empty when not given.
+             */
+            variant: string;
+            /**
+             * Nickname
+             * @description Empty when not given.
+             */
+            nickname: string;
+            /** Year */
+            year: number | null;
+            /**
+             * Registration Number
+             * @description Empty when not registered yet.
+             */
+            registration_number: string;
+            /** Colour */
+            colour: string;
+            /** Purchased On */
+            purchased_on: string | null;
+            /** Purchase Price */
+            purchase_price: number | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /**
+             * Odometer Km
+             * @description The reading typed on the vehicle itself.
+             */
+            odometer_km: number | null;
+            /** Chassis Number */
+            chassis_number: string;
+            /** Engine Number */
+            engine_number: string;
+            /** Notes */
+            notes: string;
+            /**
+             * Reminder Time
+             * Format: time
+             */
+            reminder_time: string;
+            /** Timezone */
+            timezone: string;
+            /** Archived At */
+            archived_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** VehicleServiceResponse */
+        VehicleServiceResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /**
+             * Serviced On
+             * Format: date
+             */
+            serviced_on: string;
+            /** Odometer Km */
+            odometer_km: number | null;
+            /** Garage */
+            garage: string;
+            /** Work Done */
+            work_done: string;
+            /** Cost */
+            cost: number | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /** Next Due On */
+            next_due_on: string | null;
+            /** Next Due Km */
+            next_due_km: number | null;
+            /** Transaction Id */
+            transaction_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** VehicleSummaryResponse */
+        VehicleSummaryResponse: {
+            vehicle: components["schemas"]["VehicleResponse"];
+            /**
+             * Papers
+             * @description The current paper of each kind, in a fixed kind order.
+             */
+            papers: components["schemas"]["CurrentVehiclePaperResponse"][];
+            /**
+             * Odometer Km
+             * @description The highest reading typed anywhere.
+             */
+            odometer_km: number | null;
+            next_service: components["schemas"]["VehicleNextServiceResponse"] | null;
+            mileage: components["schemas"]["VehicleMileageResponse"];
         };
         /** VerificationResponse */
         VerificationResponse: {
@@ -29775,6 +30642,683 @@ export interface operations {
                 content?: never;
             };
             /** @description A date doesn't exist, or there are two birthdays. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_vehicles_api_v1_workspaces__workspace_id__garage_get: {
+        parameters: {
+            query?: {
+                /** @description List archived vehicles instead of the others. */
+                archived?: boolean;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GarageResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_vehicle_api_v1_workspaces__workspace_id__garage_vehicles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVehicleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetailResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit, or a bad Finance account. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_vehicle_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The vehicle's ID. */
+                vehicle_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetailResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_vehicle_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The vehicle's ID. */
+                vehicle_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_vehicle_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The vehicle's ID. */
+                vehicle_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVehicleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetailResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit, or a bad Finance account. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_paper_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__papers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The vehicle's ID. */
+                vehicle_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVehiclePaperRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePaperResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit, or a bad Finance account. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_paper_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__papers__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The vehicle's ID. */
+                vehicle_id: string;
+                /** @description The paper's, service's, or fuel entry's ID. */
+                entry_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_paper_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__papers__entry_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The vehicle's ID. */
+                vehicle_id: string;
+                /** @description The paper's, service's, or fuel entry's ID. */
+                entry_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVehiclePaperRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePaperResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit, or a bad Finance account. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_service_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__services_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The vehicle's ID. */
+                vehicle_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVehicleServiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleServiceResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit, or a bad Finance account. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_service_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__services__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The vehicle's ID. */
+                vehicle_id: string;
+                /** @description The paper's, service's, or fuel entry's ID. */
+                entry_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_service_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__services__entry_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The vehicle's ID. */
+                vehicle_id: string;
+                /** @description The paper's, service's, or fuel entry's ID. */
+                entry_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVehicleServiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleServiceResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit, or a bad Finance account. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_fuel_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__fuel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The vehicle's ID. */
+                vehicle_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVehicleFuelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleFuelResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit, or a bad Finance account. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_fuel_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__fuel__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The vehicle's ID. */
+                vehicle_id: string;
+                /** @description The paper's, service's, or fuel entry's ID. */
+                entry_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_fuel_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__fuel__entry_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The vehicle's ID. */
+                vehicle_id: string;
+                /** @description The paper's, service's, or fuel entry's ID. */
+                entry_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVehicleFuelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleFuelResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, vehicle, or entry is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit, or a bad Finance account. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -46542,9 +48086,9 @@ export interface operations {
         parameters: {
             query: {
                 /** @description Repeat to search only some modules. */
-                module?: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people")[];
+                module?: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage")[];
                 /** @description Repeat to search only some record types. */
-                type?: ("task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person")[];
+                type?: ("task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle")[];
                 /** @description The record's own date: due date, event, transaction, … */
                 date_from?: string | null;
                 date_to?: string | null;

@@ -19,6 +19,7 @@ from orbit_api.api.v1 import (
     finance,
     fitness,
     focus,
+    garage,
     goals,
     habits,
     health,
@@ -62,6 +63,7 @@ router.include_router(watchlist.router)
 router.include_router(bookmarks.router)
 router.include_router(places.router)
 router.include_router(people.router)
+router.include_router(garage.router)
 router.include_router(reminders.router)
 router.include_router(finance.router)
 router.include_router(statements.router)

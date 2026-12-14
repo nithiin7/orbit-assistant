@@ -51,6 +51,7 @@ with an optional AI assistant that only sees what you allow.
 | 🔖 **Saved**            | Links you come back to, plus reels, videos, and articles to get to later, in collections                                        |
 | 🗺️ **Places**           | Where you've been and want to go, on a world map that tallies countries and continents                                          |
 | 👥 **People**           | Birthdays and anniversaries with reminders, and who owes whom, split from your expenses                                         |
+| 🚗 **Garage**           | Your vehicles in 3D, with insurance, PUC, and registration renewals, services, and fuel mileage                                 |
 | 🏆 **Profile**          | Achievements and XP for using Orbit, and a store to spend XP on frames and banners                                              |
 | 🔍 **Search**           | One search across every module, from anywhere with <kbd>Cmd/Ctrl</kbd>+<kbd>K</kbd>                                             |
 | ✨ **AI assistant**     | Chat with your data, with cited sources, and talk to it by voice; no audio is stored                                            |

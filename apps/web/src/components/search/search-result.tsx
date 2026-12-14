@@ -4,6 +4,7 @@ import {
   Bookmark as BookmarkIcon,
   BookOpen,
   CalendarDays,
+  Car,
   CheckSquare,
   Clapperboard,
   Dumbbell,
@@ -54,6 +55,7 @@ const ICONS: Readonly<Record<SearchEntityType, LucideIcon>> = {
   bookmark: BookmarkIcon,
   place: MapPinned,
   person: Users,
+  vehicle: Car,
 };
 
 const updatedFormat = new Intl.DateTimeFormat(undefined, {

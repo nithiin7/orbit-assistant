@@ -103,6 +103,12 @@ from orbit_api.db.models.fitness import (
     FitnessWaterEntryModel,
     FitnessWorkoutEventModel,
 )
+from orbit_api.db.models.garage import (
+    VehicleFuelEntryModel,
+    VehicleModel,
+    VehiclePaperModel,
+    VehicleServiceModel,
+)
 from orbit_api.db.models.habits import (
     HabitCategoryModel,
     HabitLogModel,
@@ -306,6 +312,10 @@ __all__ = [
     "UserAvatarModel",
     "UserCoverModel",
     "UserModel",
+    "VehicleFuelEntryModel",
+    "VehicleModel",
+    "VehiclePaperModel",
+    "VehicleServiceModel",
     "VoiceSettingsModel",
     "WatchItemModel",
     "WatchlistSettingsModel",

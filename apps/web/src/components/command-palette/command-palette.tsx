@@ -11,6 +11,7 @@ import {
   CalendarDays,
   CalendarPlus,
   CalendarRange,
+  Car,
   Check,
   CheckSquare,
   Clapperboard,
@@ -291,6 +292,7 @@ const SEARCH_ICONS: Record<UniversalSearchModule, LucideIcon> = {
   bookmarks: BookmarkIcon,
   places: MapPinned,
   people: Users,
+  garage: Car,
 };
 
 /** A saved link's address from its search hit, if it's one Orbit will open. */

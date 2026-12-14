@@ -2,6 +2,7 @@ import type { Reminder } from "@orbit/contracts";
 import {
   Bell,
   CalendarDays,
+  Car,
   CheckSquare,
   FileText,
   Globe,
@@ -67,7 +68,7 @@ export function TimeZoneChip({ timeZone }: { timeZone: string }) {
 type CommitmentKind = NonNullable<Reminder["commitment"]>["kind"];
 
 /** The module that keeps a managed reminder up to date, by what manages it. */
-export type ManagingModule = "finance" | "calendar" | "habits" | "documents" | "people";
+export type ManagingModule = "finance" | "calendar" | "habits" | "documents" | "people" | "garage";
 
 const MANAGING_MODULE: Record<CommitmentKind, ManagingModule> = {
   loan: "finance",
@@ -77,6 +78,7 @@ const MANAGING_MODULE: Record<CommitmentKind, ManagingModule> = {
   habit_reminder: "habits",
   document: "documents",
   person: "people",
+  vehicle: "garage",
 };
 
 export const MODULE_LABEL: Record<ManagingModule, string> = {
@@ -85,6 +87,7 @@ export const MODULE_LABEL: Record<ManagingModule, string> = {
   habits: "Habits",
   documents: "Documents",
   people: "People",
+  garage: "Garage",
 };
 
 const MODULE_ICON: Record<ManagingModule, LucideIcon> = {
@@ -93,14 +96,15 @@ const MODULE_ICON: Record<ManagingModule, LucideIcon> = {
   habits: Repeat2,
   documents: FileText,
   people: Users,
+  garage: Car,
 };
 
 export function managingModule(kind: CommitmentKind): ManagingModule {
   return MANAGING_MODULE[kind];
 }
 
-/** Marks a reminder another module keeps up to date: Finance, Calendar, Habits, Documents, or
- * People. */
+/** Marks a reminder another module keeps up to date: Finance, Calendar, Habits, Documents,
+ * People, or Garage. */
 export function ManagedChip({ by }: { by: ManagingModule }) {
   const Icon = MODULE_ICON[by];
   return (

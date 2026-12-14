@@ -35,6 +35,7 @@ CommitmentLinkKind = Literal[
     "habit_reminder",
     "document",
     "person",
+    "vehicle",
 ]
 
 

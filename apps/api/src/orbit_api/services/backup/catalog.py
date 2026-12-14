@@ -28,6 +28,7 @@ Module = Literal[
     "bookmarks",
     "places",
     "people",
+    "garage",
 ]
 
 MODULES: Final[tuple[Module, ...]] = (
@@ -46,6 +47,7 @@ MODULES: Final[tuple[Module, ...]] = (
     "bookmarks",
     "places",
     "people",
+    "garage",
 )
 
 MODULE_LABELS: Final[dict[Module, str]] = {
@@ -64,6 +66,7 @@ MODULE_LABELS: Final[dict[Module, str]] = {
     "bookmarks": "Saved",
     "places": "Places",
     "people": "People",
+    "garage": "Garage",
 }
 
 _PREFIXES: Final[tuple[tuple[str, Module], ...]] = (
@@ -75,6 +78,7 @@ _PREFIXES: Final[tuple[tuple[str, Module], ...]] = (
     ("document_", "documents"),
     ("fitness_", "fitness"),
     ("shopping_", "shopping"),
+    ("vehicle_", "garage"),
 )
 
 _EXACT: Final[dict[str, Module]] = {
@@ -102,6 +106,7 @@ _EXACT: Final[dict[str, Module]] = {
     "people": "people",
     "person_dates": "people",
     "person_ledger_entries": "people",
+    "vehicles": "garage",
 }
 
 # Tables a backup leaves out, and why. Credentials and tokens never leave the server; derived

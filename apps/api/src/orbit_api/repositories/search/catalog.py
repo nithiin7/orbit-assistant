@@ -54,6 +54,7 @@ from orbit_api.db.models import (
     RoutineModel,
     RoutineStepModel,
     TaskModel,
+    VehicleModel,
     WatchItemModel,
 )
 from orbit_api.repositories.search.sources import (
@@ -943,6 +944,38 @@ PERSON = EntitySource(
 )
 
 
+# Garage. Personal, like health. The plate is searched; chassis and engine numbers never are.
+
+VEHICLE = EntitySource(
+    module="garage",
+    entity_type="vehicle",
+    table=VehicleModel,
+    id=VehicleModel.id,
+    # The name the garage shows: the nickname, or the make and model.
+    title=case(
+        (VehicleModel.nickname != "", VehicleModel.nickname),
+        else_=VehicleModel.make + literal(" ") + VehicleModel.model,
+    ),
+    updated_at=VehicleModel.updated_at,
+    created_at=VehicleModel.created_at,
+    status=case(
+        (VehicleModel.archived_at.is_not(None), literal("archived")), else_=literal("active")
+    ),
+    scope=_owned(VehicleModel),
+    fields=(
+        text_field("make", "metadata", VehicleModel.make),
+        text_field("model", "metadata", VehicleModel.model),
+        text_field("variant", "metadata", VehicleModel.variant),
+        text_field("registration", "metadata", VehicleModel.registration_number, preview=False),
+        text_field("notes", "description", VehicleModel.notes),
+    ),
+    active=VehicleModel.archived_at.is_(None),
+    archived=VehicleModel.archived_at.is_not(None),
+    columns={"body_style": VehicleModel.body_style},
+    describe=lambda row, _c: Description(details=details(("body", row["body_style"]))),
+)
+
+
 SOURCES: Final[dict[UniversalModule, tuple[EntitySource, ...]]] = {
     "tasks": (TASK,),
     "notes": (NOTE,),
@@ -967,4 +1000,5 @@ SOURCES: Final[dict[UniversalModule, tuple[EntitySource, ...]]] = {
     "bookmarks": (BOOKMARK,),
     "places": (PLACE,),
     "people": (PERSON,),
+    "garage": (VEHICLE,),
 }
