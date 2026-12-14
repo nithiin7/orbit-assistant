@@ -1,0 +1,351 @@
+/*
+ * Looks, chosen in Settings → Appearance and set on <html> as `data-look` (see
+ * lib/appearance-preference). A color theme recolors the interface; a look reshapes it: corners,
+ * surface opacity, borders, shadows, the page background, and how the sidebar and page sit
+ * together. Any look works with any color theme and with light and dark mode, because it builds
+ * on the palette's tokens instead of choosing colors of its own.
+ *
+ * Soft, the default, sets no attribute, so tokens.css and base.css apply unchanged.
+ *
+ * Most of a look is tokens: `--radius` (every `rounded-*` from `sm` to `3xl` follows it),
+ * `--elevation-*`, and the surface opacities read by theme.css. The few rules after the tokens
+ * are unlayered on purpose so they override Tailwind's utilities; they target shared hooks
+ * (`.bg-card`, `[data-slot]`) and never module markup. The `.dark` selectors repeat a token only
+ * where the palettes also set it for dark mode, so the look still wins there.
+ */
+
+/* Glass: frosted, translucent panels floating over a soft glow of the theme's colors. */
+:root[data-look="glass"] {
+  --radius: 1rem;
+  --surface-opacity: 64%;
+  --popover-opacity: 82%;
+  --sidebar-opacity: 50%;
+  --glass-highlight: oklch(1 0 0 / 0.55);
+  --elevation-1:
+    inset 0 1px 0 0 var(--glass-highlight), 0 1px 2px hsl(var(--shadow-color) / 0.05),
+    0 4px 16px -4px hsl(var(--shadow-color) / 0.1);
+  --elevation-2:
+    inset 0 1px 0 0 var(--glass-highlight), 0 2px 6px hsl(var(--shadow-color) / 0.06),
+    0 12px 32px -8px hsl(var(--shadow-color) / 0.18);
+  --elevation-3:
+    inset 0 1px 0 0 var(--glass-highlight), 0 4px 12px hsl(var(--shadow-color) / 0.08),
+    0 24px 56px -12px hsl(var(--shadow-color) / 0.3);
+}
+
+:root[data-look="glass"],
+:root.dark[data-look="glass"] {
+  --border: color-mix(in oklch, var(--foreground) 11%, transparent);
+  --sidebar-border: color-mix(in oklch, var(--foreground) 9%, transparent);
+}
+
+:root.dark[data-look="glass"] {
+  --surface-opacity: 58%;
+  --popover-opacity: 80%;
+  --sidebar-opacity: 40%;
+  --glass-highlight: oklch(1 0 0 / 0.07);
+}
+
+:root[data-look="glass"] body {
+  background-image:
+    radial-gradient(
+      48rem 36rem at 0% 0%,
+      color-mix(in oklch, var(--brand) 30%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40rem 32rem at 100% 8%,
+      color-mix(in oklch, var(--brand-2) 36%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      56rem 40rem at 55% 105%,
+      color-mix(in oklch, color-mix(in oklch, var(--brand) 55%, var(--brand-2)) 26%, transparent),
+      transparent 70%
+    );
+}
+
+:root[data-look="glass"] :is([data-slot="card"], .bg-card.border, .bg-popover, .bg-sidebar) {
+  backdrop-filter: blur(20px) saturate(170%);
+}
+
+/* Some people ask their system for less transparency: keep the shape, drop the see-through. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-look="glass"],
+  :root.dark[data-look="glass"] {
+    --surface-opacity: 100%;
+    --popover-opacity: 100%;
+    --sidebar-opacity: 100%;
+  }
+
+  :root[data-look="glass"] :is([data-slot="card"], .bg-card.border, .bg-popover, .bg-sidebar) {
+    backdrop-filter: none;
+  }
+}
+
+/* Bold: ink outlines, hard offset shadows, heavy headings, and a dotted page. */
+:root[data-look="bold"] {
+  --radius: 0.5rem;
+  --elevation-1: 3px 3px 0 0 var(--foreground);
+  --elevation-2: 4px 4px 0 0 var(--foreground);
+  --elevation-3: 6px 6px 0 0 var(--foreground);
+}
+
+:root[data-look="bold"] body {
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--foreground) 14%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 22px 22px;
+}
+
+:root[data-look="bold"] :is([data-slot="card"], .bg-card.border, .bg-popover.border) {
+  border-width: 2px;
+  border-color: var(--foreground);
+}
+
+:root[data-look="bold"] :is([data-slot="input"], [data-slot="textarea"]) {
+  border-color: color-mix(in oklch, var(--foreground) 70%, transparent);
+}
+
+:root[data-look="bold"] :is(h1, h2) {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+/* Pressed buttons drop onto their shadow, like a key. */
+:root[data-look="bold"] [data-slot="button"]:active:not(:disabled) {
+  translate: 2px 2px;
+  box-shadow: none;
+}
+
+/* Minimal: one flat surface, hairlines instead of shadows, tight corners, no page glow. */
+:root[data-look="minimal"] {
+  --radius: 0.375rem;
+  --elevation-1: 0 0 #0000;
+  --elevation-2: 0 0 #0000;
+  --elevation-3: 0 0 0 1px var(--border), 0 12px 28px -16px hsl(var(--shadow-color) / 0.3);
+}
+
+:root[data-look="minimal"],
+:root.dark[data-look="minimal"] {
+  --card: var(--background);
+  --sidebar: var(--background);
+}
+
+:root[data-look="minimal"] body {
+  background-image: none;
+}
+
+/*
+ * Inset: on wider screens the sidebar sinks into a tinted frame and the page sits on a raised,
+ * rounded panel. Phones keep the full-width page, where a frame would only waste space.
+ */
+:root[data-look="inset"] {
+  --radius: 0.875rem;
+}
+
+@media (width >= 48rem) {
+  :root[data-look="inset"] body {
+    background: var(--sidebar);
+  }
+
+  :root[data-look="inset"] [data-slot="sidebar"] {
+    border-right-color: transparent;
+    background-color: transparent;
+  }
+
+  :root[data-look="inset"] [data-slot="main"] {
+    margin: 0.5rem 0.5rem 0.5rem 0;
+    border: 1px solid var(--sidebar-border);
+    border-radius: calc(var(--radius) + 6px);
+    background-color: var(--background);
+    background-image:
+      radial-gradient(
+        60rem 28rem at 10% -8rem,
+        color-mix(in oklch, var(--brand) 6%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        50rem 24rem at 95% -10rem,
+        color-mix(in oklch, var(--brand-2) 7%, transparent),
+        transparent
+      );
+    background-repeat: no-repeat;
+    box-shadow: var(--elevation-2);
+  }
+}
+
+/*
+ * Retro: square corners with beveled edges (lit from the top left), typewriter headings, and faint
+ * scan lines across the page. The bevel is drawn with border colors, not shadows, so focus and
+ * selection rings keep working.
+ */
+:root[data-look="retro"] {
+  --radius: 0.125rem;
+  --retro-light: oklch(1 0 0 / 0.8);
+  --retro-shade: color-mix(in oklch, var(--foreground) 35%, transparent);
+  --elevation-1: 1px 1px 0 0 var(--retro-shade);
+  --elevation-2: 2px 2px 0 0 var(--retro-shade);
+  --elevation-3: 4px 4px 0 0 var(--retro-shade);
+}
+
+:root.dark[data-look="retro"] {
+  --retro-light: oklch(1 0 0 / 0.14);
+  --retro-shade: oklch(0 0 0 / 0.6);
+}
+
+:root[data-look="retro"] body {
+  background-image: repeating-linear-gradient(
+    0deg,
+    color-mix(in oklch, var(--foreground) 4%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+:root[data-look="retro"] :is([data-slot="card"], .bg-card.border, .bg-popover.border) {
+  border-width: 2px;
+  border-color: var(--retro-light) var(--retro-shade) var(--retro-shade) var(--retro-light);
+}
+
+:root[data-look="retro"] :is(h1, h2) {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  letter-spacing: -0.02em;
+}
+
+/*
+ * Neon: edges and shadows glow in the theme's brand color over a faint grid with a glow at the top.
+ * It works in light mode, but the glow shows best on a dark page.
+ */
+:root[data-look="neon"] {
+  --radius: 0.75rem;
+  --neon: var(--brand);
+  --neon-glow: color-mix(in oklch, var(--brand) 35%, transparent);
+  --elevation-1: 0 0 0 1px var(--neon-glow), 0 0 14px -2px var(--neon-glow);
+  --elevation-2: 0 0 0 1px var(--neon-glow), 0 0 24px -4px var(--neon-glow);
+  --elevation-3:
+    0 0 0 1px var(--neon-glow), 0 0 36px -6px var(--neon-glow),
+    0 0 64px -16px color-mix(in oklch, var(--brand-2) 40%, transparent);
+}
+
+:root[data-look="neon"],
+:root.dark[data-look="neon"] {
+  --border: color-mix(in oklch, var(--brand) 26%, transparent);
+  --sidebar-border: color-mix(in oklch, var(--brand) 30%, transparent);
+}
+
+:root.dark[data-look="neon"] {
+  --neon-glow: color-mix(in oklch, var(--brand) 50%, transparent);
+}
+
+:root[data-look="neon"] body {
+  background-image:
+    radial-gradient(
+      60rem 30rem at 50% -12rem,
+      color-mix(in oklch, var(--brand) 22%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(color-mix(in oklch, var(--brand) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklch, var(--brand) 7%, transparent) 1px, transparent 1px);
+  background-size:
+    auto,
+    40px 40px,
+    40px 40px;
+}
+
+:root[data-look="neon"] :is([data-slot="card"], .bg-card.border, .bg-popover.border) {
+  border-color: color-mix(in oklch, var(--brand) 45%, transparent);
+}
+
+:root.dark[data-look="neon"] :is(h1, h2) {
+  text-shadow: 0 0 18px color-mix(in oklch, var(--brand) 55%, transparent);
+}
+
+/*
+ * Cyberpunk: cards with a cut corner and an accent stripe, spaced-out monospace headings marked
+ * with "//", and a page of fine diagonal lines lit by the theme's two colors. Colors still come
+ * from the palette, so it reads differently in every theme.
+ *
+ * The cut corner is a clip-path, which also clips anything drawn outside the card, such as an
+ * outer ring. A card that shows its own focus ring drops the cut while focused so the ring stays
+ * visible, and border colors are left to the palette so selected cards keep their brand border.
+ */
+:root[data-look="cyberpunk"] {
+  --radius: 0.125rem;
+  --cyber-cut: 14px;
+  --cyber-edge: color-mix(in oklch, var(--brand) 70%, transparent);
+  --elevation-1: 0 2px 0 0 color-mix(in oklch, var(--brand-2) 85%, transparent);
+  --elevation-2: 0 3px 0 0 color-mix(in oklch, var(--brand-2) 85%, transparent);
+  --elevation-3:
+    0 0 0 1px color-mix(in oklch, var(--brand) 55%, transparent),
+    0 0 28px -6px color-mix(in oklch, var(--brand) 45%, transparent);
+}
+
+:root[data-look="cyberpunk"],
+:root.dark[data-look="cyberpunk"] {
+  --border: color-mix(in oklch, var(--brand) 30%, transparent);
+  --sidebar-border: color-mix(in oklch, var(--brand) 35%, transparent);
+}
+
+:root[data-look="cyberpunk"] body {
+  background-image:
+    radial-gradient(
+      44rem 30rem at 100% 0%,
+      color-mix(in oklch, var(--brand-2) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      48rem 34rem at 0% 100%,
+      color-mix(in oklch, var(--brand) 20%, transparent),
+      transparent 70%
+    ),
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in oklch, var(--foreground) 4%, transparent) 0 1px,
+      transparent 1px 10px
+    );
+}
+
+:root[data-look="cyberpunk"] :is([data-slot="card"], .bg-card.border) {
+  border-left-width: 3px;
+  border-left-color: var(--brand-2);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--cyber-cut)),
+    calc(100% - var(--cyber-cut)) 100%,
+    0 100%
+  );
+  /* A line along the cut, so the corner reads as an edge rather than a gap. */
+  background-image: linear-gradient(
+    315deg,
+    transparent calc(50% - 1px),
+    var(--cyber-edge) calc(50% - 1px) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+  background-origin: border-box;
+  background-position: right bottom;
+  background-size: var(--cyber-cut) var(--cyber-cut);
+  background-repeat: no-repeat;
+}
+
+:root[data-look="cyberpunk"]
+  :is([data-slot="card"], .bg-card.border):is(
+    :focus-visible,
+    :has(> :is(input, button, a):focus-visible)
+  ) {
+  clip-path: none;
+  background-image: none;
+}
+
+:root[data-look="cyberpunk"] :is(h1, h2) {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The marker is decorative: the empty alternative text keeps screen readers from reading it. */
+:root[data-look="cyberpunk"] h1::before {
+  content: "// " / "";
+  color: var(--brand);
+}

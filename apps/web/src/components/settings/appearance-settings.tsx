@@ -1,24 +1,36 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DENSITIES, type Density, FONTS, PALETTES } from "@/lib/appearance-preference";
+import {
+  DENSITIES,
+  type Density,
+  FONTS,
+  type Look,
+  LOOK_PAIRINGS,
+  LOOKS,
+  type Palette,
+  PALETTES,
+} from "@/lib/appearance-preference";
 import { cn } from "@/utils/common";
 
 import {
   setAppFont,
   setDensity,
+  setLook,
   setPalette,
   useAppFont,
   useDensity,
+  useLook,
   usePalette,
 } from "./appearance-state";
 import { SidebarSettings } from "./sidebar-settings";
 import { ThemeSelector } from "./theme-selector";
 
-/** Mode, color theme, font, list density, and sidebar links. Every choice is saved in this browser only. */
+/** Mode, look, color theme, font, list density, and sidebar links. Every choice is saved in this browser only. */
 export function AppearanceSettings() {
   return (
     <div className="space-y-8">
@@ -28,6 +40,13 @@ export function AppearanceSettings() {
         description="Light, dark, or match your device."
       >
         <ThemeSelector />
+      </AppearanceSection>
+      <AppearanceSection
+        id="appearance-look"
+        title="Look"
+        description="The shape of Orbit: surfaces, corners, borders, and shadows. Works with every color theme."
+      >
+        <LookSelector />
       </AppearanceSection>
       <AppearanceSection
         id="appearance-palette"
@@ -82,6 +101,162 @@ function AppearanceSection({
       </div>
       {children}
     </section>
+  );
+}
+
+function LookSelector() {
+  const look = useLook();
+  const palette = usePalette();
+
+  if (!look || !palette) return <OptionsSkeleton label="Loading looks…" count={LOOKS.length} />;
+
+  return (
+    <div className="space-y-3">
+      <fieldset>
+        <legend className="sr-only">Look</legend>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {LOOKS.map((option) => (
+            <OptionCard
+              key={option.value}
+              name="look"
+              checked={look === option.value}
+              onSelect={() => setLook(option.value)}
+              label={option.label}
+              description={option.description}
+              preview={<LookPreview look={option.value} />}
+            />
+          ))}
+        </div>
+      </fieldset>
+      <LookPairing look={look} palette={palette} />
+    </div>
+  );
+}
+
+/**
+ * Suggests the color theme the chosen look was designed around. The button stays after it is
+ * used (as "Using …") so keyboard focus isn't lost, and pressing it again changes nothing.
+ */
+function LookPairing({ look, palette }: { look: Look; palette: Palette }) {
+  const pairing = LOOK_PAIRINGS[look];
+  const match = PALETTES.find((option) => option.value === pairing);
+  if (!match) return null;
+
+  const lookLabel = LOOKS.find((option) => option.value === look)?.label ?? look;
+  const inUse = palette === match.value;
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-dashed px-4 py-3">
+      <span className="flex -space-x-1" aria-hidden="true">
+        {match.swatch.map((color) => (
+          <span
+            key={color}
+            className="size-4 rounded-full border border-foreground/10"
+            style={{ backgroundColor: color }}
+          />
+        ))}
+      </span>
+      <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+        {lookLabel} pairs well with the {match.label} color theme.
+      </p>
+      <Button variant="soft" size="sm" aria-pressed={inUse} onClick={() => setPalette(match.value)}>
+        {inUse ? <Check aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+        {inUse ? `Using ${match.label}` : `Use ${match.label}`}
+      </Button>
+    </div>
+  );
+}
+
+/*
+ * A tiny window drawn in each look: a sidebar and three cards. Corners, borders, and shadows are
+ * fixed here rather than taken from the tokens, so every preview shows its own look whichever
+ * look is active; colors come from the current theme.
+ */
+const LOOK_PREVIEW: Record<
+  Look,
+  { frame: string; rail: string; panel: string; card: string; frameStyle?: CSSProperties }
+> = {
+  soft: {
+    frame: "rounded-lg bg-muted",
+    rail: "rounded-[3px] bg-background/70",
+    panel: "",
+    card: "rounded-[5px] bg-background shadow-[0_1px_3px_oklch(0_0_0/0.12)]",
+  },
+  glass: {
+    frame: "rounded-lg bg-muted",
+    frameStyle: {
+      backgroundImage:
+        "radial-gradient(circle at 0% 0%, var(--brand), transparent 65%), radial-gradient(circle at 100% 100%, var(--brand-2), transparent 65%)",
+    },
+    rail: "rounded-[5px] border border-white/40 bg-background/35 dark:border-white/10",
+    panel: "",
+    card: "rounded-[6px] border border-white/50 bg-background/50 shadow-[0_2px_6px_oklch(0_0_0/0.12)] backdrop-blur-[2px] dark:border-white/10",
+  },
+  bold: {
+    frame: "rounded-md border-2 border-foreground bg-background",
+    rail: "rounded-[2px] border-2 border-foreground bg-brand-subtle",
+    panel: "",
+    card: "rounded-[3px] border-2 border-foreground bg-background shadow-[2px_2px_0_0_var(--foreground)]",
+  },
+  minimal: {
+    frame: "rounded-md border bg-background",
+    rail: "border-r border-foreground/15",
+    panel: "",
+    card: "rounded-[2px] border border-foreground/15",
+  },
+  inset: {
+    frame: "rounded-lg bg-muted",
+    rail: "rounded-[3px] bg-foreground/10",
+    panel:
+      "rounded-[6px] border border-foreground/10 bg-background p-1 shadow-[0_1px_4px_oklch(0_0_0/0.12)]",
+    card: "rounded-[3px] bg-muted",
+  },
+  retro: {
+    frame: "rounded-none border border-foreground/60 bg-muted",
+    rail: "rounded-none border-2 border-t-white/80 border-r-foreground/35 border-b-foreground/35 border-l-white/80 bg-brand-subtle dark:border-t-white/15 dark:border-l-white/15",
+    panel: "",
+    card: "rounded-none border-2 border-t-white/80 border-r-foreground/35 border-b-foreground/35 border-l-white/80 bg-background dark:border-t-white/15 dark:border-l-white/15",
+  },
+  neon: {
+    frame: "rounded-lg bg-[oklch(0.17_0.03_285)]",
+    frameStyle: {
+      backgroundImage:
+        "linear-gradient(color-mix(in oklch, var(--brand) 25%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklch, var(--brand) 25%, transparent) 1px, transparent 1px)",
+      backgroundSize: "8px 8px",
+    },
+    rail: "rounded-[4px] border border-brand/70 shadow-[0_0_6px_var(--brand)]",
+    panel: "",
+    card: "rounded-[5px] border border-brand bg-[oklch(0.17_0.03_285)] shadow-[0_0_8px_var(--brand)]",
+  },
+  cyberpunk: {
+    frame: "rounded-none bg-muted",
+    frameStyle: {
+      backgroundImage:
+        "repeating-linear-gradient(135deg, color-mix(in oklch, var(--foreground) 10%, transparent) 0 1px, transparent 1px 5px)",
+    },
+    rail: "rounded-none border-l-2 border-l-brand-2 bg-foreground/80",
+    panel: "",
+    card: "rounded-none border border-l-[3px] border-brand/50 border-l-brand-2 bg-background [clip-path:polygon(0_0,100%_0,100%_calc(100%_-_5px),calc(100%_-_5px)_100%,0_100%)]",
+  },
+};
+
+function LookPreview({ look }: { look: Look }) {
+  const style = LOOK_PREVIEW[look];
+  return (
+    <span
+      className={cn("flex h-14 w-24 shrink-0 gap-1 overflow-hidden p-1", style.frame)}
+      style={style.frameStyle}
+      aria-hidden="true"
+    >
+      <span className={cn("w-4 shrink-0", style.rail)} />
+      <span className={cn("flex min-w-0 flex-1 flex-col gap-1", style.panel)}>
+        <span className={cn("h-3.5 shrink-0", style.card)} />
+        <span className="flex flex-1 gap-1">
+          <span className={cn("flex-1", style.card)} />
+          <span className={cn("flex-1", style.card)} />
+        </span>
+      </span>
+    </span>
   );
 }
 

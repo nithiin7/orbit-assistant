@@ -15,6 +15,7 @@ export function AppShellSkeleton({ label = "Checking your session…" }: { label
       </p>
       <div
         aria-hidden="true"
+        data-slot="sidebar"
         className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar md:flex sidebar-collapsed:w-14"
       >
         <div className="flex h-14 shrink-0 items-center justify-between pr-2 pl-4">
@@ -45,15 +46,18 @@ export function AppShellSkeleton({ label = "Checking your session…" }: { label
           <Skeleton className="ml-auto size-9" />
           <Skeleton className="size-9" />
         </div>
-        <div className="mx-auto w-full max-w-[160rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10 2xl:px-14 2xl:py-12 3xl:px-20">
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-48" />
-            <Skeleton className="h-4 w-72 max-w-full" />
-          </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 3 }, (_, index) => (
-              <Skeleton key={index} className="h-40 rounded-xl" />
-            ))}
+        {/* The page panel, matching the shell's <main> so looks that frame it apply here too. */}
+        <div data-slot="main" className="flex-1">
+          <div className="mx-auto w-full max-w-[160rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10 2xl:px-14 2xl:py-12 3xl:px-20">
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-48" />
+              <Skeleton className="h-4 w-72 max-w-full" />
+            </div>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 3 }, (_, index) => (
+                <Skeleton key={index} className="h-40 rounded-xl" />
+              ))}
+            </div>
           </div>
         </div>
       </div>
