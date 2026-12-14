@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import { garageOptions } from "@/api/garage";
 import { peopleOptions } from "@/api/people";
 import { taskSummaryOptions } from "@/api/tasks";
 import { WIDGET_CARD_CLASS } from "@/components/dashboard/widget-card";
@@ -38,7 +39,9 @@ import {
   taskItem,
   todayIn,
   toEventRequest,
+  vehicleItem,
 } from "@/lib/calendar";
+import { vehicleDatesBetween } from "@/lib/garage";
 import { datesBetween, peopleHref } from "@/lib/people";
 import { useAuth } from "@/providers/auth";
 import { cn } from "@/utils/common";
@@ -75,6 +78,8 @@ export function CalendarWidget() {
   // Today's birthdays and other dates from People sit with the day's all-day items.
   const { data: peopleData } = useQuery(peopleOptions(withToken, workspaceId));
   const everyone = peopleData?.people ?? null;
+  const { data: garageData } = useQuery(garageOptions(withToken, workspaceId));
+  const garage = garageData?.vehicles ?? null;
   const todayItems = useMemo<CalendarItem[]>(() => {
     if (todayRange.state.status !== "success") return [];
     const { occurrences, scheduled_tasks, due_tasks } = todayRange.state.data;
@@ -84,11 +89,12 @@ export function CalendarWidget() {
         ...scheduled_tasks.map((task) => taskItem(task)),
         ...due_tasks.map((task) => taskItem(task, true)),
         ...datesBetween(everyone ?? [], today, addDays(today, 1)).map(personItem),
+        ...vehicleDatesBetween(garage ?? [], today, addDays(today, 1)).map(vehicleItem),
       ],
       today,
       timeZone,
     );
-  }, [todayRange.state, today, timeZone, everyone]);
+  }, [todayRange.state, today, timeZone, everyone, garage]);
 
   const open = (item: CalendarItem) => {
     if (item.kind === "task") {
@@ -101,6 +107,10 @@ export function CalendarWidget() {
     }
     if (item.kind === "person") {
       router.push(peopleHref("upcoming", item.entry.personId));
+      return;
+    }
+    if (item.kind === "vehicle") {
+      router.push(item.entry.href);
       return;
     }
     router.push(calendarHref({ view: "day", date: item.occurrence.start.slice(0, 10) }));

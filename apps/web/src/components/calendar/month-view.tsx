@@ -154,11 +154,13 @@ export function MonthView({
                               ? cn("border", CATEGORY_STYLES[item.entry.color].block.split(" ")[0])
                               : item.kind === "person"
                                 ? "bg-brand"
-                                : CATEGORY_STYLES[
-                                    (item.occurrence.category_id
-                                      ? categories.get(item.occurrence.category_id)?.color
-                                      : undefined) ?? "slate"
-                                  ].dot,
+                                : item.kind === "vehicle"
+                                  ? "bg-warning"
+                                  : CATEGORY_STYLES[
+                                      (item.occurrence.category_id
+                                        ? categories.get(item.occurrence.category_id)?.color
+                                        : undefined) ?? "slate"
+                                    ].dot,
                         )}
                       />
                     ))}
