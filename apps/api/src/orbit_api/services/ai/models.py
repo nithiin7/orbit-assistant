@@ -20,6 +20,7 @@ AiModule = Literal[
     "finance",
     "health",
     "watchlist",
+    "people",
 ]
 AI_MODULES: Final[tuple[AiModule, ...]] = get_args(AiModule)
 DEFAULT_MODULES: Final[frozenset[AiModule]] = frozenset(

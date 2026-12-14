@@ -47,7 +47,8 @@ DEFAULT_AGENT_MODULES: Final[frozenset[AgentModule]] = frozenset(
     }
 )
 assert set(AI_MODULES) <= set(AGENT_MODULES)
-# Modules the agent only adds to: it reads nothing from them, so no AI-layer permission applies.
+# Modules whose agent tools only add records, so adding needs no AI-layer permission. People
+# also has a read tool, and reading it does need one (see `policy.decide`).
 CAPTURE_ONLY_MODULES: Final[frozenset[AgentModule]] = frozenset(
     {"shopping", "places", "saved", "people"}
 )

@@ -16,6 +16,7 @@ import { financeViewHref } from "@/lib/finance-views";
 import { fitnessHref } from "@/lib/fitness";
 import { habitsHref } from "@/lib/habits";
 import { notesHref } from "@/lib/notes";
+import { peopleHref } from "@/lib/people";
 import type { Option } from "@/utils/common";
 import { singleLineText, tooLongMessage } from "@/utils/validation";
 
@@ -29,6 +30,7 @@ export const AI_MODULES: readonly { value: AiModule; label: string; sensitive: b
   { value: "finance", label: "Finance", sensitive: true },
   { value: "health", label: "Health and fitness", sensitive: true },
   { value: "watchlist", label: "Watchlist (for suggestions)", sensitive: false },
+  { value: "people", label: "People", sensitive: true },
 ];
 
 export const PROVIDER_KINDS: readonly {
@@ -130,6 +132,10 @@ export function recordHref(ref: AiRecordRef): string | null {
       return "/saved";
     case "watch_item":
       return "/watchlist";
+    case "person":
+      return peopleHref("everyone", id ?? undefined);
+    case "person_money":
+      return peopleHref("money");
     default:
       return null;
   }
@@ -152,6 +158,8 @@ const KIND_LABELS: Record<string, string> = {
   bill: "Bill",
   workout: "Workout",
   health_summary: "Calculated by Orbit",
+  person: "Person",
+  person_money: "Money with a person",
 };
 
 export function recordKindLabel(kind: string): string {
@@ -164,6 +172,7 @@ export function suggestedQuestions(modules: readonly AiModule[]): string[] {
     ["calendar", "What do I have scheduled tomorrow?"],
     ["tasks", "What tasks are overdue?"],
     ["finance", "Summarize my spending this month."],
+    ["finance", "Compare my spending this month with last month."],
     ["finance", "Which subscriptions are due soon?"],
     ["notes", "Summarize my recent notes."],
     ["habits", "What habits have I been consistent with?"],

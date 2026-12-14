@@ -94,6 +94,8 @@ class ToolInputs:
     workflow_title: Callable[[ToolContext, uuid.UUID], Awaitable[str | None]]
     # Today's stored briefing, as the agent and AI may read it.
     briefing_today: Callable[[ToolContext], Awaitable[str]]
+    # The modules both the agent and Settings → AI may read.
+    readable_modules: Callable[[ToolContext], Awaitable[frozenset[AiModule]]]
 
 
 type ToolFactory = Callable[[ToolInputs], ToolRegistry]
@@ -229,9 +231,7 @@ def build_agent(
 
     briefings = SqlBriefingRepository(session)
 
-    async def briefing_today(ctx: ToolContext) -> str:
-        """Only the stored snapshot: preparing one would write, and a module failing during a
-        fresh read would roll back the run's own pending records."""
+    async def readable_modules(ctx: ToolContext) -> frozenset[AiModule]:
         execution = (
             await store.execution_by_id(ctx.execution_id) if ctx.execution_id is not None else None
         )
@@ -243,7 +243,12 @@ def build_agent(
         if agent is None:
             raise ToolFailedError("The agent isn't set up.")
         readable = await models.ai_modules(ctx.user_id)
-        modules: frozenset[AiModule] = frozenset(m for m in readable if m in agent.modules)
+        return frozenset(m for m in readable if m in agent.modules)
+
+    async def briefing_today(ctx: ToolContext) -> str:
+        """Only the stored snapshot: preparing one would write, and a module failing during a
+        fresh read would roll back the run's own pending records."""
+        modules = await readable_modules(ctx)
         stored = await briefings.get(
             ctx.workspace_id, ctx.user_id, ctx.today, ctx.timezone
         ) or await briefings.get(ctx.workspace_id, ctx.user_id, ctx.today, None)
@@ -264,6 +269,7 @@ def build_agent(
             start_workflow=start_workflow,
             workflow_title=workflow_title,
             briefing_today=briefing_today,
+            readable_modules=readable_modules,
         )
     )
     engine = ExecutionEngine(store, registry, models, notifier, transaction, clock)

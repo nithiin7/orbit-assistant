@@ -80,6 +80,22 @@ _MODULE_TERMS: Final[dict[AiModule, tuple[str, ...]]] = {
         "sleep",
     ),
     "notes": ("note", "journal", "wrote", "idea", "discuss"),
+    "people": (
+        "did i see",
+        "did i last see",
+        "i saw",
+        " met ",
+        "meet up",
+        "catch up",
+        "caught up",
+        "hang out",
+        "hung out",
+        "last time i",
+        "birthday",
+        "anniversar",
+        " owe",
+        " lent ",
+    ),
     "documents": (
         "document",
         "insurance",
@@ -152,6 +168,16 @@ _MONTHS: Final = (
     "november",
     "december",
 )
+# A month, as a word or its abbreviation, with an optional year: "Oct", "september 2025". Words
+# that are also ordinary English ("may", "march") count only after a word like "in" or "vs".
+_MONTH = re.compile(
+    r"\b(?:(in|for|during|vs\.?|versus|and|than|to|with|or|from)\s+)?"
+    r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|"
+    r"sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b(?:\s+(\d{4})\b)?"
+)
+_AMBIGUOUS_MONTHS: Final = frozenset({"may", "mar", "march"})
+# Named periods that can be compared with each other or with months.
+_PERIOD_PHRASE = re.compile(r"\b(this|last|previous) (week|month|year)\b")
 _RELATIVE_DAYS = re.compile(r"\b(next|past|last|coming)\s+(\d{1,3})\s+days?\b")
 _STOPWORD_TEXT: Final = (
     "a about above after again all am an and any are as at be been before being below between "
@@ -167,6 +193,12 @@ _STOPWORD_TEXT: Final = (
 _STOPWORDS: Final = frozenset(_STOPWORD_TEXT.split())
 
 
+# An inclusive date range and a phrase for it, such as "October".
+type Period = tuple[date, date, str]
+
+_SPAN = re.compile(r"\b(from|between)\b")
+
+
 @dataclass(frozen=True, slots=True)
 class Route:
     modules: frozenset[AiModule]
@@ -178,6 +210,12 @@ class Route:
     wants_action: bool
     keywords: tuple[str, ...]
     overview: bool
+    # A second range to compare with, for "October vs September"; `None` otherwise.
+    compare_start: date | None = None
+    compare_end: date | None = None
+    compare_period: str | None = None
+    # The question as asked, for matching names (people, categories) in it.
+    text: str = ""
 
 
 def route_question(text: str, today: date) -> Route:
@@ -188,7 +226,17 @@ def route_question(text: str, today: date) -> Route:
     overview = any(term in lowered for term in _OVERVIEW_TERMS)
     if overview and not modules:
         modules = {"tasks", "calendar", "reminders"}
-    start, end, period = _date_range(lowered, today)
+    periods = _named_periods(lowered, today)
+    compare: Period | None = None
+    if len(periods) >= 2 and _SPAN.search(lowered) and periods[0][0] < periods[1][0]:
+        # "From August to October" is one range.
+        first, last = periods[0], periods[1]
+        start, end, period = first[0], last[1], f"{first[2]} to {last[2]}"
+    elif len(periods) >= 2:
+        # "October vs September": the first named is the one asked about.
+        (start, end, period), compare = periods[0], periods[1]
+    else:
+        start, end, period = _date_range(lowered, today)
     if period is not None and not modules:
         # "What's on tomorrow?" names a time but no module: the schedule and tasks.
         modules = {"calendar", "tasks"}
@@ -200,7 +248,63 @@ def route_question(text: str, today: date) -> Route:
         wants_action=wants_action(text),
         keywords=keywords(text),
         overview=overview,
+        compare_start=compare[0] if compare else None,
+        compare_end=compare[1] if compare else None,
+        compare_period=compare[2] if compare else None,
+        text=text,
     )
+
+
+def _named_periods(text: str, today: date) -> list[Period]:
+    """Months and named periods in the order they appear, without repeats."""
+    found: list[tuple[int, Period]] = [
+        (match.start(), period)
+        for match in _PERIOD_PHRASE.finditer(text)
+        if (period := _relative_period(match.group(1), match.group(2), today)) is not None
+    ]
+    found += [
+        (match.start(2), period)
+        for match in _MONTH.finditer(text)
+        if (period := _month_period(match, today)) is not None
+    ]
+    periods: list[Period] = []
+    for _, period in sorted(found, key=lambda item: item[0]):
+        if all(period[:2] != seen[:2] for seen in periods):
+            periods.append(period)
+    return periods
+
+
+def _relative_period(which: str, unit: str, today: date) -> Period | None:
+    last = which != "this"
+    if unit == "week":
+        start = today - timedelta(days=today.weekday() + (7 if last else 0))
+        return start, start + timedelta(days=6), f"{which} week"
+    if unit == "month":
+        first = today.replace(day=1)
+        if not last:
+            return first, today, "this month"
+        end = first - timedelta(days=1)
+        return end.replace(day=1), end, f"{which} month"
+    year = today.year - 1 if last else today.year
+    return date(year, 1, 1), date(year, 12, 31) if last else today, f"{which} year"
+
+
+def _month_period(match: re.Match[str], today: date) -> Period | None:
+    word = match.group(2)
+    if word in _AMBIGUOUS_MONTHS and match.group(1) is None:
+        return None
+    index = next(i for i, name in enumerate(_MONTHS, start=1) if name.startswith(word[:3]))
+    if match.group(3) is not None:
+        year = int(match.group(3))
+        if not 1970 <= year <= today.year + 1:
+            return None
+    else:
+        # A month without a year is the latest one that has started.
+        year = today.year if index <= today.month else today.year - 1
+    start = date(year, index, 1)
+    end = (start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    label = _MONTHS[index - 1].capitalize()
+    return start, end, label if match.group(3) is None else f"{label} {year}"
 
 
 def wants_action(text: str) -> bool:
@@ -263,12 +367,11 @@ def _date_range(text: str, today: date) -> tuple[date | None, date | None, str |
         return month_start, today, "this month"
     if "this year" in text:
         return today.replace(month=1, day=1), today, "this year"
-    for index, name in enumerate(_MONTHS, start=1):
-        if f" in {name}" in text or f" for {name}" in text or f" during {name}" in text:
-            year = today.year if index <= today.month else today.year - 1
-            start = date(year, index, 1)
-            end = (start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-            return start, end, name.capitalize()
+    if "last year" in text:
+        return date(today.year - 1, 1, 1), date(today.year - 1, 12, 31), "last year"
+    for match in _MONTH.finditer(text):
+        if (period := _month_period(match, today)) is not None:
+            return period
     for index, name in enumerate(_WEEKDAYS):
         if f" on {name}" in text or f" this {name}" in text or f" next {name}" in text:
             ahead = (index - today.weekday()) % 7 or 7

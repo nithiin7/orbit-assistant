@@ -14,8 +14,15 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Final, Protocol
 
+from orbit_api.services.ai.lookups import (
+    change_percent,
+    first_name,
+    matching_categories,
+    mentions,
+    people_named,
+)
 from orbit_api.services.ai.models import AiModule, RecordRef
-from orbit_api.services.ai.routing import Route
+from orbit_api.services.ai.routing import Period, Route
 from orbit_api.services.budgets.models import BudgetView
 from orbit_api.services.calendar.models import CalendarRange, DateWindow, EventOccurrence
 from orbit_api.services.commitments.models import PaymentItem, PaymentQuery
@@ -25,6 +32,7 @@ from orbit_api.services.finance.money import CURRENCY_EXPONENTS, Currency, month
 from orbit_api.services.fitness.models import Overview, Owner, SessionStatus, SessionSummary
 from orbit_api.services.habits.models import HabitProgress, HabitStatus
 from orbit_api.services.notes.models import NotePage, NoteQuery
+from orbit_api.services.people.models import Ledger, LedgerEntry, LedgerKind, Person
 from orbit_api.services.reminders.models import ReminderView
 from orbit_api.services.tasks.models import Task, TaskPage, TaskQuery, TaskSummary
 from orbit_api.services.transactions import Transaction
@@ -32,6 +40,17 @@ from orbit_api.services.transactions import Transaction
 logger = logging.getLogger(__name__)
 
 ITEMS: Final = 15
+# How far back and ahead a person's history looks in the calendar.
+HISTORY_DAYS_BACK: Final = 365
+HISTORY_DAYS_AHEAD: Final = 60
+# At most this many people named in one question get a history.
+PEOPLE_PER_QUESTION: Final = 3
+_LEDGER_WORDS: Final[dict[LedgerKind, str]] = {
+    "they_owe": "they owe you",
+    "i_owe": "you owe them",
+    "they_paid": "they paid you back",
+    "i_paid": "you paid them back",
+}
 
 
 class TaskSource(Protocol):
@@ -107,6 +126,14 @@ class NoteSource(Protocol):
     async def find(self, workspace_id: uuid.UUID, query: NoteQuery) -> NotePage: ...
 
 
+class PeopleSource(Protocol):
+    async def people(self, workspace_id: uuid.UUID) -> list[Person]: ...
+
+
+class LedgerSource(Protocol):
+    async def ledger(self, workspace_id: uuid.UUID) -> Ledger: ...
+
+
 @dataclass(frozen=True, slots=True)
 class ContextItem:
     ref: RecordRef
@@ -133,6 +160,8 @@ class Sources:
     health: HealthSource
     documents: DocumentSource
     notes: NoteSource
+    people: PeopleSource
+    ledger: LedgerSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,11 +195,15 @@ class ContextBuilder:
             "health": lambda: self.health(viewer, route),
             "documents": lambda: self.documents(viewer),
             "notes": lambda: self.notes(viewer, route),
+            "people": lambda: self.people(viewer, route, permitted),
         }
         blocks: list[ContextBlock] = []
         failed: list[AiModule] = []
         for module, loader in loaders.items():
-            if module not in route.modules or module not in permitted:
+            if module not in permitted:
+                continue
+            # A saved person's name is enough to look them up, without words like "met".
+            if module not in route.modules and module != "people":
                 continue
             try:
                 blocks += await loader()
@@ -307,55 +340,19 @@ class ContextBuilder:
     # Finance
 
     async def finance(self, viewer: Viewer, route: Route) -> list[ContextBlock]:
-        ws, today = viewer.workspace_id, viewer.today
-        start = route.start or today.replace(day=1)
-        end = (
-            min(route.end or today, today)
-            if route.start is None or route.start <= today
-            else route.end
+        today = viewer.today
+        first: Period = (
+            route.start or today.replace(day=1),
+            route.end or today,
+            route.period or "this month",
         )
-        assert end is not None
-        accounts = await self._s.finance.accounts(ws)
-        currencies: list[Currency] = sorted({view.account.currency for view in accounts})
-        names = {c.id: c.name for c in await self._s.finance.categories(ws)}
-        blocks: list[ContextBlock] = []
-        period = route.period or "this month"
-        for currency in currencies:
-            items: list[ContextItem] = []
-            spending = await self._s.finance.spending_by_category(ws, currency, start, end)
-            total = sum(entry.net for entry in spending)
-            lines = [
-                f"{_category_name(names, e.category_id)}: {format_money(e.net, currency)}"
-                for e in spending[:10]
-            ]
-            body = (
-                f"Calculated by Orbit for {start:%d %b %Y} to {end:%d %b %Y}: net spending "
-                f"(expenses minus refunds, transfers excluded) {format_money(total, currency)}."
-            )
-            first, last = month_bounds(start)
-            if start == first and end <= last:
-                flow = await self._s.finance.cash_flow(ws, currency, start)
-                body += (
-                    f" Income in {start:%B}: {format_money(flow.income, currency)} across "
-                    f"{flow.transactions} transactions."
-                )
-            if lines:
-                body += " By category: " + "; ".join(lines) + "."
-            items.append(
-                ContextItem(
-                    ref=RecordRef(
-                        kind="finance_summary",
-                        id=None,
-                        title=f"Spending {period} ({currency})",
-                        day=start,
-                        detail=format_money(total, currency),
-                    ),
-                    body=body,
-                )
-            )
-            blocks.append(
-                ContextBlock(module="finance", heading=f"Spending ({currency})", items=items)
-            )
+        second: Period | None = (
+            (route.compare_start, route.compare_end, route.compare_period or "the other period")
+            if route.compare_start is not None and route.compare_end is not None
+            else None
+        )
+        blocks = await self.spending(viewer, first, second, about=route.text)
+        ws = viewer.workspace_id
 
         payments = await self._s.payments.payments(
             ws,
@@ -387,6 +384,186 @@ class ContextBuilder:
                 )
             )
         return blocks
+
+    async def spending(
+        self,
+        viewer: Viewer,
+        first: Period,
+        second: Period | None = None,
+        *,
+        about: str = "",
+        insist: bool = False,
+    ) -> list[ContextBlock]:
+        """Net spending by category for one period, or two to compare, in each currency. When
+        `about` names categories ("eating out"), their totals are given too; with `insist`, a
+        name that matches no category is said so."""
+        ws = viewer.workspace_id
+        periods = [_clip(first, viewer.today), *([_clip(second, viewer.today)] if second else [])]
+        accounts = await self._s.finance.accounts(ws)
+        currencies: list[Currency] = sorted({view.account.currency for view in accounts})
+        categories = await self._s.finance.categories(ws)
+        names = {c.id: c.name for c in categories}
+        chosen = matching_categories(about, categories) if about else []
+        chosen_ids = {c.id for c in chosen}
+        chosen_names = ", ".join(c.name for c in chosen)
+        blocks: list[ContextBlock] = []
+        for currency in currencies:
+            items: list[ContextItem] = []
+            totals: list[tuple[int, int]] = []
+            for start, end, period in periods:
+                spending = await self._s.finance.spending_by_category(ws, currency, start, end)
+                total = sum(entry.net for entry in spending)
+                picked = sum(e.net for e in spending if e.category_id in chosen_ids)
+                totals.append((total, picked))
+                lines = [
+                    f"{_category_name(names, e.category_id)}: {format_money(e.net, currency)}"
+                    for e in spending[:10]
+                ]
+                body = (
+                    f"Calculated by Orbit for {start:%d %b %Y} to {end:%d %b %Y}: net spending "
+                    f"(expenses minus refunds, transfers excluded) {format_money(total, currency)}."
+                )
+                if chosen:
+                    body += f" In {chosen_names}: {format_money(picked, currency)}."
+                first_day, last_day = month_bounds(start)
+                if start == first_day and end <= last_day:
+                    flow = await self._s.finance.cash_flow(ws, currency, start)
+                    body += (
+                        f" Income in {start:%B}: {format_money(flow.income, currency)} across "
+                        f"{flow.transactions} transactions."
+                    )
+                if lines:
+                    body += " By category: " + "; ".join(lines) + "."
+                items.append(
+                    ContextItem(
+                        ref=RecordRef(
+                            kind="finance_summary",
+                            id=None,
+                            title=f"Spending {period} ({currency})",
+                            day=start,
+                            detail=format_money(total, currency),
+                        ),
+                        body=body,
+                    )
+                )
+            if len(periods) == 2:
+                items.append(_comparison(periods, totals, currency, chosen_names))
+            blocks.append(
+                ContextBlock(module="finance", heading=f"Spending ({currency})", items=items)
+            )
+        if insist and about and not chosen:
+            blocks.append(
+                ContextBlock(
+                    module="finance",
+                    heading=f"No spending category matches “{about[:60]}”. Categories: "
+                    + ", ".join(c.name for c in categories if c.type == "expense")[:600],
+                )
+            )
+        return blocks
+
+    # People
+
+    async def people(
+        self, viewer: Viewer, route: Route, permitted: frozenset[AiModule]
+    ) -> list[ContextBlock]:
+        everyone = await self._s.people.people(viewer.workspace_id)
+        named = people_named(route.text, everyone)
+        if not named:
+            if "people" in route.modules and route.text:
+                return [ContextBlock(module="people", heading="Saved people named in the question")]
+            return []
+        return [
+            await self.person_history(viewer, person, permitted)
+            for person in named[:PEOPLE_PER_QUESTION]
+        ]
+
+    async def person_history(
+        self, viewer: Viewer, person: Person, permitted: frozenset[AiModule]
+    ) -> ContextBlock:
+        """What Orbit knows about time with a person: calendar events naming them in the past
+        year and the next two months, notes naming them, and money between you. Each part only
+        when AI may read its module."""
+        ws, today = viewer.workspace_id, viewer.today
+        facts: list[str] = [f"{person.name} ({person.relationship})."]
+        birthday = next((d for d in person.dates if d.kind == "birthday"), None)
+        if birthday is not None:
+            facts.append(f"Birthday: {birthday.day} {date(2000, birthday.month, 1):%B}.")
+        items: list[ContextItem] = []
+
+        if "calendar" in permitted:
+            window = DateWindow(
+                start=today - timedelta(days=HISTORY_DAYS_BACK),
+                end=today + timedelta(days=HISTORY_DAYS_AHEAD + 1),
+                timezone=viewer.timezone,
+                include_tasks=False,
+            )
+            result = await self._s.calendar.range(ws, window)
+            together = [
+                o
+                for o in result.occurrences
+                if o.status != "cancelled"
+                and mentions(f"{o.title}\n{o.location}\n{o.description}", person)
+            ]
+            past = sorted((o for o in together if o.start_at <= viewer.now), key=_starts)
+            ahead = sorted((o for o in together if o.start_at > viewer.now), key=_starts)
+            if past:
+                last = past[-1]
+                days = (today - last.start.date()).days
+                ago = "today" if days == 0 else f"{days} days ago"
+                facts.append(
+                    f"Calculated by Orbit: the latest calendar event naming them was “{last.title}”"
+                    f" on {last.start:%a %d %b %Y} ({ago}); {len(past)} such events in the past "
+                    "year."
+                )
+            else:
+                facts.append("No calendar event in the past year names them.")
+            if ahead:
+                facts.append(f"Next planned: “{ahead[0].title}” on {ahead[0].start:%a %d %b %Y}.")
+            items += [_event_item(o) for o in reversed(past[-5:])]
+            items += [_event_item(o) for o in ahead[:3]]
+        else:
+            facts.append("AI may not read Calendar, so meetings with them aren't known.")
+
+        if "notes" in permitted:
+            page = await self._s.notes.find(
+                ws, NoteQuery(search=first_name(person) or person.name, limit=5)
+            )
+            items += [
+                ContextItem(
+                    ref=RecordRef(
+                        kind="note",
+                        id=item.note.id,
+                        title=item.note.title or "Untitled note",
+                        day=item.note.updated_at.date(),
+                    ),
+                    body=f"Updated {item.note.updated_at:%d %b %Y}. Excerpt: {item.excerpt}",
+                )
+                for item in page.items
+            ]
+
+        if "finance" in permitted:
+            ledger = await self._s.ledger.ledger(ws)
+            entries = [e for e in ledger.entries if e.person_id == person.id]
+            for balance in ledger.balances:
+                if balance.person_id != person.id:
+                    continue
+                amount = format_money(abs(balance.amount), balance.currency)
+                facts.append(
+                    f"Calculated by Orbit: they owe you {amount}."
+                    if balance.amount > 0
+                    else f"Calculated by Orbit: you owe them {amount}."
+                )
+            if entries:
+                facts.append(f"Latest money between you: {entries[0].occurred_on:%d %b %Y}.")
+            items += [_ledger_item(person, entry) for entry in entries[:5]]
+
+        summary = ContextItem(
+            ref=RecordRef(kind="person", id=person.id, title=person.name),
+            body=" ".join(facts),
+        )
+        return ContextBlock(
+            module="people", heading=f"About {person.name}", items=[summary, *items]
+        )
 
     # Habits
 
@@ -533,6 +710,58 @@ def format_money(amount: int, currency: Currency) -> str:
         grouped = f"{whole:,}"
     decimals = f".{fraction:0{exponent}d}" if exponent else ""
     return f"{currency} {sign}{grouped}{decimals}"
+
+
+def _clip(period: Period, today: date) -> Period:
+    """A period that has started ends today at the latest; a future one is left as it is."""
+    start, end, label = period
+    return (start, min(end, today), label) if start <= today else period
+
+
+def _comparison(
+    periods: Sequence[Period], totals: Sequence[tuple[int, int]], currency: Currency, chosen: str
+) -> ContextItem:
+    (first, second), ((total, picked), (other_total, other_picked)) = periods, totals
+
+    def line(what: str, now: int, before: int) -> str:
+        percent = change_percent(now, before)
+        return (
+            f"{what}: {first[2]} {format_money(now, currency)}, {second[2]} "
+            f"{format_money(before, currency)}, difference {format_money(now - before, currency)}"
+            + (f" ({percent})" if percent else "")
+        )
+
+    lines = [line("All spending", total, other_total)]
+    if chosen:
+        lines.insert(0, line(chosen, picked, other_picked))
+    return ContextItem(
+        ref=RecordRef(
+            kind="finance_summary",
+            id=None,
+            title=f"Spending {first[2]} vs {second[2]} ({currency})",
+            day=first[0],
+        ),
+        body="Calculated by Orbit: " + "; ".join(lines) + ".",
+    )
+
+
+def _starts(occurrence: EventOccurrence) -> datetime:
+    return occurrence.start_at
+
+
+def _ledger_item(person: Person, entry: LedgerEntry) -> ContextItem:
+    amount = format_money(entry.amount, entry.currency)
+    body = f"{entry.occurred_on:%d %b %Y}: {_LEDGER_WORDS[entry.kind]} {amount}"
+    return ContextItem(
+        ref=RecordRef(
+            kind="person_money",
+            id=entry.id,
+            title=f"{person.name}: {entry.description or _LEDGER_WORDS[entry.kind]}",
+            day=entry.occurred_on,
+            detail=amount,
+        ),
+        body=body + (f" for {entry.description}." if entry.description else "."),
+    )
 
 
 def _category_name(names: dict[uuid.UUID, str], category_id: uuid.UUID | None) -> str:

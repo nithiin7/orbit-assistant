@@ -87,6 +87,6 @@ def _ai_may_read(spec: ToolSpec, ai_modules: frozenset[AiModule]) -> bool:
         # and its text is only given to a model as untrusted data. Memory and workflows are
         # the agent's own records.
         return True
-    if spec.module in CAPTURE_ONLY_MODULES:
+    if spec.module in CAPTURE_ONLY_MODULES and spec.access != "read":
         return True
     return spec.module in ai_modules
