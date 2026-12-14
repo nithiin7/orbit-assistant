@@ -34361,7 +34361,8 @@
                   "watchlist",
                   "bookmarks",
                   "places",
-                  "people"
+                  "people",
+                  "garage"
                 ],
                 "type": "string"
               },
@@ -34403,7 +34404,8 @@
                   "watch_item",
                   "bookmark",
                   "place",
-                  "person"
+                  "person",
+                  "vehicle"
                 ],
                 "type": "string"
               },
@@ -70029,7 +70031,8 @@
                 "watchlist",
                 "bookmarks",
                 "places",
-                "people"
+                "people",
+                "garage"
               ]
             },
             "type": "array",
@@ -70065,7 +70068,8 @@
                 "watch_item",
                 "bookmark",
                 "place",
-                "person"
+                "person",
+                "vehicle"
               ]
             },
             "type": "array",
@@ -70535,7 +70539,8 @@
               "watchlist",
               "bookmarks",
               "places",
-              "people"
+              "people",
+              "garage"
             ],
             "title": "Module"
           },
@@ -74581,7 +74586,8 @@
               "watchlist",
               "bookmarks",
               "places",
-              "people"
+              "people",
+              "garage"
             ],
             "title": "Module"
           },
@@ -74613,7 +74619,8 @@
               "watch_item",
               "bookmark",
               "place",
-              "person"
+              "person",
+              "vehicle"
             ],
             "title": "Entity Type"
           },
@@ -74806,7 +74813,8 @@
                 "watchlist",
                 "bookmarks",
                 "places",
-                "people"
+                "people",
+                "garage"
               ]
             },
             "type": "array",
