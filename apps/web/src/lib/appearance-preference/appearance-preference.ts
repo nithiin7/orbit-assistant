@@ -19,6 +19,9 @@ export const LOOKS = [
   { value: "retro", label: "Retro", description: "Beveled edges and typewriter headings" },
   { value: "neon", label: "Neon", description: "Glowing edges on a grid, best in dark" },
   { value: "cyberpunk", label: "Cyberpunk", description: "Cut corners and terminal headings" },
+  { value: "vaporwave", label: "Vaporwave", description: "Dusk sky, sun, and a grid floor" },
+  { value: "paper", label: "Paper", description: "Grainy stationery and serif headings" },
+  { value: "puffy", label: "Puffy", description: "Soft, inflated surfaces and pill buttons" },
 ] as const;
 
 export const PALETTES = [
@@ -147,6 +150,9 @@ export const LOOK_PAIRINGS: Partial<Record<Look, Palette>> = {
   retro: "phosphor",
   neon: "synthwave",
   cyberpunk: "hazard",
+  vaporwave: "synthwave",
+  paper: "clay",
+  puffy: "plum",
 };
 export const DEFAULT_PALETTE: Palette = "studio";
 export const DEFAULT_FONT: AppFont = "inter-tight";

@@ -132,7 +132,7 @@ describe("appearance preference", () => {
     localStorage.setItem(LOOK_STORAGE_KEY, '"><script>');
     runScript();
     expect(root.dataset.look).toBeUndefined();
-    root.dataset.look = "vaporwave";
+    root.dataset.look = "not-a-look";
     expect(readLook()).toBe("soft");
   });
 });
