@@ -28,6 +28,7 @@ import {
   useUnscheduledTasks,
   useViewerTimeZone,
 } from "@/hooks/use-calendar";
+import { useGarage } from "@/hooks/use-garage";
 import { useHabitCalendar } from "@/hooks/use-habits";
 import { usePeople } from "@/hooks/use-people";
 import { useTaskList } from "@/hooks/use-tasks";
@@ -60,9 +61,11 @@ import {
   todayIn,
   toEventFormValues,
   toEventRequest,
+  vehicleItem,
   visibleRange,
   weekDates,
 } from "@/lib/calendar";
+import { vehicleDatesBetween } from "@/lib/garage";
 import { notesHref } from "@/lib/notes";
 import { datesBetween, peopleHref } from "@/lib/people";
 import { useAuth } from "@/providers/auth";
@@ -245,6 +248,9 @@ function CalendarView({ workspaceId }: { workspaceId: string }) {
   // Birthdays and other dates from People, worked out here; nothing is stored in the calendar.
   const { people } = usePeople(workspaceId);
   const everyone = people.status === "success" ? people.data : [];
+  // Papers running out and services falling due, from the Garage, the same way.
+  const { vehicles } = useGarage(workspaceId);
+  const garage = vehicles.status === "success" ? vehicles.data : [];
   const openTasks = useTaskList(workspaceId, { status: "open", sort: "due_date", limit: 200 });
   const openTaskList = openTasks.state.status === "success" ? openTasks.state.data.tasks : [];
 
@@ -263,6 +269,7 @@ function CalendarView({ workspaceId }: { workspaceId: string }) {
           ...(showDue ? state.data.due_tasks.map((task) => taskItem(task, true)) : []),
           ...habitEntries.map(habitItem),
           ...datesBetween(everyone, range.start, range.end).map(personItem),
+          ...vehicleDatesBetween(garage, range.start, range.end).map(vehicleItem),
         ]
       : [];
 
@@ -274,6 +281,10 @@ function CalendarView({ workspaceId }: { workspaceId: string }) {
     }
     if (item.kind === "person") {
       router.push(peopleHref("upcoming", item.entry.personId));
+      return;
+    }
+    if (item.kind === "vehicle") {
+      router.push(item.entry.href);
       return;
     }
     setDetails(item);
@@ -381,8 +392,8 @@ function CalendarView({ workspaceId }: { workspaceId: string }) {
   }
 
   const onMoveTimed = (item: CalendarItem, day: string, minutes: number, edge: "start" | "end") => {
-    // Habits, routines, and people's dates are changed on their own page, not dragged here.
-    if (item.kind === "habit" || item.kind === "person") return;
+    // Habits, routines, people's dates, and the garage's are changed on their own page.
+    if (item.kind === "habit" || item.kind === "person" || item.kind === "vehicle") return;
     if (item.kind === "event") {
       const { start, end } = movedTimes(item.occurrence, { date: day, minutes, edge }, timeZone);
       void moveOccurrence(item.occurrence, start, end);
@@ -399,7 +410,7 @@ function CalendarView({ workspaceId }: { workspaceId: string }) {
   };
 
   const onMoveToDate = (item: CalendarItem, day: string) => {
-    if (item.kind === "habit" || item.kind === "person") return;
+    if (item.kind === "habit" || item.kind === "person" || item.kind === "vehicle") return;
     if (item.kind === "event") {
       const moved = item.occurrence.all_day
         ? movedDates(item.occurrence, day)

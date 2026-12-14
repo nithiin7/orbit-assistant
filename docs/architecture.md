@@ -2213,6 +2213,78 @@ searched or shown).
 No contact import (vCard, Google), photos, payment requests or reminders about money, or currency
 conversion. Calendar dates aren't exported to `.ics`; the agent can add people but not read them.
 
+## Garage
+
+`/garage` (Collections): your vehicles, their papers and renewals, services, and fuel. Per
+person, like Health: every row has `user_id` as well as `workspace_id`, and every query filters
+by both.
+
+### Data
+
+Migration `0057`. `vehicles`: body style (hatchback, sedan, SUV, MUV, pickup, van, motorbike,
+scooter), fuel type, make, model, variant, nickname, year, registration number (stored
+uppercase without spaces or dashes), colour (`#rrggbb`), purchase date and price, odometer,
+chassis and engine numbers, notes, `reminder_time` and `timezone`, `archived_at`. Child tables
+reference `(vehicle_id, workspace_id, user_id)` with `ON DELETE CASCADE`:
+
+- `vehicle_papers`: kind (insurance, PUC, registration, road tax, fitness, permit, warranty,
+  roadside assistance, other with a `label`), provider, number, validity, cost, insurance cover,
+  insured value and no-claim bonus, `document_id` (a copy in Documents, `SET NULL`),
+  `remind_days_before` (0-90). Renewing adds a new paper of the same kind; the current one is
+  the latest `expires_on` (no expiry outlasts any; ties go to the newest).
+- `vehicle_services`: date, odometer, garage, work done, cost, next due date and/or reading.
+- `vehicle_fuel_entries`: date, odometer, quantity in thousandths (`quantity_milli`) of a litre,
+  kg, or kWh, cost, `full_tank`, station.
+
+Status (`services/garage/status.py`, pure): a paper is expired, expiring (within 30 days), valid,
+or has no expiry; the next service is overdue, due soon (30 days or 1,000 km), or fine.
+Mileage is distance per unit between full fills with readings; cost per km follows from it.
+
+### Reminders
+
+One managed reminder per vehicle (`reminders.vehicle_id`, managed kind `vehicle`), pointed at
+the earliest alert still ahead: for each current paper its lead time, then 7, 1, and 0 days
+before it expires; for the next service 7, 1, and 0 days before its date. Re-pointed in the same
+transaction as every change and by `after_delivery` once it fires. Titles name the vehicle and
+the paper ("Red Swift: Insurance expires in 30 days"), never the plate. Archiving a vehicle hides
+it and stops its reminder; its history stays.
+
+### Finance
+
+Papers, services, and fill-ups with a cost can also be recorded as an expense
+(`record_in_finance`: account in the entry's currency, optional category), created through
+`FinanceService.create(commit=False)` in the entry's commit and linked by `transaction_id`. Only
+when asked, per entry; deleting the entry keeps the expense.
+
+### Web
+
+`components/garage/`: the garage page (hero with what needs attention, vehicle cards with a
+papers ring, archived list) and `/garage/[vehicleId]` with rail `?view=` Overview, Papers,
+Service, Fuel. The showcase draws the vehicle in 3D (`vehicle-viewer.tsx`): Three.js is loaded
+on that page only, the model is built from simple shapes per body style
+(`vehicle-model.ts`, no model files), painted the vehicle's colour with its plate drawn on, and
+it turns slowly unless motion is reduced; drag or the turn buttons rotate it. Without WebGL (and
+in tests) the SVG silhouette stands in. Logic and forms in `lib/garage`.
+
+### Across Orbit
+
+- **Calendar:** paper expiries and service due dates show as read-only all-day items in every
+  calendar view and the dashboard's Today list (`vehicleDatesBetween` in `lib/garage`, from the
+  garage list; nothing stored). They open the vehicle's Papers or Service view.
+- **Reminders and notifications** link to `/garage/{id}`.
+
+### Backup and search
+
+Module `garage`: all four tables, JSON/CSV. Universal search (owner-scoped, like Health): name,
+make, model, variant, plate, and notes; the plate is matched but not shown in previews, and
+chassis and engine numbers are never searched.
+
+### Privacy and limitations
+
+No lookups by plate or chassis number (no government or insurer feeds), and garage data is
+never sent to an AI provider. No agent tools, briefing source, or dashboard widget yet; no
+loan or EMI tracking for a vehicle (use Finance).
+
 ## Achievements and the XP store
 
 Per person: `/me/achievements` routes act on the session user only; web `/profile` (Overview,

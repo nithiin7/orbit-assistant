@@ -41,4 +41,5 @@ export const SEARCH_GROUP_LABELS: Record<UniversalSearchModule, string> = {
   bookmarks: "Matching saved links",
   places: "Matching places",
   people: "Matching people",
+  garage: "Matching vehicles",
 };

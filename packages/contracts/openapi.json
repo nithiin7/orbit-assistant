@@ -8351,6 +8351,981 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/garage": {
+      "get": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "List your vehicles",
+        "description": "Each with its current papers, next service, latest reading, and mileage.",
+        "operationId": "list_vehicles_api_v1_workspaces__workspace_id__garage_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "List archived vehicles instead of the others.",
+              "default": false,
+              "title": "Archived"
+            },
+            "description": "List archived vehicles instead of the others."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarageResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles": {
+      "post": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Add a vehicle",
+        "operationId": "create_vehicle_api_v1_workspaces__workspace_id__garage_vehicles_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit, or a bad Finance account."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}": {
+      "get": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Get a vehicle and its history",
+        "operationId": "get_vehicle_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The vehicle's ID.",
+              "title": "Vehicle Id"
+            },
+            "description": "The vehicle's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Update or archive a vehicle",
+        "operationId": "update_vehicle_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The vehicle's ID.",
+              "title": "Vehicle Id"
+            },
+            "description": "The vehicle's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVehicleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit, or a bad Finance account."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Delete a vehicle",
+        "description": "Deletes its papers, services, fuel entries, and reminder too. Finance expenses recorded\nwith them stay.",
+        "operationId": "delete_vehicle_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The vehicle's ID.",
+              "title": "Vehicle Id"
+            },
+            "description": "The vehicle's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}/papers": {
+      "post": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Add or renew a paper",
+        "description": "A renewal is a new paper of the same kind; the one that runs latest is current.",
+        "operationId": "create_paper_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__papers_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The vehicle's ID.",
+              "title": "Vehicle Id"
+            },
+            "description": "The vehicle's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehiclePaperRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePaperResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit, or a bad Finance account."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}/papers/{entry_id}": {
+      "patch": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Update a paper",
+        "operationId": "update_paper_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__papers__entry_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The vehicle's ID.",
+              "title": "Vehicle Id"
+            },
+            "description": "The vehicle's ID."
+          },
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The paper's, service's, or fuel entry's ID.",
+              "title": "Entry Id"
+            },
+            "description": "The paper's, service's, or fuel entry's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVehiclePaperRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePaperResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit, or a bad Finance account."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Delete a paper",
+        "operationId": "delete_paper_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__papers__entry_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The vehicle's ID.",
+              "title": "Vehicle Id"
+            },
+            "description": "The vehicle's ID."
+          },
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The paper's, service's, or fuel entry's ID.",
+              "title": "Entry Id"
+            },
+            "description": "The paper's, service's, or fuel entry's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}/services": {
+      "post": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Log a service or repair",
+        "operationId": "create_service_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__services_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The vehicle's ID.",
+              "title": "Vehicle Id"
+            },
+            "description": "The vehicle's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleServiceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleServiceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit, or a bad Finance account."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}/services/{entry_id}": {
+      "patch": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Update a service",
+        "operationId": "update_service_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__services__entry_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The vehicle's ID.",
+              "title": "Vehicle Id"
+            },
+            "description": "The vehicle's ID."
+          },
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The paper's, service's, or fuel entry's ID.",
+              "title": "Entry Id"
+            },
+            "description": "The paper's, service's, or fuel entry's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVehicleServiceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleServiceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit, or a bad Finance account."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Delete a service",
+        "description": "A Finance expense recorded with it stays; delete that in Finance if needed.",
+        "operationId": "delete_service_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__services__entry_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The vehicle's ID.",
+              "title": "Vehicle Id"
+            },
+            "description": "The vehicle's ID."
+          },
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The paper's, service's, or fuel entry's ID.",
+              "title": "Entry Id"
+            },
+            "description": "The paper's, service's, or fuel entry's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}/fuel": {
+      "post": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Log a fill-up or charge",
+        "operationId": "create_fuel_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__fuel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The vehicle's ID.",
+              "title": "Vehicle Id"
+            },
+            "description": "The vehicle's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleFuelRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleFuelResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit, or a bad Finance account."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/garage/vehicles/{vehicle_id}/fuel/{entry_id}": {
+      "patch": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Update a fill-up",
+        "operationId": "update_fuel_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__fuel__entry_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The vehicle's ID.",
+              "title": "Vehicle Id"
+            },
+            "description": "The vehicle's ID."
+          },
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The paper's, service's, or fuel entry's ID.",
+              "title": "Entry Id"
+            },
+            "description": "The paper's, service's, or fuel entry's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVehicleFuelRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleFuelResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit, or a bad Finance account."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "garage"
+        ],
+        "summary": "Delete a fill-up",
+        "description": "A Finance expense recorded with it stays; delete that in Finance if needed.",
+        "operationId": "delete_fuel_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__fuel__entry_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The vehicle's ID.",
+              "title": "Vehicle Id"
+            },
+            "description": "The vehicle's ID."
+          },
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The paper's, service's, or fuel entry's ID.",
+              "title": "Entry Id"
+            },
+            "description": "The paper's, service's, or fuel entry's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, vehicle, or entry is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/reminders": {
       "get": {
         "tags": [
@@ -33386,7 +34361,8 @@
                   "watchlist",
                   "bookmarks",
                   "places",
-                  "people"
+                  "people",
+                  "garage"
                 ],
                 "type": "string"
               },
@@ -33428,7 +34404,8 @@
                   "watch_item",
                   "bookmark",
                   "place",
-                  "person"
+                  "person",
+                  "vehicle"
                 ],
                 "type": "string"
               },
@@ -53248,6 +54225,597 @@
         "title": "CreateTransferRequest",
         "description": "Move money between two accounts in the same currency, such as paying a credit-card bill\nor putting money into an investment account. Never income or spending."
       },
+      "CreateVehicleFuelRequest": {
+        "properties": {
+          "filled_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Filled On"
+          },
+          "quantity_milli": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Quantity Milli",
+            "description": "Thousandths of the unit: 32.5 litres is 32500."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "litre",
+              "kg",
+              "kwh"
+            ],
+            "title": "Unit",
+            "default": "litre"
+          },
+          "odometer_km": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9999999.0,
+                "minimum": 0.0,
+                "description": "Kilometres."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Km"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency",
+            "default": "INR"
+          },
+          "full_tank": {
+            "type": "boolean",
+            "title": "Full Tank",
+            "description": "Filled to the top or charged to full; mileage needs these.",
+            "default": true
+          },
+          "station": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Station",
+            "default": ""
+          },
+          "record_in_finance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GarageFinanceRecordRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Also record the cost as a Finance expense."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "filled_on",
+          "quantity_milli"
+        ],
+        "title": "CreateVehicleFuelRequest"
+      },
+      "CreateVehiclePaperRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "insurance",
+              "puc",
+              "registration",
+              "road_tax",
+              "fitness",
+              "permit",
+              "warranty",
+              "roadside_assistance",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Label",
+            "description": "Required for `other`, empty otherwise.",
+            "default": ""
+          },
+          "provider": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Provider",
+            "default": ""
+          },
+          "number": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Number",
+            "default": ""
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency",
+            "default": "INR"
+          },
+          "insurance_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "comprehensive",
+                  "third_party",
+                  "own_damage"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Type"
+          },
+          "insured_value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insured Value"
+          },
+          "no_claim_bonus": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "description": "A whole percentage."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Claim Bonus"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id",
+            "description": "A document in the vault."
+          },
+          "remind_days_before": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 0.0,
+                "description": "Days before expiry to remind (0 is on the day); null for no reminder. Reminders follow up 7 days, 1 day, and on the day."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind Days Before",
+            "default": 30
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          },
+          "record_in_finance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GarageFinanceRecordRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Also record the cost as a Finance expense."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "CreateVehiclePaperRequest",
+        "description": "Add a paper. To renew one, add a new paper of the same kind: the one that runs latest is\ncurrent, and earlier ones are kept as history."
+      },
+      "CreateVehicleRequest": {
+        "properties": {
+          "make": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Make"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "body_style": {
+            "type": "string",
+            "enum": [
+              "hatchback",
+              "sedan",
+              "suv",
+              "muv",
+              "pickup",
+              "van",
+              "motorbike",
+              "scooter"
+            ],
+            "title": "Body Style",
+            "default": "hatchback"
+          },
+          "fuel_type": {
+            "type": "string",
+            "enum": [
+              "petrol",
+              "diesel",
+              "cng",
+              "electric",
+              "hybrid",
+              "lpg"
+            ],
+            "title": "Fuel Type",
+            "default": "petrol"
+          },
+          "variant": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Variant",
+            "default": ""
+          },
+          "nickname": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Nickname",
+            "default": ""
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1900.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "registration_number": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Registration Number",
+            "description": "Stored as upper-case letters and digits; empty if not yet.",
+            "default": ""
+          },
+          "colour": {
+            "type": "string",
+            "title": "Colour",
+            "description": "`#rrggbb`.",
+            "default": "#9ca3af"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On"
+          },
+          "purchase_price": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Price"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency",
+            "default": "INR"
+          },
+          "odometer_km": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9999999.0,
+                "minimum": 0.0,
+                "description": "Kilometres."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Km"
+          },
+          "chassis_number": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Chassis Number",
+            "default": ""
+          },
+          "engine_number": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Engine Number",
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          },
+          "reminder_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder Time",
+            "description": "When reminders fire; 09:00 if omitted."
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "Reminder time zone; the user's zone if omitted."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "make",
+          "model"
+        ],
+        "title": "CreateVehicleRequest"
+      },
+      "CreateVehicleServiceRequest": {
+        "properties": {
+          "serviced_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Serviced On"
+          },
+          "work_done": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Work Done"
+          },
+          "odometer_km": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9999999.0,
+                "minimum": 0.0,
+                "description": "Kilometres."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Km"
+          },
+          "garage": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Garage",
+            "default": ""
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency",
+            "default": "INR"
+          },
+          "next_due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due On"
+          },
+          "next_due_km": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9999999.0,
+                "minimum": 0.0,
+                "description": "Kilometres."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due Km"
+          },
+          "record_in_finance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GarageFinanceRecordRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Also record the cost as a Finance expense."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "serviced_on",
+          "work_done"
+        ],
+        "title": "CreateVehicleServiceRequest"
+      },
       "CreateWatchItemRequest": {
         "properties": {
           "kind": {
@@ -53377,6 +54945,43 @@
           "name"
         ],
         "title": "CreateWorkspaceRequest"
+      },
+      "CurrentVehiclePaperResponse": {
+        "properties": {
+          "paper": {
+            "$ref": "#/components/schemas/VehiclePaperResponse"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "valid",
+              "expiring",
+              "expired",
+              "none"
+            ],
+            "title": "Status",
+            "description": "`expiring` within 30 days; `none` when it never lapses."
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left",
+            "description": "Negative once expired; null when it never lapses."
+          }
+        },
+        "type": "object",
+        "required": [
+          "paper",
+          "status",
+          "days_left"
+        ],
+        "title": "CurrentVehiclePaperResponse"
       },
       "DashboardLayoutRequest": {
         "properties": {
@@ -56159,7 +57764,8 @@
               "watchlist",
               "bookmarks",
               "places",
-              "people"
+              "people",
+              "garage"
             ],
             "title": "Module"
           },
@@ -56210,7 +57816,8 @@
                   "watchlist",
                   "bookmarks",
                   "places",
-                  "people"
+                  "people",
+                  "garage"
                 ]
               },
               {
@@ -56986,6 +58593,52 @@
           "last_used_at"
         ],
         "title": "FoodResponse"
+      },
+      "GarageFinanceRecordRequest": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id",
+            "description": "The account it was paid from, in the same currency."
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id",
+            "description": "An expense category."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_id"
+        ],
+        "title": "GarageFinanceRecordRequest",
+        "description": "Record the cost as an expense in Finance too, in the same commit."
+      },
+      "GarageResponse": {
+        "properties": {
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleSummaryResponse"
+            },
+            "type": "array",
+            "title": "Vehicles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicles"
+        ],
+        "title": "GarageResponse"
       },
       "GoalListResponse": {
         "properties": {
@@ -66829,10 +68482,11 @@
               "calendar_alert",
               "habit_reminder",
               "document",
-              "person"
+              "person",
+              "vehicle"
             ],
             "title": "Kind",
-            "description": "`loan`, `recurring_payment` for a subscription or bill, `deposit` for a fixed or recurring deposit's maturity, `calendar_alert` for one of a calendar event's alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder time (`id` is the reminder time's), `document` for a document's expiry, renewal, and review alerts (`id` is the document's), or `person` for a person's birthday, anniversary, and other dates (`id` is the person's)."
+            "description": "`loan`, `recurring_payment` for a subscription or bill, `deposit` for a fixed or recurring deposit's maturity, `calendar_alert` for one of a calendar event's alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder time (`id` is the reminder time's), `document` for a document's expiry, renewal, and review alerts (`id` is the document's), `person` for a person's birthday, anniversary, and other dates (`id` is the person's), or `vehicle` for a vehicle's paper renewals and next service (`id` is the vehicle's)."
           },
           "id": {
             "type": "string",
@@ -68377,7 +70031,8 @@
                 "watchlist",
                 "bookmarks",
                 "places",
-                "people"
+                "people",
+                "garage"
               ]
             },
             "type": "array",
@@ -68413,7 +70068,8 @@
                 "watch_item",
                 "bookmark",
                 "place",
-                "person"
+                "person",
+                "vehicle"
               ]
             },
             "type": "array",
@@ -68883,7 +70539,8 @@
               "watchlist",
               "bookmarks",
               "places",
-              "people"
+              "people",
+              "garage"
             ],
             "title": "Module"
           },
@@ -72929,7 +74586,8 @@
               "watchlist",
               "bookmarks",
               "places",
-              "people"
+              "people",
+              "garage"
             ],
             "title": "Module"
           },
@@ -72961,7 +74619,8 @@
               "watch_item",
               "bookmark",
               "place",
-              "person"
+              "person",
+              "vehicle"
             ],
             "title": "Entity Type"
           },
@@ -73154,7 +74813,8 @@
                 "watchlist",
                 "bookmarks",
                 "places",
-                "people"
+                "people",
+                "garage"
               ]
             },
             "type": "array",
@@ -77612,6 +79272,706 @@
         "title": "UpdateTransactionRequest",
         "description": "Correct some of a transaction's fields. Omitted fields keep their values;\n`category_id: null` and `to_account_id: null` clear them. The result must follow the same\nrules as a new transaction, so turning a transfer into an expense also clears\n`to_account_id`."
       },
+      "UpdateVehicleFuelRequest": {
+        "properties": {
+          "filled_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filled On"
+          },
+          "quantity_milli": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Thousandths of the unit: 32.5 litres is 32500."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Milli"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "litre",
+                  "kg",
+                  "kwh"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "odometer_km": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9999999.0,
+                "minimum": 0.0,
+                "description": "Kilometres."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Km"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "AED",
+                  "SGD",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "JPY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "full_tank": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Tank"
+          },
+          "station": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateVehicleFuelRequest"
+      },
+      "UpdateVehiclePaperRequest": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "AED",
+                  "SGD",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "JPY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "insurance_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "comprehensive",
+                  "third_party",
+                  "own_damage"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Type"
+          },
+          "insured_value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insured Value"
+          },
+          "no_claim_bonus": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "description": "A whole percentage."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Claim Bonus"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "remind_days_before": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 0.0,
+                "description": "Days before expiry to remind (0 is on the day); null for no reminder. Reminders follow up 7 days, 1 day, and on the day."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind Days Before"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateVehiclePaperRequest",
+        "description": "Change some of a paper's fields; its kind stays."
+      },
+      "UpdateVehicleRequest": {
+        "properties": {
+          "make": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Make"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "body_style": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hatchback",
+                  "sedan",
+                  "suv",
+                  "muv",
+                  "pickup",
+                  "van",
+                  "motorbike",
+                  "scooter"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Style"
+          },
+          "fuel_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "petrol",
+                  "diesel",
+                  "cng",
+                  "electric",
+                  "hybrid",
+                  "lpg"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuel Type"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant"
+          },
+          "nickname": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nickname"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1900.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "registration_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Number"
+          },
+          "colour": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On"
+          },
+          "purchase_price": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Price"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "AED",
+                  "SGD",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "JPY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "odometer_km": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9999999.0,
+                "minimum": 0.0,
+                "description": "Kilometres."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Km"
+          },
+          "chassis_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chassis Number"
+          },
+          "engine_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Number"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "reminder_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder Time"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateVehicleRequest",
+        "description": "Change some of a vehicle's fields. `archived: true` hides it from the garage and stops\nits reminders (for a vehicle sold or scrapped); its history stays."
+      },
+      "UpdateVehicleServiceRequest": {
+        "properties": {
+          "serviced_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serviced On"
+          },
+          "work_done": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Done"
+          },
+          "odometer_km": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9999999.0,
+                "minimum": 0.0,
+                "description": "Kilometres."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Km"
+          },
+          "garage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Garage"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "AED",
+                  "SGD",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "JPY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "next_due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due On"
+          },
+          "next_due_km": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9999999.0,
+                "minimum": 0.0,
+                "description": "Kilometres."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due Km"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateVehicleServiceRequest"
+      },
       "UpdateVoiceSettingsRequest": {
         "properties": {
           "stt_engine": {
@@ -78040,6 +80400,870 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VehicleDetailResponse": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/VehicleSummaryResponse"
+          },
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/VehiclePaperResponse"
+            },
+            "type": "array",
+            "title": "Papers",
+            "description": "Every paper, history included, latest expiry first."
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleServiceResponse"
+            },
+            "type": "array",
+            "title": "Services",
+            "description": "Newest first."
+          },
+          "fuel": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleFuelResponse"
+            },
+            "type": "array",
+            "title": "Fuel",
+            "description": "Newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "papers",
+          "services",
+          "fuel"
+        ],
+        "title": "VehicleDetailResponse"
+      },
+      "VehicleFuelResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "filled_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Filled On"
+          },
+          "odometer_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Km"
+          },
+          "quantity_milli": {
+            "type": "integer",
+            "title": "Quantity Milli",
+            "description": "Thousandths of `unit`."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "litre",
+              "kg",
+              "kwh"
+            ],
+            "title": "Unit"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency"
+          },
+          "full_tank": {
+            "type": "boolean",
+            "title": "Full Tank"
+          },
+          "station": {
+            "type": "string",
+            "title": "Station"
+          },
+          "transaction_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "filled_on",
+          "odometer_km",
+          "quantity_milli",
+          "unit",
+          "cost",
+          "currency",
+          "full_tank",
+          "station",
+          "transaction_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "VehicleFuelResponse"
+      },
+      "VehicleMileageResponse": {
+        "properties": {
+          "latest_milli": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Milli",
+            "description": "Km per unit in thousandths, last fill."
+          },
+          "average_milli": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Milli",
+            "description": "Km per unit in thousandths, all fills."
+          },
+          "cost_per_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Km",
+            "description": "Minor units of fuel cost per km."
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "litre",
+                  "kg",
+                  "kwh"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latest_milli",
+          "average_milli",
+          "cost_per_km",
+          "unit"
+        ],
+        "title": "VehicleMileageResponse",
+        "description": "From full-tank entries with readings; null until there are two."
+      },
+      "VehicleNextServiceResponse": {
+        "properties": {
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "due_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Km"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "due_soon",
+              "overdue"
+            ],
+            "title": "Status"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "km_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Km Left",
+            "description": "Null without both a due reading and a reading."
+          }
+        },
+        "type": "object",
+        "required": [
+          "due_on",
+          "due_km",
+          "status",
+          "days_left",
+          "km_left"
+        ],
+        "title": "VehicleNextServiceResponse"
+      },
+      "VehiclePaperResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "insurance",
+              "puc",
+              "registration",
+              "road_tax",
+              "fitness",
+              "permit",
+              "warranty",
+              "roadside_assistance",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The paper's name for `other`; empty otherwise."
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On",
+            "description": "`null` for a paper that never lapses."
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency"
+          },
+          "insurance_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "comprehensive",
+                  "third_party",
+                  "own_damage"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Type"
+          },
+          "insured_value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insured Value"
+          },
+          "no_claim_bonus": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Claim Bonus"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "remind_days_before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind Days Before"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "transaction_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Id",
+            "description": "The expense recorded in Finance with it, if any."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "kind",
+          "label",
+          "provider",
+          "number",
+          "starts_on",
+          "expires_on",
+          "cost",
+          "currency",
+          "insurance_type",
+          "insured_value",
+          "no_claim_bonus",
+          "document_id",
+          "remind_days_before",
+          "notes",
+          "transaction_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "VehiclePaperResponse"
+      },
+      "VehicleResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "body_style": {
+            "type": "string",
+            "enum": [
+              "hatchback",
+              "sedan",
+              "suv",
+              "muv",
+              "pickup",
+              "van",
+              "motorbike",
+              "scooter"
+            ],
+            "title": "Body Style"
+          },
+          "fuel_type": {
+            "type": "string",
+            "enum": [
+              "petrol",
+              "diesel",
+              "cng",
+              "electric",
+              "hybrid",
+              "lpg"
+            ],
+            "title": "Fuel Type"
+          },
+          "make": {
+            "type": "string",
+            "title": "Make"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "variant": {
+            "type": "string",
+            "title": "Variant",
+            "description": "Empty when not given."
+          },
+          "nickname": {
+            "type": "string",
+            "title": "Nickname",
+            "description": "Empty when not given."
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "registration_number": {
+            "type": "string",
+            "title": "Registration Number",
+            "description": "Empty when not registered yet."
+          },
+          "colour": {
+            "type": "string",
+            "title": "Colour"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On"
+          },
+          "purchase_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Price"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency"
+          },
+          "odometer_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Km",
+            "description": "The reading typed on the vehicle itself."
+          },
+          "chassis_number": {
+            "type": "string",
+            "title": "Chassis Number"
+          },
+          "engine_number": {
+            "type": "string",
+            "title": "Engine Number"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "reminder_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Reminder Time"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "body_style",
+          "fuel_type",
+          "make",
+          "model",
+          "variant",
+          "nickname",
+          "year",
+          "registration_number",
+          "colour",
+          "purchased_on",
+          "purchase_price",
+          "currency",
+          "odometer_km",
+          "chassis_number",
+          "engine_number",
+          "notes",
+          "reminder_time",
+          "timezone",
+          "archived_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "VehicleResponse"
+      },
+      "VehicleServiceResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "serviced_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Serviced On"
+          },
+          "odometer_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Km"
+          },
+          "garage": {
+            "type": "string",
+            "title": "Garage"
+          },
+          "work_done": {
+            "type": "string",
+            "title": "Work Done"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency"
+          },
+          "next_due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due On"
+          },
+          "next_due_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due Km"
+          },
+          "transaction_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "serviced_on",
+          "odometer_km",
+          "garage",
+          "work_done",
+          "cost",
+          "currency",
+          "next_due_on",
+          "next_due_km",
+          "transaction_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "VehicleServiceResponse"
+      },
+      "VehicleSummaryResponse": {
+        "properties": {
+          "vehicle": {
+            "$ref": "#/components/schemas/VehicleResponse"
+          },
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/CurrentVehiclePaperResponse"
+            },
+            "type": "array",
+            "title": "Papers",
+            "description": "The current paper of each kind, in a fixed kind order."
+          },
+          "odometer_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Km",
+            "description": "The highest reading typed anywhere."
+          },
+          "next_service": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleNextServiceResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mileage": {
+            "$ref": "#/components/schemas/VehicleMileageResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle",
+          "papers",
+          "odometer_km",
+          "next_service",
+          "mileage"
+        ],
+        "title": "VehicleSummaryResponse"
       },
       "VerificationResponse": {
         "properties": {

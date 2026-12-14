@@ -10,6 +10,7 @@ import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
+import { paper, summary } from "@/test/garage";
 import { renderSignedIn } from "@/test/session";
 
 import { CalendarPanel } from "./calendar-view";
@@ -148,6 +149,7 @@ function api(
     [`GET ${WS}/notes`]: json({ notes: [], total: 0 }),
     [`GET ${CAL}/events/${EVENT_ID}`]: json(event()),
     [`GET ${WS}/habits/calendar`]: json({ entries: [] }),
+    [`GET ${WS}/garage`]: json({ vehicles: [] }),
     ...extra,
   });
 }
@@ -225,6 +227,29 @@ describe("Calendar", () => {
     await user.click(await screen.findByRole("button", { name: /^Routine: Morning routine, / }));
     expect(navigate).toHaveBeenLastCalledWith("/habits?routine=r-morning");
     // No event details open for it.
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("shows when a vehicle's papers run out, opening the garage", async () => {
+    const user = userEvent.setup();
+    url.set("/calendar?view=month&date=2030-01-15");
+    api({
+      [`GET ${WS}/garage`]: json({
+        vehicles: [
+          summary({
+            papers: [
+              { paper: paper({ expires_on: "2030-01-20" }), status: "expiring", days_left: 5 },
+            ],
+          }),
+        ],
+      }),
+    });
+    await renderSignedIn(<CalendarPanel />);
+
+    await user.click(
+      await screen.findByRole("button", { name: /^Garage: Maruti Swift: Insurance expires, / }),
+    );
+    expect(navigate).toHaveBeenLastCalledWith("/garage/v1?view=papers");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 

@@ -1,7 +1,17 @@
 "use client";
 
 import type { CalendarCategory } from "@orbit/contracts";
-import { Cake, CalendarHeart, CheckCircle2, Circle, Heart, Repeat, Repeat2 } from "lucide-react";
+import {
+  Cake,
+  CalendarHeart,
+  CheckCircle2,
+  Circle,
+  FileText,
+  Heart,
+  Repeat,
+  Repeat2,
+  Wrench,
+} from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { type CalendarItem, CATEGORY_STYLES, describeWhen, itemTitle } from "@/lib/calendar";
@@ -23,6 +33,7 @@ export function itemClassName(
     );
   }
   if (item.kind === "person") return "border border-brand/20 bg-brand-subtle text-brand";
+  if (item.kind === "vehicle") return "border border-warning/30 bg-warning/10 text-foreground";
   if (item.kind === "task") {
     return cn(
       "border border-dashed border-foreground/30 bg-card text-foreground",
@@ -58,6 +69,10 @@ export function ItemMark({ item }: { item: CalendarItem }) {
           : CalendarHeart;
     return <Icon className="size-3.5 shrink-0" aria-hidden="true" />;
   }
+  if (item.kind === "vehicle") {
+    const Icon = item.entry.kind === "paper" ? FileText : Wrench;
+    return <Icon className="size-3.5 shrink-0 text-warning" aria-hidden="true" />;
+  }
   if (item.kind === "event") {
     return item.occurrence.recurring ? (
       <Repeat className="size-3 shrink-0 opacity-70" aria-hidden="true" />
@@ -83,6 +98,7 @@ export function itemLabel(
     return `${kind}: ${item.entry.title}, ${when}${state}`;
   }
   if (item.kind === "person") return `${item.entry.title}, ${when}`;
+  if (item.kind === "vehicle") return `Garage: ${item.entry.title}, ${when}`;
   if (item.kind === "task") {
     const state = item.task.status === "completed" ? ", completed" : "";
     return `Task: ${item.task.title}, ${when}${state}`;
@@ -118,6 +134,7 @@ export function ItemChip({
   const timed =
     showTime &&
     item.kind !== "person" &&
+    item.kind !== "vehicle" &&
     !(item.kind === "event" && item.occurrence.all_day) &&
     !(item.kind === "task" && item.due);
   return (
