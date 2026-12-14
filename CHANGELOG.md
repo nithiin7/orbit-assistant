@@ -5,6 +5,35 @@ All notable changes to Orbit are recorded here. Orbit uses
 [Release workflow](.github/workflows/release.yml) from the Conventional Commit messages since
 the previous release.
 
+## [1.4.0](https://github.com/nithiin7/orbit-assistant/compare/v1.3.0...v1.4.0) (2026-12-14)
+
+
+### Features
+
+* **api:** accept an activity rings widget on the dashboard ([d39527d](https://github.com/nithiin7/orbit-assistant/commit/d39527dc80ce4d767540b9908f0e4cf9c8a3edb1))
+* clearer sidebar and health layout, dashboard activity rings, AI food estimate ([9de201a](https://github.com/nithiin7/orbit-assistant/commit/9de201a806251c1a0cc514d07cdc84a96db934af))
+* **web:** calmer finance overview with attention and summary cards ([ab5c989](https://github.com/nithiin7/orbit-assistant/commit/ab5c98920d1c559bc740c1732ce0bd6d69da7248))
+* **web:** estimate a typed-in food with AI when adding it to a meal ([1505a02](https://github.com/nithiin7/orbit-assistant/commit/1505a02865611383d004ebd40139b44085cf212e))
+* **web:** fold investment kinds into one Holdings tab with filters ([c71d9cd](https://github.com/nithiin7/orbit-assistant/commit/c71d9cd45bad645a50ac59a8caa566da34dd7c73))
+* **web:** fold loans, subscriptions, and bills under Bills & loans ([a08d334](https://github.com/nithiin7/orbit-assistant/commit/a08d3343f1d3fa8b5419feb0faf4097dd4f0d342))
+* **web:** group the sidebar into Today, Life, Collections, Automate ([76a0b8f](https://github.com/nithiin7/orbit-assistant/commit/76a0b8f2897fdcd22876785fc9f577b71ba84457))
+* **web:** log rings from the dashboard and refresh its look ([d145972](https://github.com/nithiin7/orbit-assistant/commit/d1459727af6e81957c0020f8291c43291a699229))
+* **web:** order quick actions by use and let people pin them ([03c6f15](https://github.com/nithiin7/orbit-assistant/commit/03c6f1567e3efbe36b87d521b6e7f2109ccf1f1c))
+* **web:** preview widgets below the dashboard when customizing ([35ee2cd](https://github.com/nithiin7/orbit-assistant/commit/35ee2cd313130e2006d1bd667885c312b89b8dab))
+* **web:** preview widgets below the dashboard when customizing ([9967ff1](https://github.com/nithiin7/orbit-assistant/commit/9967ff108ed864716804f2000f70360357c49a3e))
+* **web:** put templates on the health rail and exercises under Workouts ([3da25f8](https://github.com/nithiin7/orbit-assistant/commit/3da25f8882f4725e6969445d456e43dbb721f5b6))
+* **web:** put the month plan under Budgets as a tab ([6ca4a49](https://github.com/nithiin7/orbit-assistant/commit/6ca4a49e4445107e72dba67df5c4989f04fe0fff))
+* **web:** regroup finance views and share one month control ([f020eb4](https://github.com/nithiin7/orbit-assistant/commit/f020eb43c6e6aa215f7233d93a67b6ab6ac7a6f5))
+* **web:** reorganize the finance page ([25373b6](https://github.com/nithiin7/orbit-assistant/commit/25373b66f0e8513829884135c29ff10d575e9ccb))
+
+
+### Bug Fixes
+
+* **api:** use the UTC date in AI tests ([32924fc](https://github.com/nithiin7/orbit-assistant/commit/32924fcb48f40ce8ebec8fa78f8e89da4f26b8be))
+* **contracts:** regenerate the API contract for FastAPI 0.165.2 ([e26a607](https://github.com/nithiin7/orbit-assistant/commit/e26a6076254fd93164ff6fbff2ca447aa791f353))
+* repair main's contract check, speed up CI, dashboard fixes ([3322ffe](https://github.com/nithiin7/orbit-assistant/commit/3322ffe25a6acffa9db8115de5697cecb7366469))
+* **web:** keep the scroll position when removing a dashboard widget ([2c4545a](https://github.com/nithiin7/orbit-assistant/commit/2c4545a0a9a0b4e08d8bd3bfff5a35032719d122))
+
 ## [1.3.0](https://github.com/nithiin7/orbit-assistant/compare/v1.2.0...v1.3.0) (2026-12-13)
 
 
