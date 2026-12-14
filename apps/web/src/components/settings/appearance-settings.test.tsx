@@ -58,6 +58,9 @@ describe("AppearanceSettings", () => {
       "Retro",
       "Neon",
       "Cyberpunk",
+      "Vaporwave",
+      "Paper",
+      "Puffy",
     ]) {
       expect(
         within(looks).getByRole("radio", { name: new RegExp(`^${name}`) }),

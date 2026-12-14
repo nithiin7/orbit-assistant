@@ -349,3 +349,136 @@
   content: "// " / "";
   color: var(--brand);
 }
+
+/*
+ * Vaporwave: a dusk sky in the theme's two colors with a low sun and a grid on the horizon,
+ * stacked two-color offset shadows, and wide headings with an echoing shadow. Pairs with Synthwave.
+ */
+:root[data-look="vaporwave"] {
+  --radius: 0.375rem;
+  --vapor-a: color-mix(in oklch, var(--brand) 45%, transparent);
+  --vapor-b: color-mix(in oklch, var(--brand-2) 55%, transparent);
+  --elevation-1: 3px 3px 0 0 var(--vapor-b);
+  --elevation-2: 4px 4px 0 0 var(--vapor-b), 8px 8px 0 0 var(--vapor-a);
+  --elevation-3: 6px 6px 0 0 var(--vapor-b), 12px 12px 0 0 var(--vapor-a);
+}
+
+:root[data-look="vaporwave"],
+:root.dark[data-look="vaporwave"] {
+  --border: color-mix(in oklch, var(--brand) 28%, transparent);
+}
+
+/* The sky fills the page; the grid layers tile only sideways across the bottom 40% like a floor. */
+:root[data-look="vaporwave"] body {
+  background-size:
+    auto,
+    48px 40vh,
+    48px 40vh,
+    auto;
+  background-image:
+    radial-gradient(
+      circle at 82% 26rem,
+      color-mix(in oklch, var(--brand-2) 30%, transparent) 0 9rem,
+      transparent 9rem
+    ),
+    repeating-linear-gradient(
+      color-mix(in oklch, var(--brand) 18%, transparent) 0 1px,
+      transparent 1px 48px
+    ),
+    linear-gradient(90deg, color-mix(in oklch, var(--brand) 18%, transparent) 1px, transparent 1px),
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--brand) 14%, transparent),
+      color-mix(in oklch, var(--brand-2) 16%, transparent) 60%,
+      transparent
+    );
+  background-position:
+    0 0,
+    0 60vh,
+    0 60vh,
+    0 0;
+  background-repeat: no-repeat, repeat-x, repeat-x, no-repeat;
+}
+
+:root[data-look="vaporwave"] :is([data-slot="card"], .bg-card.border, .bg-popover.border) {
+  border-color: color-mix(in oklch, var(--brand) 40%, transparent);
+}
+
+:root[data-look="vaporwave"] :is(h1, h2) {
+  letter-spacing: 0.12em;
+  font-weight: 500;
+}
+
+:root[data-look="vaporwave"] h1 {
+  text-shadow:
+    2px 2px 0 color-mix(in oklch, var(--brand-2) 70%, transparent),
+    4px 4px 0 color-mix(in oklch, var(--brand) 35%, transparent);
+}
+
+/*
+ * Paper: grainy stationery. A faint paper grain on the page and every card, soft lifted-sheet
+ * shadows, serif headings, and a notebook's margin line down the sidebar edge. Pairs with Clay.
+ */
+:root[data-look="paper"] {
+  --radius: 0.25rem;
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.25 0 0 0 0 0.2 0 0 0 0 0.1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --elevation-1: 0 1px 1px hsl(var(--shadow-color) / 0.1);
+  --elevation-2:
+    0 1px 1px hsl(var(--shadow-color) / 0.08), 0 10px 12px -10px hsl(var(--shadow-color) / 0.35);
+  --elevation-3:
+    0 2px 3px hsl(var(--shadow-color) / 0.1), 0 18px 28px -14px hsl(var(--shadow-color) / 0.4);
+}
+
+:root.dark[data-look="paper"] {
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+:root[data-look="paper"] body,
+:root[data-look="paper"] :is([data-slot="card"], .bg-card.border) {
+  background-image: var(--paper-grain);
+  background-size: 180px 180px;
+  background-repeat: repeat;
+}
+
+:root[data-look="paper"] :is(h1, h2) {
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+@media (width >= 48rem) {
+  :root[data-look="paper"] [data-slot="sidebar"] {
+    border-right: 3px double color-mix(in oklch, var(--brand) 45%, transparent);
+  }
+}
+
+/*
+ * Puffy: soft, inflated surfaces lit from the top left (an inner highlight and an inner shade),
+ * big corners, and pill buttons. Pairs with Plum.
+ */
+:root[data-look="puffy"] {
+  --radius: 1.25rem;
+  --puffy-light: oklch(1 0 0 / 0.75);
+  --elevation-1:
+    inset 1px 1px 2px var(--puffy-light), inset -2px -2px 4px hsl(var(--shadow-color) / 0.1),
+    0 4px 10px -4px hsl(var(--shadow-color) / 0.22);
+  --elevation-2:
+    inset 2px 2px 4px var(--puffy-light), inset -3px -3px 6px hsl(var(--shadow-color) / 0.12),
+    0 10px 24px -8px hsl(var(--shadow-color) / 0.3);
+  --elevation-3:
+    inset 2px 2px 4px var(--puffy-light), inset -3px -3px 8px hsl(var(--shadow-color) / 0.14),
+    0 20px 44px -12px hsl(var(--shadow-color) / 0.38);
+}
+
+:root.dark[data-look="puffy"] {
+  --puffy-light: oklch(1 0 0 / 0.08);
+}
+
+:root[data-look="puffy"],
+:root.dark[data-look="puffy"] {
+  --border: color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+
+:root[data-look="puffy"] [data-slot="button"] {
+  border-radius: 999px;
+}

@@ -172,6 +172,9 @@ function LookPairing({ look, palette }: { look: Look; palette: Palette }) {
  * fixed here rather than taken from the tokens, so every preview shows its own look whichever
  * look is active; colors come from the current theme.
  */
+const PAPER_GRAIN =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.25 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E\")";
+
 const LOOK_PREVIEW: Record<
   Look,
   { frame: string; rail: string; panel: string; card: string; frameStyle?: CSSProperties }
@@ -237,6 +240,29 @@ const LOOK_PREVIEW: Record<
     rail: "rounded-none border-l-2 border-l-brand-2 bg-foreground/80",
     panel: "",
     card: "rounded-none border border-l-[3px] border-brand/50 border-l-brand-2 bg-background [clip-path:polygon(0_0,100%_0,100%_calc(100%_-_5px),calc(100%_-_5px)_100%,0_100%)]",
+  },
+  vaporwave: {
+    frame: "rounded-md",
+    frameStyle: {
+      backgroundImage:
+        "radial-gradient(circle at 80% 45%, color-mix(in oklch, var(--brand-2) 60%, transparent) 0 9px, transparent 9px), linear-gradient(180deg, color-mix(in oklch, var(--brand) 35%, transparent), color-mix(in oklch, var(--brand-2) 35%, transparent))",
+    },
+    rail: "rounded-[2px] border border-brand/40 bg-background/70",
+    panel: "",
+    card: "rounded-[3px] border border-brand/50 bg-background shadow-[2px_2px_0_0_var(--brand-2),4px_4px_0_0_color-mix(in_oklch,var(--brand)_45%,transparent)]",
+  },
+  paper: {
+    frame: "rounded-sm bg-muted",
+    frameStyle: { backgroundImage: PAPER_GRAIN, backgroundSize: "60px 60px" },
+    rail: "rounded-none border-r-[3px] border-double border-r-brand/50",
+    panel: "",
+    card: "rounded-[2px] bg-background shadow-[0_1px_1px_oklch(0_0_0/0.1),0_6px_6px_-5px_oklch(0_0_0/0.3)]",
+  },
+  puffy: {
+    frame: "rounded-xl bg-muted",
+    rail: "rounded-[8px] bg-background shadow-[inset_1px_1px_2px_oklch(1_0_0/0.8),inset_-1px_-1px_2px_oklch(0_0_0/0.12)]",
+    panel: "",
+    card: "rounded-[8px] bg-background shadow-[inset_1px_1px_2px_oklch(1_0_0/0.8),inset_-2px_-2px_3px_oklch(0_0_0/0.12),0_3px_6px_-2px_oklch(0_0_0/0.2)]",
   },
 };
 
