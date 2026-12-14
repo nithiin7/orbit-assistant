@@ -24,6 +24,12 @@ WORKSPACES = "/api/v1/workspaces"
 AI = "/api/v1/me/ai"
 KEY = "sk-live-abcdef123456"
 
+
+def utc_today() -> date:
+    """The server's today for a person without a time zone: the UTC date, not the machine's."""
+    return datetime.now(UTC).date()
+
+
 Headers = dict[str, str]
 Json = dict[str, Any]
 
@@ -225,7 +231,7 @@ def test_answers_stream_with_sources_and_only_valid_citations(
     client: TestClient, ada: Headers, ws: str, fake: FakeProviderFactory
 ) -> None:
     enable(client, ada)
-    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    yesterday = (utc_today() - timedelta(days=1)).isoformat()
     ok(
         client.post(
             f"{ws}/tasks", json={"title": "Renew passport", "due_date": yesterday}, headers=ada
@@ -364,7 +370,7 @@ def test_finance_totals_come_from_orbit_not_the_model(
     )
     categories = ok(client.get(f"{ws}/finance/categories", headers=ada))["categories"]
     groceries = next(c for c in categories if c["type"] == "expense")
-    today = date.today().isoformat()
+    today = utc_today().isoformat()
     for amount in (120050, 30000):
         ok(
             client.post(
@@ -644,7 +650,7 @@ def test_food_estimates_send_only_the_typed_text_and_clamp_the_numbers(
     # Health isn't readable, and isn't needed: only the typed text is sent.
     enable(client, ada, modules=["notes"])
     fit = f"{ws}/fitness"
-    ok(client.post(f"{fit}/sessions", json={"day": date.today().isoformat()}, headers=ada), 201)
+    ok(client.post(f"{fit}/sessions", json={"day": utc_today().isoformat()}, headers=ada), 201)
     fake.state.script = lambda r: json.dumps(food_json())
     result = ok(client.post(url, json={"description": "masala dosa, 1 piece"}, headers=ada))
     assert result["food"]["nutrients"] == {
@@ -695,8 +701,7 @@ def test_workout_suggestions_need_health_and_use_only_the_persons_exercises(
     assert client.post(url, json={}, headers=ada).status_code == 403
     ok(client.patch(f"{AI}/settings", json={"modules": ["health"]}, headers=ada))
     fit = f"{ws}/fitness"
-    # The server's "today" for a person without a time zone is the UTC date.
-    today = datetime.now(UTC).date().isoformat()
+    today = utc_today().isoformat()
     ok(
         client.post(
             f"{fit}/goals?date={today}",
@@ -784,7 +789,7 @@ def test_insights_are_deterministic_and_dismissible(
     client: TestClient, ada: Headers, ws: str
 ) -> None:
     enable(client, ada)
-    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    yesterday = (utc_today() - timedelta(days=1)).isoformat()
     ok(client.post(f"{ws}/tasks", json={"title": "Late", "due_date": yesterday}, headers=ada), 201)
     insights = ok(client.get(f"{ws}/ai/insights", headers=ada))["insights"]
     task = next(i for i in insights if i["kind"] == "task_completion")
@@ -878,7 +883,7 @@ def test_portfolio_review_needs_finance_and_sends_shares_not_amounts(
     ok(
         client.post(
             f"{fin}/holdings/{stock['id']}/prices",
-            json={"price_date": date.today().isoformat(), "price": "720"},
+            json={"price_date": utc_today().isoformat(), "price": "720"},
             headers=ada,
         )
     )
