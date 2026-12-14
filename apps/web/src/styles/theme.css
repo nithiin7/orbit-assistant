@@ -9,14 +9,22 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* The larger radii follow `--radius` too (Tailwind's 1rem and 1.5rem at the default), so a look
+     that changes it reshapes every surface. */
+  --radius-2xl: calc(var(--radius) + 4px);
+  --radius-3xl: calc(var(--radius) + 12px);
   --shadow-elevation-1: var(--elevation-1);
   --shadow-elevation-2: var(--elevation-2);
   --shadow-elevation-3: var(--elevation-3);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-card: var(--card);
+  /*
+   * Surfaces can turn translucent: a look (looks.css) lowers `--surface-opacity` for frosted
+   * panels. At the default 100% each color is exactly its token.
+   */
+  --color-card: color-mix(in oklch, var(--card) var(--surface-opacity, 100%), transparent);
   --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
+  --color-popover: color-mix(in oklch, var(--popover) var(--popover-opacity, 100%), transparent);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
@@ -46,7 +54,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-sidebar: var(--sidebar);
+  --color-sidebar: color-mix(in oklch, var(--sidebar) var(--sidebar-opacity, 100%), transparent);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);

@@ -4,18 +4,22 @@ import {
   appearancePreferenceScript,
   DENSITY_STORAGE_KEY,
   FONT_STORAGE_KEY,
+  LOOK_STORAGE_KEY,
   PALETTE_STORAGE_KEY,
   readDensity,
   readFont,
+  readLook,
   readPalette,
   writeDensity,
   writeFont,
+  writeLook,
   writePalette,
 } from "./appearance-preference";
 
 const root = document.documentElement;
 
 afterEach(() => {
+  delete root.dataset.look;
   delete root.dataset.palette;
   delete root.dataset.font;
   delete root.dataset.density;
@@ -104,5 +108,31 @@ describe("appearance preference", () => {
     expect(root.dataset.density).toBeUndefined();
     root.dataset.density = "tiny";
     expect(readDensity()).toBe("comfortable");
+  });
+
+  it("stores a chosen look and clears it when returning to Soft", () => {
+    expect(readLook()).toBe("soft");
+
+    writeLook("glass");
+    expect(root.dataset.look).toBe("glass");
+    expect(localStorage.getItem(LOOK_STORAGE_KEY)).toBe("glass");
+    expect(readLook()).toBe("glass");
+
+    writeLook("soft");
+    expect(root.dataset.look).toBeUndefined();
+    expect(localStorage.getItem(LOOK_STORAGE_KEY)).toBeNull();
+  });
+
+  it("restores a saved look before paint and ignores unknown values", () => {
+    localStorage.setItem(LOOK_STORAGE_KEY, "bold");
+    runScript();
+    expect(root.dataset.look).toBe("bold");
+
+    delete root.dataset.look;
+    localStorage.setItem(LOOK_STORAGE_KEY, '"><script>');
+    runScript();
+    expect(root.dataset.look).toBeUndefined();
+    root.dataset.look = "not-a-look";
+    expect(readLook()).toBe("soft");
   });
 });
