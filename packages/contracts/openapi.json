@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Orbit API",
-    "version": "1.4.0"
+    "version": "1.5.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -54234,8 +54234,8 @@
           },
           "quantity_milli": {
             "type": "integer",
-            "maximum": 10000000.0,
-            "exclusiveMinimum": 0.0,
+            "maximum": 10000000,
+            "exclusiveMinimum": 0,
             "title": "Quantity Milli",
             "description": "Thousandths of the unit: 32.5 litres is 32500."
           },
@@ -54253,8 +54253,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999.0,
-                "minimum": 0.0,
+                "maximum": 9999999,
+                "minimum": 0,
                 "description": "Kilometres."
               },
               {
@@ -54267,8 +54267,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000,
+                "exclusiveMinimum": 0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -54390,8 +54390,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000,
+                "exclusiveMinimum": 0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -54437,8 +54437,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000,
+                "exclusiveMinimum": 0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -54451,8 +54451,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100.0,
-                "minimum": 0.0,
+                "maximum": 100,
+                "minimum": 0,
                 "description": "A whole percentage."
               },
               {
@@ -54478,8 +54478,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 90.0,
-                "minimum": 0.0,
+                "maximum": 90,
+                "minimum": 0,
                 "description": "Days before expiry to remind (0 is on the day); null for no reminder. Reminders follow up 7 days, 1 day, and on the day."
               },
               {
@@ -54573,8 +54573,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2100.0,
-                "minimum": 1900.0
+                "maximum": 2100,
+                "minimum": 1900
               },
               {
                 "type": "null"
@@ -54611,8 +54611,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000,
+                "exclusiveMinimum": 0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -54642,8 +54642,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999.0,
-                "minimum": 0.0,
+                "maximum": 9999999,
+                "minimum": 0,
                 "description": "Kilometres."
               },
               {
@@ -54723,8 +54723,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999.0,
-                "minimum": 0.0,
+                "maximum": 9999999,
+                "minimum": 0,
                 "description": "Kilometres."
               },
               {
@@ -54743,8 +54743,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000,
+                "exclusiveMinimum": 0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -54786,8 +54786,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999.0,
-                "minimum": 0.0,
+                "maximum": 9999999,
+                "minimum": 0,
                 "description": "Kilometres."
               },
               {
@@ -79290,8 +79290,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000,
+                "exclusiveMinimum": 0,
                 "description": "Thousandths of the unit: 32.5 litres is 32500."
               },
               {
@@ -79320,8 +79320,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999.0,
-                "minimum": 0.0,
+                "maximum": 9999999,
+                "minimum": 0,
                 "description": "Kilometres."
               },
               {
@@ -79334,8 +79334,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000,
+                "exclusiveMinimum": 0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -79461,8 +79461,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000,
+                "exclusiveMinimum": 0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -79514,8 +79514,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000,
+                "exclusiveMinimum": 0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -79528,8 +79528,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100.0,
-                "minimum": 0.0,
+                "maximum": 100,
+                "minimum": 0,
                 "description": "A whole percentage."
               },
               {
@@ -79554,8 +79554,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 90.0,
-                "minimum": 0.0,
+                "maximum": 90,
+                "minimum": 0,
                 "description": "Days before expiry to remind (0 is on the day); null for no reminder. Reminders follow up 7 days, 1 day, and on the day."
               },
               {
@@ -79678,8 +79678,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2100.0,
-                "minimum": 1900.0
+                "maximum": 2100,
+                "minimum": 1900
               },
               {
                 "type": "null"
@@ -79726,8 +79726,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000,
+                "exclusiveMinimum": 0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -79763,8 +79763,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999.0,
-                "minimum": 0.0,
+                "maximum": 9999999,
+                "minimum": 0,
                 "description": "Kilometres."
               },
               {
@@ -79882,8 +79882,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999.0,
-                "minimum": 0.0,
+                "maximum": 9999999,
+                "minimum": 0,
                 "description": "Kilometres."
               },
               {
@@ -79908,8 +79908,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000,
+                "exclusiveMinimum": 0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -79957,8 +79957,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999.0,
-                "minimum": 0.0,
+                "maximum": 9999999,
+                "minimum": 0,
                 "description": "Kilometres."
               },
               {

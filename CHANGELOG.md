@@ -5,6 +5,17 @@ All notable changes to Orbit are recorded here. Orbit uses
 [Release workflow](.github/workflows/release.yml) from the Conventional Commit messages since
 the previous release.
 
+## [1.5.0](https://github.com/nithiin7/orbit-assistant/compare/v1.4.0...v1.5.0) (2026-12-14)
+
+
+### Features
+
+* add garage for vehicles, papers, services, and fuel ([ae27b37](https://github.com/nithiin7/orbit-assistant/commit/ae27b3731baf5a14185b0417410fd52aad172a83))
+* add garage for vehicles, papers, services, and fuel ([66fee9e](https://github.com/nithiin7/orbit-assistant/commit/66fee9e0f68b6836fd2437018327db6042b27679))
+* **api:** add garage vehicles, papers, services, and fuel ([79734ac](https://github.com/nithiin7/orbit-assistant/commit/79734ac8e12d11914541a6ad10cf227f5a951778))
+* **api:** add vehicles to universal search ([8e1c1ef](https://github.com/nithiin7/orbit-assistant/commit/8e1c1efeb3965ba83e4e7b3439cce0e78a16190b))
+* **web:** add garage pages, calendar dates, and 3D vehicle view ([b69dea4](https://github.com/nithiin7/orbit-assistant/commit/b69dea452d12788384f5f35a23d671ae825147ea))
+
 ## [1.4.0](https://github.com/nithiin7/orbit-assistant/compare/v1.3.0...v1.4.0) (2026-12-14)
 
 
