@@ -2,8 +2,9 @@
 
 import io
 import json
+import uuid
 import zipfile
-from datetime import date
+from datetime import UTC, date, datetime, time
 
 import pytest
 
@@ -11,6 +12,12 @@ from orbit_api.services.ai.auto_capture import may_add_directly
 from orbit_api.services.ai.chunking import ChunkingOptions, chunk_sections, note_sections
 from orbit_api.services.ai.endpoints import check_endpoint
 from orbit_api.services.ai.extraction import ExtractionError, extract_sections
+from orbit_api.services.ai.lookups import (
+    change_percent,
+    matching_categories,
+    mentions,
+    people_named,
+)
 from orbit_api.services.ai.models import (
     ActionKind,
     Citation,
@@ -29,6 +36,8 @@ from orbit_api.services.ai.providers import processing_of
 from orbit_api.services.ai.quick_commands import read_commands
 from orbit_api.services.ai.routing import keywords, route_question, wants_action
 from orbit_api.services.ai.vectors import normalize, pack, top_k, unpack
+from orbit_api.services.finance.models import Category, CategoryType
+from orbit_api.services.people.models import Person
 
 # Chunking
 
@@ -220,6 +229,101 @@ def test_date_phrases_are_resolved_deterministically() -> None:
     assert (route.start, route.end) == (date(2026, 11, 9), date(2026, 11, 15))
     assert route_question("plans on friday", TODAY).start == date(2026, 11, 6)
     assert route_question("the next 3 days", TODAY).end == date(2026, 11, 7)
+
+
+def test_months_comparisons_and_spans_are_resolved() -> None:
+    today = date(2026, 12, 14)
+    route = route_question("How much did I spend eating out in Oct vs Sep?", today)
+    assert route.modules == {"finance"}
+    assert (route.start, route.end, route.period) == (
+        date(2026, 10, 1),
+        date(2026, 10, 31),
+        "October",
+    )
+    assert (route.compare_start, route.compare_end, route.compare_period) == (
+        date(2026, 9, 1),
+        date(2026, 9, 30),
+        "September",
+    )
+    route = route_question("spending this month compared to last month", today)
+    assert (route.start, route.end) == (date(2026, 12, 1), today)
+    assert (route.compare_start, route.compare_end) == (date(2026, 11, 1), date(2026, 11, 30))
+    route = route_question("spending from aug to oct", today)
+    assert (route.start, route.end, route.compare_start) == (
+        date(2026, 8, 1),
+        date(2026, 10, 31),
+        None,
+    )
+    # A month later in the year than now is last year's; a stated year wins.
+    assert route_question("spent in dec", date(2026, 3, 1)).start == date(2025, 12, 1)
+    assert route_question("spent in september 2024", today).start == date(2024, 9, 1)
+    assert route_question("spending last year", today).end == date(2025, 12, 31)
+    # "May" and "march" are months only after a word like "in".
+    assert route_question("may I see my spending", today).start is None
+    assert route_question("spending in may", today).start == date(2026, 5, 1)
+
+
+def test_questions_about_people_route_to_people() -> None:
+    assert "people" in route_question("When did I last see Rahul?", TODAY).modules
+    assert "people" in route_question("How much does Sam owe me?", TODAY).modules
+    route = route_question("When did I last see Rahul?", TODAY)
+    assert route.text == "When did I last see Rahul?"
+
+
+def _category(name: str, kind: CategoryType = "expense") -> Category:
+    now = datetime(2026, 1, 1, tzinfo=UTC)
+    return Category(uuid.uuid4(), uuid.uuid4(), name, kind, None, now, now)
+
+
+def _person(name: str) -> Person:
+    now = datetime(2026, 1, 1, tzinfo=UTC)
+    return Person(
+        id=uuid.uuid4(),
+        workspace_id=uuid.uuid4(),
+        name=name,
+        relationship="friend",
+        phone="",
+        email="",
+        note="",
+        favorite=False,
+        dates=(),
+        reminder_time=time(9),
+        timezone="UTC",
+        created_at=now,
+        updated_at=now,
+    )
+
+
+def test_categories_are_found_by_name_or_everyday_words() -> None:
+    dining, groceries, rent = (
+        _category("Food and dining"),
+        _category("Groceries"),
+        _category("Rent"),
+    )
+    other, parenting, rental = (
+        _category("Other"),
+        _category("Parenting"),
+        _category("Rental income", "income"),
+    )
+    everything = [dining, groceries, rent, other, parenting, rental]
+    assert matching_categories("How much did I spend eating out?", everything) == [dining]
+    assert matching_categories("grocery spending", everything) == [groceries]
+    assert matching_categories("what did I pay in rent?", everything) == [rent]
+    # Not a word start, a vague name, or income.
+    assert matching_categories("my current other spending", everything) == []
+
+
+def test_people_are_found_by_full_or_first_name() -> None:
+    rahul, rahul_k, sam = _person("Rahul Sharma"), _person("Rahul Kumar"), _person("Sam")
+    people = [rahul, rahul_k, sam]
+    assert people_named("When did I last see Rahul?", people) == [rahul, rahul_k]
+    assert people_named("Coffee with rahul sharma", people) == [rahul]
+    assert people_named("Samosa night", people) == []
+    assert mentions("Dinner with Rahul at 8", rahul)
+    assert not mentions("Rahulnath's party", rahul)
+    assert change_percent(150, 100) == "+50%"
+    assert change_percent(50, 100) == "-50%"
+    assert change_percent(50, 0) == ""
 
 
 def test_actions_are_recognized_only_when_asked_for() -> None:

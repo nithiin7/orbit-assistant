@@ -408,6 +408,71 @@ def test_limited_autonomy_runs_only_allowlisted_low_risk_actions_within_quota(
     assert len(pending(client, ws, ada)) == 2
 
 
+def test_agent_answers_spending_and_people_questions_with_orbits_figures(
+    client: TestClient, app: FastAPI, fake: FakeProviderFactory, ada: Headers, ws: str
+) -> None:
+    enable_ai(client, ada, modules=["calendar", "finance"])
+    configure(client, ws, ada, modules=["calendar", "finance", "people"])
+    account = ok(
+        client.post(
+            f"{ws}/finance/accounts",
+            json={"name": "Bank", "type": "bank", "currency": "INR"},
+            headers=ada,
+        ),
+        201,
+    )
+    categories = ok(client.get(f"{ws}/finance/categories", headers=ada))["categories"]
+    dining = next(c for c in categories if c["name"] == "Food and dining")
+    for day, amount in (("2026-10-05", 25000), ("2026-09-05", 10000)):
+        ok(
+            client.post(
+                f"{ws}/finance/transactions",
+                json={
+                    "type": "expense",
+                    "account_id": account["id"],
+                    "amount": amount,
+                    "occurred_on": day,
+                    "description": "Dinner",
+                    "category_id": dining["id"],
+                },
+                headers=ada,
+            ),
+            201,
+        )
+    ok(client.post(f"{ws}/people", json={"name": "Rahul"}, headers=ada), 201)
+    planner = Planner(
+        call(
+            "get_spending",
+            date_from="2026-10-01",
+            date_to="2026-10-31",
+            category="eating out",
+            compare_from="2026-09-01",
+            compare_to="2026-09-30",
+        ),
+        call("get_spending", date_from="2026-10-31", date_to="2026-10-01"),
+        call("get_spending", date_from="2026-10-01", date_to="2026-10-31", category="yachts"),
+        call("get_person_history", name="Rahul"),
+        final(),
+    )
+    fake.state.script = planner
+    execution = run(client, ws, ada, "Eating out in Oct vs Sep, and when did I see Rahul?")
+    work(client, app, fake)
+
+    steps = detail(client, ws, ada, execution["id"])["steps"]
+    statuses = [(s["tool"], s["status"]) for s in steps[:4]]
+    assert statuses == [
+        ("get_spending", "succeeded"),
+        ("get_spending", "failed"),
+        ("get_spending", "succeeded"),
+        ("get_person_history", "denied"),
+    ]
+    assert "Food and dining: 01 Oct to 31 Oct 2026 INR 250.00" in planner.prompts[1]
+    assert "difference INR 150.00 (+150%)" in planner.prompts[1]
+    assert "No spending category matches “yachts”" in planner.prompts[3]
+    # Settings → AI doesn't allow People yet.
+    assert "AI isn't allowed to read people" in (steps[3]["error"] or "")
+
+
 def test_unknown_tools_unpermitted_modules_and_invalid_arguments_are_refused(
     client: TestClient, app: FastAPI, fake: FakeProviderFactory, ada: Headers, ws: str
 ) -> None:

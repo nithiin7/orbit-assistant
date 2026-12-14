@@ -31,6 +31,7 @@ from orbit_api.repositories.finance import (
 from orbit_api.repositories.fitness import build_fitness
 from orbit_api.repositories.habits import build_habit_service
 from orbit_api.repositories.notes import build_note_service
+from orbit_api.repositories.people import build_ledger_service, build_people_service
 from orbit_api.repositories.reminders import (
     SqlOccurrenceRepository,
     SqlReminderRepository,
@@ -200,6 +201,8 @@ def build_ai(
             health=fitness,
             documents=documents,
             notes=notes,
+            people=build_people_service(session, clock),
+            ledger=build_ledger_service(session, clock),
         ),
         transaction,
     )

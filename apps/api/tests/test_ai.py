@@ -394,6 +394,124 @@ def test_finance_totals_come_from_orbit_not_the_model(
     )
 
 
+def _month_back(today: date, months: int) -> date:
+    first = today.replace(day=1)
+    for _ in range(months):
+        first = (first - timedelta(days=1)).replace(day=1)
+    return first
+
+
+def test_spending_in_two_months_is_compared_by_orbit_for_the_named_category(
+    client: TestClient, ada: Headers, ws: str, fake: FakeProviderFactory
+) -> None:
+    enable(client, ada, modules=["finance"])
+    account = ok(
+        client.post(
+            f"{ws}/finance/accounts",
+            json={"name": "Bank", "type": "bank", "currency": "INR"},
+            headers=ada,
+        ),
+        201,
+    )
+    categories = ok(client.get(f"{ws}/finance/categories", headers=ada))["categories"]
+    dining = next(c for c in categories if c["name"] == "Food and dining")
+    groceries = next(c for c in categories if c["name"] == "Groceries")
+    # Two and three months back, clear of any month edge between time zones.
+    newer, older = _month_back(utc_today(), 2), _month_back(utc_today(), 3)
+    for day, category, amount in (
+        (newer, dining, 40000),
+        (newer, groceries, 99900),
+        (older, dining, 30000),
+    ):
+        ok(
+            client.post(
+                f"{ws}/finance/transactions",
+                json={
+                    "type": "expense",
+                    "account_id": account["id"],
+                    "amount": amount,
+                    "occurred_on": day.replace(day=10).isoformat(),
+                    "description": "Meal",
+                    "category_id": category["id"],
+                },
+                headers=ada,
+            ),
+            201,
+        )
+
+    ask(client, ws, ada, f"How much did I spend eating out in {newer:%b} vs {older:%b}?")
+
+    prompt = fake.state.last_prompt()
+    assert (
+        f"Food and dining: {newer:%B} INR 400.00, {older:%B} INR 300.00, "
+        "difference INR 100.00 (+33%)"
+    ) in prompt
+    assert f"All spending: {newer:%B} INR 1,399.00, {older:%B} INR 300.00" in prompt
+
+
+def _event(client: TestClient, ws: str, headers: Headers, title: str, day: date) -> None:
+    ok(
+        client.post(
+            f"{ws}/calendar/events",
+            json={
+                "title": title,
+                "start": f"{day.isoformat()}T12:00",
+                "end": f"{day.isoformat()}T13:00",
+                "timezone": "UTC",
+            },
+            headers=headers,
+        ),
+        201,
+    )
+
+
+def test_when_you_last_saw_someone_comes_from_their_calendar_events_and_money(
+    client: TestClient, ada: Headers, grace: Headers, ws: str, fake: FakeProviderFactory
+) -> None:
+    today = utc_today()
+    rahul = ok(client.post(f"{ws}/people", json={"name": "Rahul Sharma"}, headers=ada), 201)
+    _event(client, ws, ada, "Lunch with Rahul", today - timedelta(days=40))
+    _event(client, ws, ada, "Dinner with Rahul", today - timedelta(days=5))
+    _event(client, ws, ada, "Movie with Rahul", today + timedelta(days=3))
+    _event(client, ws, ada, "Dentist", today - timedelta(days=2))
+    ok(
+        client.post(
+            f"{ws}/people/{rahul['id']}/ledger",
+            json={
+                "kind": "they_owe",
+                "amount": 50000,
+                "currency": "INR",
+                "occurred_on": (today - timedelta(days=5)).isoformat(),
+                "description": "Dinner",
+            },
+            headers=ada,
+        ),
+        201,
+    )
+    # Someone else's Rahul and their plans with him stay theirs.
+    theirs = personal(client, grace)
+    ok(client.post(f"{theirs}/people", json={"name": "Rahul"}, headers=grace), 201)
+    _event(client, theirs, grace, "Trip with Rahul", today - timedelta(days=1))
+
+    enable(client, ada, modules=["calendar"])
+    ask(client, ws, ada, "When did I last see Rahul?")
+    # People isn't readable yet, so nothing about him is looked up.
+    assert "About Rahul Sharma" not in fake.state.last_prompt()
+
+    modules = {"modules": ["people", "calendar", "finance"]}
+    ok(client.patch(f"{AI}/settings", json=modules, headers=ada))
+    ask(client, ws, ada, "When did I last see Rahul?")
+
+    prompt = fake.state.last_prompt()
+    assert "About Rahul Sharma" in prompt
+    assert "the latest calendar event naming them was “Dinner with Rahul”" in prompt
+    assert "(5 days ago); 2 such events in the past year" in prompt
+    assert "Next planned: “Movie with Rahul”" in prompt
+    assert "they owe you INR 500.00" in prompt
+    assert "Dentist" not in prompt
+    assert "Trip with Rahul" not in prompt
+
+
 # Actions
 
 
