@@ -30,7 +30,16 @@ describe("AppearanceSettings", () => {
     render(<AppearanceSettings />);
 
     const looks = screen.getByRole("group", { name: "Look" });
-    for (const name of ["Soft", "Glass", "Bold", "Minimal", "Inset", "Retro", "Neon"]) {
+    for (const name of [
+      "Soft",
+      "Glass",
+      "Bold",
+      "Minimal",
+      "Inset",
+      "Retro",
+      "Neon",
+      "Cyberpunk",
+    ]) {
       expect(
         within(looks).getByRole("radio", { name: new RegExp(`^${name}`) }),
       ).toBeInTheDocument();

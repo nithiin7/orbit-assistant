@@ -18,6 +18,7 @@ export const LOOKS = [
   { value: "inset", label: "Inset", description: "Content on a floating panel" },
   { value: "retro", label: "Retro", description: "Beveled edges and typewriter headings" },
   { value: "neon", label: "Neon", description: "Glowing edges on a grid, best in dark" },
+  { value: "cyberpunk", label: "Cyberpunk", description: "Cut corners and terminal headings" },
 ] as const;
 
 export const PALETTES = [

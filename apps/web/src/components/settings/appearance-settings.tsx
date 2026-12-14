@@ -187,6 +187,16 @@ const LOOK_PREVIEW: Record<
     panel: "",
     card: "rounded-[5px] border border-brand bg-[oklch(0.17_0.03_285)] shadow-[0_0_8px_var(--brand)]",
   },
+  cyberpunk: {
+    frame: "rounded-none bg-muted",
+    frameStyle: {
+      backgroundImage:
+        "repeating-linear-gradient(135deg, color-mix(in oklch, var(--foreground) 10%, transparent) 0 1px, transparent 1px 5px)",
+    },
+    rail: "rounded-none border-l-2 border-l-brand-2 bg-foreground/80",
+    panel: "",
+    card: "rounded-none border border-l-[3px] border-brand/50 border-l-brand-2 bg-background [clip-path:polygon(0_0,100%_0,100%_calc(100%_-_5px),calc(100%_-_5px)_100%,0_100%)]",
+  },
 };
 
 function LookPreview({ look }: { look: Look }) {
