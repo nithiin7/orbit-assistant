@@ -5,16 +5,19 @@ import { useSyncExternalStore } from "react";
 import {
   type AppFont,
   type Density,
+  type Look,
   type Palette,
   readDensity,
   readFont,
+  readLook,
   readPalette,
   writeDensity,
   writeFont,
+  writeLook,
   writePalette,
 } from "@/lib/appearance-preference";
 
-/** Keeps React in sync with the palette, font, and density stored on `<html data-palette data-font data-density>`. */
+/** Keeps React in sync with the look, palette, font, and density stored on `<html data-look data-palette data-font data-density>`. */
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -33,6 +36,10 @@ function getServerSnapshot() {
   return undefined;
 }
 
+export function useLook(): Look | undefined {
+  return useSyncExternalStore(subscribe, () => readLook(), getServerSnapshot);
+}
+
 export function usePalette(): Palette | undefined {
   return useSyncExternalStore(subscribe, () => readPalette(), getServerSnapshot);
 }
@@ -43,6 +50,11 @@ export function useAppFont(): AppFont | undefined {
 
 export function useDensity(): Density | undefined {
   return useSyncExternalStore(subscribe, () => readDensity(), getServerSnapshot);
+}
+
+export function setLook(look: Look) {
+  writeLook(look);
+  notify();
 }
 
 export function setPalette(palette: Palette) {

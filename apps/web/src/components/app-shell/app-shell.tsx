@@ -22,7 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Sidebar />
             <div className="flex min-w-0 flex-1 flex-col">
               <MobileNav />
-              <main id="main" tabIndex={-1} className="flex-1 outline-none">
+              <main id="main" tabIndex={-1} data-slot="main" className="flex-1 outline-none">
                 {/* Fluid width: content fills the screen; pages constrain prose themselves. */}
                 <div className="mx-auto w-full max-w-[160rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10 2xl:px-14 2xl:py-12 3xl:px-20">
                   {children}

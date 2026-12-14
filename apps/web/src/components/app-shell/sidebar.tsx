@@ -17,6 +17,7 @@ export function Sidebar() {
     <aside
       id="sidebar"
       aria-label="Sidebar"
+      data-slot="sidebar"
       className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out-soft md:flex sidebar-collapsed:w-14"
     >
       <div className="group/header relative flex h-14 shrink-0 items-center justify-between gap-2 pr-2 pl-4">

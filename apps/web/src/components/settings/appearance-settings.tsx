@@ -4,21 +4,30 @@ import { Check } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { DENSITIES, type Density, FONTS, PALETTES } from "@/lib/appearance-preference";
+import {
+  DENSITIES,
+  type Density,
+  FONTS,
+  type Look,
+  LOOKS,
+  PALETTES,
+} from "@/lib/appearance-preference";
 import { cn } from "@/utils/common";
 
 import {
   setAppFont,
   setDensity,
+  setLook,
   setPalette,
   useAppFont,
   useDensity,
+  useLook,
   usePalette,
 } from "./appearance-state";
 import { SidebarSettings } from "./sidebar-settings";
 import { ThemeSelector } from "./theme-selector";
 
-/** Mode, color theme, font, list density, and sidebar links. Every choice is saved in this browser only. */
+/** Mode, look, color theme, font, list density, and sidebar links. Every choice is saved in this browser only. */
 export function AppearanceSettings() {
   return (
     <div className="space-y-8">
@@ -28,6 +37,13 @@ export function AppearanceSettings() {
         description="Light, dark, or match your device."
       >
         <ThemeSelector />
+      </AppearanceSection>
+      <AppearanceSection
+        id="appearance-look"
+        title="Look"
+        description="The shape of Orbit: surfaces, corners, borders, and shadows. Works with every color theme."
+      >
+        <LookSelector />
       </AppearanceSection>
       <AppearanceSection
         id="appearance-palette"
@@ -82,6 +98,114 @@ function AppearanceSection({
       </div>
       {children}
     </section>
+  );
+}
+
+function LookSelector() {
+  const look = useLook();
+
+  if (!look) return <OptionsSkeleton label="Loading looks…" count={LOOKS.length} />;
+
+  return (
+    <fieldset>
+      <legend className="sr-only">Look</legend>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {LOOKS.map((option) => (
+          <OptionCard
+            key={option.value}
+            name="look"
+            checked={look === option.value}
+            onSelect={() => setLook(option.value)}
+            label={option.label}
+            description={option.description}
+            preview={<LookPreview look={option.value} />}
+          />
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/*
+ * A tiny window drawn in each look: a sidebar and three cards. Corners, borders, and shadows are
+ * fixed here rather than taken from the tokens, so every preview shows its own look whichever
+ * look is active; colors come from the current theme.
+ */
+const LOOK_PREVIEW: Record<
+  Look,
+  { frame: string; rail: string; panel: string; card: string; frameStyle?: CSSProperties }
+> = {
+  soft: {
+    frame: "rounded-lg bg-muted",
+    rail: "rounded-[3px] bg-background/70",
+    panel: "",
+    card: "rounded-[5px] bg-background shadow-[0_1px_3px_oklch(0_0_0/0.12)]",
+  },
+  glass: {
+    frame: "rounded-lg bg-muted",
+    frameStyle: {
+      backgroundImage:
+        "radial-gradient(circle at 0% 0%, var(--brand), transparent 65%), radial-gradient(circle at 100% 100%, var(--brand-2), transparent 65%)",
+    },
+    rail: "rounded-[5px] border border-white/40 bg-background/35 dark:border-white/10",
+    panel: "",
+    card: "rounded-[6px] border border-white/50 bg-background/50 shadow-[0_2px_6px_oklch(0_0_0/0.12)] backdrop-blur-[2px] dark:border-white/10",
+  },
+  bold: {
+    frame: "rounded-md border-2 border-foreground bg-background",
+    rail: "rounded-[2px] border-2 border-foreground bg-brand-subtle",
+    panel: "",
+    card: "rounded-[3px] border-2 border-foreground bg-background shadow-[2px_2px_0_0_var(--foreground)]",
+  },
+  minimal: {
+    frame: "rounded-md border bg-background",
+    rail: "border-r border-foreground/15",
+    panel: "",
+    card: "rounded-[2px] border border-foreground/15",
+  },
+  inset: {
+    frame: "rounded-lg bg-muted",
+    rail: "rounded-[3px] bg-foreground/10",
+    panel:
+      "rounded-[6px] border border-foreground/10 bg-background p-1 shadow-[0_1px_4px_oklch(0_0_0/0.12)]",
+    card: "rounded-[3px] bg-muted",
+  },
+  retro: {
+    frame: "rounded-none border border-foreground/60 bg-muted",
+    rail: "rounded-none border-2 border-t-white/80 border-r-foreground/35 border-b-foreground/35 border-l-white/80 bg-brand-subtle dark:border-t-white/15 dark:border-l-white/15",
+    panel: "",
+    card: "rounded-none border-2 border-t-white/80 border-r-foreground/35 border-b-foreground/35 border-l-white/80 bg-background dark:border-t-white/15 dark:border-l-white/15",
+  },
+  neon: {
+    frame: "rounded-lg bg-[oklch(0.17_0.03_285)]",
+    frameStyle: {
+      backgroundImage:
+        "linear-gradient(color-mix(in oklch, var(--brand) 25%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklch, var(--brand) 25%, transparent) 1px, transparent 1px)",
+      backgroundSize: "8px 8px",
+    },
+    rail: "rounded-[4px] border border-brand/70 shadow-[0_0_6px_var(--brand)]",
+    panel: "",
+    card: "rounded-[5px] border border-brand bg-[oklch(0.17_0.03_285)] shadow-[0_0_8px_var(--brand)]",
+  },
+};
+
+function LookPreview({ look }: { look: Look }) {
+  const style = LOOK_PREVIEW[look];
+  return (
+    <span
+      className={cn("flex h-14 w-24 shrink-0 gap-1 overflow-hidden p-1", style.frame)}
+      style={style.frameStyle}
+      aria-hidden="true"
+    >
+      <span className={cn("w-4 shrink-0", style.rail)} />
+      <span className={cn("flex min-w-0 flex-1 flex-col gap-1", style.panel)}>
+        <span className={cn("h-3.5 shrink-0", style.card)} />
+        <span className="flex flex-1 gap-1">
+          <span className={cn("flex-1", style.card)} />
+          <span className={cn("flex-1", style.card)} />
+        </span>
+      </span>
+    </span>
   );
 }
 

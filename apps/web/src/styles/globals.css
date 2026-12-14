@@ -6,6 +6,7 @@
  *   theme.css       maps tokens onto Tailwind's theme (colors, fonts, radii, breakpoints)
  *   motion.css      durations, easings, keyframes, and reduced-motion handling
  *   base.css        element defaults (body, selection, cursors)
+ *   looks.css       optional looks (Glass, Bold, …) that reshape surfaces, from Appearance
  *   components.css  shared component classes (dialog transitions)
  *   editor.css      the note editor's document typography
  *   utilities.css   custom Tailwind utilities
@@ -16,6 +17,7 @@
 @import "./theme.css";
 @import "./motion.css";
 @import "./base.css";
+@import "./looks.css";
 @import "./components.css";
 @import "./editor.css";
 @import "./utilities.css";
