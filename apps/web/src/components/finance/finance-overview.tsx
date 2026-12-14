@@ -1,6 +1,6 @@
 "use client";
 
-import type { Currency, FinanceAccount, MonthCashFlow } from "@orbit/contracts";
+import type { Currency, MonthCashFlow } from "@orbit/contracts";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -15,23 +15,21 @@ import { type ReactNode, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFinanceReport } from "@/hooks/use-finance";
-import { accountTypeLabel, formatMoney, spendingVsAverage } from "@/lib/finance";
+import { formatMoney, spendingVsAverage } from "@/lib/finance";
 import { byId, cn } from "@/utils/common";
 import { monthLabel } from "@/utils/dates";
 
-import { BudgetSummary } from "./budget-summary";
-import { CommitmentsSummary } from "./commitments-summary";
 import { CategoryBreakdown, Sparkline, TrendChart } from "./finance-charts";
-import { ACCOUNT_TYPE_ICONS as TYPE_ICONS } from "./finance-meta";
 import type { FinanceData } from "./finance-view";
+import { NeedsAttention, SummaryCards } from "./overview-cards";
 import { LoadError, Panel } from "./panel";
 import { TransactionItem } from "./transaction-item";
-import { CurrencySwitcher, MonthSwitcher, ViewHeader } from "./view-header";
+import { ViewHeader } from "./view-header";
 
-/** How many accounts the overview lists before pointing to the Accounts view. */
-const ACCOUNTS_SHOWN = 6;
-
-/** One month's cash flow, commitments, plans, trend, spending, balances, and latest entries. */
+/**
+ * One month at a glance: cash flow, what needs attention, a card each for what's due, the budget,
+ * net worth, and goals, then the latest entries, spending by category, and the trend.
+ */
 export function FinanceOverview({
   workspaceId,
   accounts,
@@ -40,10 +38,7 @@ export function FinanceOverview({
   onShowTab,
   month: sharedMonth,
   thisMonth,
-  onMonthChange,
   currency,
-  currencies,
-  onCurrencyChange,
 }: FinanceData) {
   // Budgets and plans can look ahead; a report of what happened can't, so stop at this month.
   const month = sharedMonth > thisMonth ? thisMonth : sharedMonth;
@@ -53,19 +48,7 @@ export function FinanceOverview({
 
   return (
     <div className="space-y-6">
-      <ViewHeader
-        title="Overview"
-        controls={
-          <>
-            <MonthSwitcher month={month} thisMonth={thisMonth} onChange={onMonthChange} />
-            <CurrencySwitcher
-              currencies={currencies}
-              currency={currency}
-              onChange={onCurrencyChange}
-            />
-          </>
-        }
-      />
+      <ViewHeader title="Overview" />
 
       {resource.status === "error" ? (
         <LoadError message={resource.message} onRetry={reload} />
@@ -83,58 +66,22 @@ export function FinanceOverview({
             trend={resource.data.trend.months}
           />
 
-          {/* A dashboard of cards: one column on phones, two from a medium column, three on very
-              wide ones. Budget, goal, and commitment cards appear once the workspace has them. */}
-          <div className="grid gap-4 @3xl/list:grid-cols-2 @3xl/list:gap-6 @7xl/list:grid-cols-3">
-            <Panel
-              title="Income and spending"
-              description="The last six months."
-              icon={ChartColumn}
-              accent="income"
-              className="@3xl/list:col-span-2"
-            >
-              <TrendChart
-                months={resource.data.trend.months}
-                currency={currency}
-                selected={month}
-              />
-            </Panel>
-            <Panel
-              title="Spending by category"
-              description="Transfers aren’t spending."
-              icon={ChartPie}
-              accent="spending"
-            >
-              {resource.data.spending.categories.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No spending this month.</p>
-              ) : (
-                <CategoryBreakdown
-                  spending={resource.data.spending.categories}
-                  total={resource.data.spending.total}
-                  currency={currency}
-                  categories={categoriesById}
-                />
-              )}
-            </Panel>
+          <NeedsAttention
+            workspaceId={workspaceId}
+            month={month}
+            currency={currency}
+            onShowTab={onShowTab}
+          />
+          <SummaryCards
+            workspaceId={workspaceId}
+            month={month}
+            currency={currency}
+            onShowTab={onShowTab}
+          />
 
-            <CommitmentsSummary
-              workspaceId={workspaceId}
-              currency={currency}
-              onOpenUpcoming={() => onShowTab("upcoming")}
-            />
-            <BudgetSummary
-              workspaceId={workspaceId}
-              month={month}
-              currency={currency}
-              onOpenBudgets={() => onShowTab("budgets")}
-              onOpenGoals={() => onShowTab("goals")}
-            />
-
-            <Balances
-              accounts={accounts}
-              currency={currency}
-              onOpenAccounts={() => onShowTab("accounts")}
-            />
+          {/* The month's detail: what was recorded and where it went, side by side when there's
+              room; the longer trend below them. */}
+          <div className="grid items-start gap-4 @3xl/list:grid-cols-2 @3xl/list:gap-6">
             <Panel
               title="Latest this month"
               icon={Receipt}
@@ -165,7 +112,33 @@ export function FinanceOverview({
                 </ul>
               )}
             </Panel>
+            <Panel
+              title="Spending by category"
+              description="Transfers aren’t spending."
+              icon={ChartPie}
+              accent="spending"
+            >
+              {resource.data.spending.categories.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No spending this month.</p>
+              ) : (
+                <CategoryBreakdown
+                  spending={resource.data.spending.categories}
+                  total={resource.data.spending.total}
+                  currency={currency}
+                  categories={categoriesById}
+                />
+              )}
+            </Panel>
           </div>
+
+          <Panel
+            title="Income and spending"
+            description="The last six months."
+            icon={ChartColumn}
+            accent="income"
+          >
+            <TrendChart months={resource.data.trend.months} currency={currency} selected={month} />
+          </Panel>
         </div>
       )}
     </div>
@@ -330,131 +303,22 @@ function FlowFigure({
   );
 }
 
-/** Balances in one currency: what the accounts hold, and what cards and loans owe. Not net worth. */
-function Balances({
-  accounts,
-  currency,
-  onOpenAccounts,
-}: {
-  accounts: FinanceAccount[];
-  currency: Currency;
-  onOpenAccounts: () => void;
-}) {
-  // Archived accounts count while they still hold (or owe) money, matching the API's totals.
-  const shown = accounts.filter(
-    (account) => account.currency === currency && (!account.archived || account.balance !== 0),
-  );
-  const assets = shown.filter((account) => account.account_class === "asset");
-  const liabilities = shown.filter((account) => account.account_class === "liability");
-  const held = assets.reduce((sum, account) => sum + account.balance, 0);
-  const owed = -liabilities.reduce((sum, account) => sum + account.balance, 0);
-  // The largest balances first, so the short list shows what matters most.
-  const listed = [...shown]
-    .sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance))
-    .slice(0, ACCOUNTS_SHOWN);
-  const rest = shown.length - listed.length;
-
-  return (
-    <Panel
-      title="Account balances"
-      description="Excludes investments and assets."
-      icon={Wallet}
-      accent="brand"
-      flush
-      action={
-        <Button variant="ghost" size="sm" onClick={onOpenAccounts}>
-          Accounts
-          <ArrowRight aria-hidden="true" />
-        </Button>
-      }
-    >
-      <dl className="grid grid-cols-2 gap-3 px-5 pb-4">
-        <div className="min-w-0 rounded-xl bg-muted/60 px-3 py-2.5">
-          <dt className="text-xs text-muted-foreground">In your accounts</dt>
-          <dd className="text-lg font-semibold whitespace-nowrap tabular-nums">
-            {formatMoney(held, currency)}
-          </dd>
-        </div>
-        <div className="min-w-0 rounded-xl bg-muted/60 px-3 py-2.5">
-          <dt className="text-xs text-muted-foreground">Owed on cards and loans</dt>
-          <dd className="text-lg font-semibold whitespace-nowrap tabular-nums">
-            {formatMoney(owed, currency)}
-          </dd>
-        </div>
-      </dl>
-      <ul className="divide-y border-t">
-        {listed.map((account) => {
-          const TypeIcon = TYPE_ICONS[account.type];
-          return (
-            <li key={account.id} className="flex items-center gap-3 px-5 py-2.5">
-              <span
-                aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
-              >
-                <TypeIcon className="size-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{account.name}</p>
-                <p className="text-xs text-muted-foreground">{accountTypeLabel(account.type)}</p>
-              </div>
-              <AccountBalance account={account} />
-            </li>
-          );
-        })}
-      </ul>
-      {rest > 0 ? (
-        <p className="border-t px-5 py-2.5 text-xs text-muted-foreground">
-          And {rest} more {rest === 1 ? "account" : "accounts"} in Accounts.
-        </p>
-      ) : null}
-    </Panel>
-  );
-}
-
-/** A balance as people read it: a card shows what's owed, not a negative number. */
-export function AccountBalance({ account }: { account: FinanceAccount }) {
-  if (account.account_class === "liability") {
-    const owed = -account.balance;
-    return (
-      <span className="shrink-0 text-right text-sm whitespace-nowrap tabular-nums">
-        {owed > 0 ? (
-          <>
-            {formatMoney(owed, account.currency)}{" "}
-            <span className="text-xs text-muted-foreground">owed</span>
-          </>
-        ) : owed < 0 ? (
-          <>
-            {formatMoney(-owed, account.currency)}{" "}
-            <span className="text-xs text-muted-foreground">in credit</span>
-          </>
-        ) : (
-          <span className="text-muted-foreground">Nothing owed</span>
-        )}
-      </span>
-    );
-  }
-  return (
-    <span
-      className={cn(
-        "shrink-0 text-right text-sm whitespace-nowrap tabular-nums",
-        account.balance < 0 && "text-destructive",
-      )}
-    >
-      {formatMoney(account.balance, account.currency)}
-    </span>
-  );
-}
-
 /** The month overview while it loads. */
 export function OverviewSkeleton() {
   return (
     <div className="space-y-6">
       <span className="sr-only">Loading this month…</span>
       <Skeleton className="h-44 rounded-2xl" />
-      <div className="grid gap-6 @3xl/list:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3 @3xl/list:gap-4">
+        {[0, 1, 2].map((card) => (
+          <Skeleton key={card} className="h-28 rounded-2xl" />
+        ))}
+      </div>
+      <div className="grid gap-4 @3xl/list:grid-cols-2 @3xl/list:gap-6">
         <Skeleton className="h-64 rounded-xl" />
         <Skeleton className="h-64 rounded-xl" />
       </div>
+      <Skeleton className="h-72 rounded-xl" />
     </div>
   );
 }

@@ -1123,8 +1123,9 @@ installment is 404; referencing its account, category, or transaction is 422. Ro
 
 ### Commitments in the web app
 
-- Views Upcoming, Loans, Subscriptions, Bills in `/finance`. The Overview shows a Commitments card
-  only when commitments exist.
+- One Bills & loans entry in the `/finance` rail, with chips for its views: Due soon
+  (`?view=upcoming`), Loans, Subscriptions, Bills. Each keeps its own `?view=` id, so links to
+  one kind land on it. The Overview shows a Commitments card only when commitments exist.
 - One `payment-dialog.tsx` records, links, or marks paid; Yup schemas in `lib/commitments`. Keys
   `["workspaces", id, "finance", "commitments", …]`, so any finance change refetches them;
   commitment changes also refetch reminders.
@@ -1281,12 +1282,14 @@ nothing about holdings or values.
 - `/finance` views: Investments, Assets, Net worth. `add-investment-dialog.tsx` finds the
   instrument (market data on) or takes typed details, creates the account if new, and sends the
   holding's `opening`. SIP dialogs offer Auto-debit for funds.
+- Investments tabs: Overview, Holdings (one list with All / Mutual funds / Stocks / ETFs
+  filters), Deposits, Activity (`investments-sections.ts`).
 - `lib/investments` parses units/prices as strings (`parseUnits`), never floats. Queries under
   `["workspaces", id, "finance", "investments", …]`; changes also refetch reminders. Charts use
   `--chart-1`.
-- **AI review** tab (`portfolio-review.tsx`): `POST …/ai/finance/portfolio-review`
+- **AI review** (`portfolio-review.tsx`), opened from a header button in place of the tabs: `POST …/ai/finance/portfolio-review`
   (`services/ai/portfolio_review.py`) with the currency and optional context (horizon, risk).
-  Needs AI on and the `finance` AI module, else the tab links to Settings → AI. Orbit measures
+  Needs AI on and the `finance` AI module, else it links to Settings → AI. Orbit measures
   the facts (allocation, largest and top-five shares, overlapping fund categories, fund houses,
   active SIPs, unpriced holdings) and returns them beside the model's score (0 to 100, or null),
   headline, summary, strengths, improvements (high priority first), and per-holding verdicts
@@ -1446,7 +1449,8 @@ JSON integers; nothing logged about amounts.
 
 ### Budgets, goals, and plans in the web app
 
-- `/finance` views Budgets, Plan, Goals; Overview shows budget and goals when present. Yup in
+- `/finance` Budgets has two tabs, Budgets and Month plan (`?view=plan`); Goals sits under
+  Wealth. The Overview's summary cards show the budget and goals when present. Yup in
   `lib/budgets`, `lib/goals`. The web computes no spending, status, or progress. Keys
   `["workspaces", id, "finance", "budgets" | "goals" | "plan", …]`.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Currency, Holding, HoldingKind, InvestmentAccount, SipPlan } from "@orbit/contracts";
+import type { Currency, Holding, InvestmentAccount, SipPlan } from "@orbit/contracts";
 import {
   ArrowUpFromLine,
   CalendarClock,
@@ -33,7 +33,7 @@ import { formatCalendarDate, localDateString } from "@/utils/dates";
 
 import { Chip, twoColumnRows } from "./finance-meta";
 import { Figure, FreshnessBadge, Gain } from "./investment-parts";
-import { type Dialog } from "./investments-sections";
+import { type Dialog, type HoldingFilter } from "./investments-sections";
 import { LoadError, Panel } from "./panel";
 import { RowActions } from "./row-actions";
 
@@ -51,8 +51,9 @@ export function HoldingsPanel({
   onAnnounce,
 }: {
   title: string;
-  kind: HoldingKind;
-  /** Shown in place of the list when there are none of this kind. */
+  /** Which holdings to list: all of them, or one kind. */
+  kind: HoldingFilter;
+  /** Shown in place of the list when there are none to list. */
   empty: ReactNode;
   state: Resource<{ holdings: Holding[] }>;
   onRetry: () => void;
@@ -67,7 +68,7 @@ export function HoldingsPanel({
   if (state.status === "error") return <LoadError message={state.message} onRetry={onRetry} />;
   if (state.status === "loading") return <Skeleton className="h-48 rounded-xl" />;
   const holdings = state.data.holdings.filter(
-    (holding) => holding.currency === currency && holding.kind === kind,
+    (holding) => holding.currency === currency && (kind === "all" || holding.kind === kind),
   );
   const byAccount = profiles
     .filter((account) => account.currency === currency)

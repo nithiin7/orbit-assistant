@@ -1,30 +1,43 @@
 /** The Finance page's views, in the order the navigation lists them. */
 export const FINANCE_VIEWS = [
   { id: "overview", label: "Overview", group: null },
-  { id: "transactions", label: "Transactions", group: "money" },
-  { id: "accounts", label: "Accounts", group: "money" },
-  { id: "budgets", label: "Budgets", group: "planning" },
-  { id: "plan", label: "Plan", group: "planning" },
-  { id: "goals", label: "Goals", group: "planning" },
-  { id: "upcoming", label: "Upcoming", group: "commitments" },
-  { id: "loans", label: "Loans", group: "commitments" },
-  { id: "subscriptions", label: "Subscriptions", group: "commitments" },
-  { id: "bills", label: "Bills", group: "commitments" },
+  { id: "transactions", label: "Transactions", group: "spending" },
+  { id: "budgets", label: "Budgets", group: "spending" },
+  { id: "plan", label: "Month plan", group: "spending" },
+  { id: "upcoming", label: "Bills & loans", group: "spending" },
+  { id: "loans", label: "Loans", group: "spending" },
+  { id: "subscriptions", label: "Subscriptions", group: "spending" },
+  { id: "bills", label: "Bills", group: "spending" },
+  { id: "net-worth", label: "Net worth", group: "wealth" },
+  { id: "accounts", label: "Accounts", group: "wealth" },
   { id: "investments", label: "Investments", group: "wealth" },
   { id: "assets", label: "Assets", group: "wealth" },
-  { id: "net-worth", label: "Net worth", group: "wealth" },
+  { id: "goals", label: "Goals", group: "wealth" },
 ] as const satisfies readonly { id: string; label: string; group: string | null }[];
 
 export type FinanceView = (typeof FINANCE_VIEWS)[number]["id"];
 export type FinanceViewGroup = NonNullable<(typeof FINANCE_VIEWS)[number]["group"]>;
 
-/** The groups the views sit in, under Overview, which summarizes them all. */
+/**
+ * The groups the views sit in, under Overview, which summarizes them all: where money goes, what
+ * is due included, and what you own and owe (accounts and goals included, as money kept).
+ */
 export const FINANCE_VIEW_GROUPS: readonly { id: FinanceViewGroup; label: string }[] = [
-  { id: "money", label: "Money" },
-  { id: "planning", label: "Planning" },
-  { id: "commitments", label: "Commitments" },
+  { id: "spending", label: "Spending" },
   { id: "wealth", label: "Wealth" },
 ];
+
+/**
+ * Views the rail doesn't list, each reached from the view it sits under: loans, subscriptions,
+ * and bills are tabs of Bills & loans, and the month plan a tab of Budgets. They keep their own
+ * ids, so links to them still work.
+ */
+const SUBVIEW_PARENTS: Partial<Record<FinanceView, FinanceView>> = {
+  loans: "upcoming",
+  subscriptions: "upcoming",
+  bills: "upcoming",
+  plan: "budgets",
+};
 
 export const DEFAULT_FINANCE_VIEW: FinanceView = "overview";
 
@@ -51,9 +64,27 @@ export function financeViewLabel(view: FinanceView): string {
   return FINANCE_VIEWS.find((entry) => entry.id === view)?.label ?? "Overview";
 }
 
-/** The views in a group, or just Overview for `null`. */
+/** The rail's entry for a view: the view itself, or the one it sits under. */
+export function railViewOf(view: FinanceView): FinanceView {
+  return SUBVIEW_PARENTS[view] ?? view;
+}
+
+/**
+ * The tabs of the rail entry a view belongs to, that entry first; empty when the entry has none.
+ */
+export function subviewsOf(view: FinanceView): FinanceView[] {
+  const parent = railViewOf(view);
+  const children = FINANCE_VIEWS.filter((entry) => SUBVIEW_PARENTS[entry.id] === parent).map(
+    (entry) => entry.id,
+  );
+  return children.length === 0 ? [] : [parent, ...children];
+}
+
+/** The views the rail lists in a group, or just Overview for `null`. */
 export function viewsInGroup(group: FinanceViewGroup | null): FinanceView[] {
-  return FINANCE_VIEWS.filter((view) => view.group === group).map((view) => view.id);
+  return FINANCE_VIEWS.filter(
+    (view) => view.group === group && railViewOf(view.id) === view.id,
+  ).map((view) => view.id);
 }
 
 export function groupOf(view: FinanceView): FinanceViewGroup | null {

@@ -219,6 +219,13 @@ async function openSection(name: string) {
   await userEvent.click(await screen.findByRole("tab", { name: new RegExp(`^${name}`) }));
 }
 
+/** Opens the Holdings tab showing one kind of holding. */
+async function openHoldings(kind: "Mutual funds" | "Stocks" | "ETFs") {
+  await openSection("Holdings");
+  const filters = screen.getByRole("group", { name: "Show holdings" });
+  await userEvent.click(within(filters).getByRole("button", { name: new RegExp(`^${kind}`) }));
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -252,7 +259,7 @@ describe("Investments", () => {
 
     expect(screen.getByRole("list", { name: "Allocation" })).toHaveTextContent("Deposits");
 
-    // The overview sums each kind of investment, and each opens its own tab.
+    // The overview sums each kind of investment, and each opens Holdings showing that kind.
     const held = screen.getByRole("region", { name: "What you hold" });
     expect(
       within(held).getByRole("button", { name: `Stocks: 1 held, ${money(3_300_000)}` }),
@@ -263,13 +270,24 @@ describe("Investments", () => {
     expect(screen.queryByText("Infosys")).not.toBeInTheDocument();
 
     await userEvent.click(within(held).getByRole("button", { name: /^Stocks/ }));
-    expect(screen.getByRole("tab", { name: /^Stocks/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^Holdings/ })).toHaveAttribute("aria-selected", "true");
+    const filters = screen.getByRole("group", { name: "Show holdings" });
+    expect(within(filters).getByRole("button", { name: /^Stocks/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     const stocks = screen.getByRole("region", { name: "Stocks" });
     expect(within(stocks).getByText("Infosys")).toBeVisible();
     expect(within(stocks).getByText("Stale")).toBeVisible();
     expect(within(stocks).getByText(money(150_000))).toBeVisible();
 
-    await openSection("Mutual funds");
+    // All lists every kind together.
+    await userEvent.click(within(filters).getByRole("button", { name: /^All/ }));
+    expect(
+      within(screen.getByRole("region", { name: "Holdings" })).getByText("Infosys"),
+    ).toBeVisible();
+
+    await userEvent.click(within(filters).getByRole("button", { name: /^Mutual funds/ }));
     expect(screen.getByText(/No mutual funds yet/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Add a mutual fund" })).toBeEnabled();
 
@@ -288,15 +306,31 @@ describe("Investments", () => {
     const overview = await screen.findByRole("tab", { name: "Overview" });
     overview.focus();
     await userEvent.keyboard("{ArrowRight}");
-    const funds = screen.getByRole("tab", { name: /^Mutual funds/ });
-    expect(funds).toHaveFocus();
-    expect(funds).toHaveAttribute("aria-selected", "true");
-    // Left from the first section wraps to the last, AI review; once more is Activity.
+    const holdings = screen.getByRole("tab", { name: /^Holdings/ });
+    expect(holdings).toHaveFocus();
+    expect(holdings).toHaveAttribute("aria-selected", "true");
+    // Left from the first section wraps to the last, Activity; once more is Deposits.
     await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
-    expect(screen.getByRole("tab", { name: "AI review" })).toHaveAttribute("aria-selected", "true");
-    await userEvent.keyboard("{ArrowLeft}");
     expect(screen.getByRole("tab", { name: "Activity" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Recent activity");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: /^Deposits/ })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("opens the AI review from the header in place of the tabs, and goes back", async () => {
+    mockApi(routes());
+    await renderSignedIn(<FinancePanel />);
+    await openTab("Investments");
+
+    await userEvent.click(await screen.findByRole("button", { name: "AI review" }));
+    expect(screen.getByRole("button", { name: "AI review" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByRole("tablist", { name: "Investment sections" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Back to portfolio" }));
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("adds holdings, deposits, and accounts from one menu", async () => {
@@ -319,10 +353,14 @@ describe("Investments", () => {
     ]);
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Stock" }));
     const dialog = await screen.findByRole("dialog", { name: "Add an investment" });
-    // The holding starts as the kind chosen, and its tab opens behind the dialog.
+    // The holding starts as the kind chosen, and Holdings opens behind the dialog showing it.
     expect(within(dialog).getByRole("combobox", { name: "Type" })).toHaveTextContent("Stock");
-    expect(screen.getByRole("tab", { name: /^Stocks/, hidden: true })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: /^Holdings/, hidden: true })).toHaveAttribute(
       "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: /^Stocks/, hidden: true })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
   });
@@ -338,7 +376,7 @@ describe("Investments", () => {
     });
     await renderSignedIn(<FinancePanel />);
     await openTab("Investments");
-    await openSection("Stocks");
+    await openHoldings("Stocks");
 
     const holdings = await screen.findByRole("region", { name: "Stocks" });
     await userEvent.click(within(holdings).getByRole("button", { name: "Buy" }));
@@ -367,7 +405,7 @@ describe("Investments", () => {
     const fetchMock = mockApi(routes());
     await renderSignedIn(<FinancePanel />);
     await openTab("Investments");
-    await openSection("Stocks");
+    await openHoldings("Stocks");
     const holdings = await screen.findByRole("region", { name: "Stocks" });
     await userEvent.click(within(holdings).getByRole("button", { name: "Buy" }));
     const dialog = await screen.findByRole("dialog", { name: "Record a purchase" });

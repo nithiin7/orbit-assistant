@@ -198,8 +198,12 @@ function routes() {
   };
 }
 
-async function openTab(name: string) {
-  await userEvent.click(await screen.findByRole("button", { name }));
+/** Opens Bills & loans from the rail, then one of its chips. */
+async function openTab(name: "Due soon" | "Loans" | "Subscriptions" | "Bills") {
+  const rail = await screen.findByRole("navigation", { name: "Finance views" });
+  await userEvent.click(within(rail).getByRole("button", { name: "Bills & loans" }));
+  const chips = screen.getByRole("navigation", { name: "Bills & loans" });
+  await userEvent.click(within(chips).getByRole("button", { name }));
 }
 
 afterEach(() => {
@@ -208,7 +212,7 @@ afterEach(() => {
 });
 
 describe("Finance commitments", () => {
-  it("summarises commitments on the overview and links to upcoming payments", async () => {
+  it("shows what's due and what's overdue on the overview, linking to Bills & loans", async () => {
     mockApi({
       ...routes(),
       [`GET ${FINANCE}/payments`]: json({
@@ -220,18 +224,18 @@ describe("Finance commitments", () => {
     });
     await renderSignedIn(<FinancePanel />);
 
-    const panel = await screen.findByRole("region", { name: "Commitments" });
-    expect(within(panel).getByText("Loans outstanding").nextSibling).toHaveTextContent(
-      formatMoney(45_000_000, "INR"),
-    );
-    expect(within(panel).getByText("Overdue").nextSibling).toHaveTextContent(
-      formatMoney(180_000, "INR"),
-    );
-    expect(within(panel).getByText("1 payment")).toBeInTheDocument();
+    const due = await screen.findByRole("button", {
+      name: `Due this month: ${formatMoney(5_334_900, "INR")}`,
+    });
+    expect(due).toHaveAccessibleDescription("2 payments left to pay");
 
-    await userEvent.click(within(panel).getByRole("button", { name: /Upcoming payments/ }));
+    const attention = screen.getByRole("region", { name: "Needs attention" });
+    const overdue = within(attention).getByRole("button", { name: /1 overdue payment/ });
+    expect(overdue).toHaveTextContent(formatMoney(180_000, "INR"));
+
+    await userEvent.click(overdue);
     expect(await screen.findByRole("heading", { name: "Nothing due" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Upcoming" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Due soon" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -416,7 +420,7 @@ describe("Finance commitments", () => {
       },
     });
     await renderSignedIn(<FinancePanel />);
-    await openTab("Upcoming");
+    await openTab("Due soon");
 
     const overdue = await screen.findByRole("region", { name: /Overdue/ });
     expect(within(overdue).getByText(`≈ ${formatMoney(180_000, "INR")}`)).toBeInTheDocument();

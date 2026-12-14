@@ -49,7 +49,7 @@ import type { FinanceData } from "./finance-view";
 import { EndedSection, LoadError, Panel } from "./panel";
 import { type RowAction, RowActions } from "./row-actions";
 import { StatGrid, StatTile } from "./stat-tile";
-import { CurrencySwitcher, MonthSwitcher, ViewHeader } from "./view-header";
+import { ViewHeader } from "./view-header";
 
 type Dialog = { budget?: Budget } | null;
 
@@ -59,11 +59,8 @@ export function BudgetsView({
   categories,
   onAnnounce,
   month,
-  thisMonth,
   onMonthChange,
   currency,
-  currencies,
-  onCurrencyChange,
 }: FinanceData) {
   const today = localDateString();
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -80,22 +77,7 @@ export function BudgetsView({
     <div className="space-y-6">
       <ViewHeader
         title="Budgets"
-        controls={
-          <>
-            <MonthSwitcher
-              month={month}
-              thisMonth={thisMonth}
-              onChange={onMonthChange}
-              allowFuture
-            />
-            <CurrencySwitcher
-              currencies={currencies}
-              currency={currency}
-              onChange={onCurrencyChange}
-            />
-            <CopyMonth workspaceId={workspaceId} month={month} onAnnounce={onAnnounce} />
-          </>
-        }
+        controls={<CopyMonth workspaceId={workspaceId} month={month} onAnnounce={onAnnounce} />}
         action={addButton}
       />
 

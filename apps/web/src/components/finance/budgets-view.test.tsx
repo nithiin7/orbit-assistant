@@ -524,7 +524,8 @@ describe("Monthly plan", () => {
   it("compares planned and actual lines and keeps allocations apart from spending", async () => {
     mockApi(routes());
     await renderSignedIn(<FinancePanel />);
-    await openTab("Plan");
+    await openTab("Budgets");
+    await openTab("Month plan");
 
     const table = await screen.findByRole("table", {
       name: `Planned and actual cash flow for ${monthLabel(MONTH)}`,
@@ -568,7 +569,8 @@ describe("Monthly plan", () => {
     });
     const user = userEvent.setup();
     await renderSignedIn(<FinancePanel />);
-    await openTab("Plan");
+    await openTab("Budgets");
+    await openTab("Month plan");
 
     const field = await screen.findByLabelText(`Expected in ${monthLabel(MONTH)} (INR)`);
     await user.clear(field);
@@ -580,21 +582,28 @@ describe("Monthly plan", () => {
 });
 
 describe("Overview", () => {
-  it("summarises the budget and savings goals when they exist", async () => {
+  it("summarises the budget and savings goals, and flags budgets close to their limit", async () => {
     mockApi(routes());
     await renderSignedIn(<FinancePanel />);
 
-    const budget = await screen.findByRole("region", { name: "Budget" });
+    const budget = await screen.findByRole("button", { name: "Budget left: ₹3,800.00" });
+    expect(budget).toHaveAccessibleDescription("₹11,200.00 of ₹15,000.00 spent");
     expect(
       within(budget).getByRole("progressbar", { name: "Monthly budget used" }),
     ).toHaveAttribute("aria-valuenow", "74");
-    const attention = within(budget).getByRole("list", { name: "Budgets needing attention" });
-    expect(within(attention).getByText("Groceries")).toBeInTheDocument();
-    expect(within(attention).queryByText("Dining out")).not.toBeInTheDocument();
 
-    const goals = screen.getByRole("region", { name: "Savings goals" });
-    expect(within(goals).getByText("Emergency fund")).toBeInTheDocument();
-    await userEvent.click(within(goals).getByRole("button", { name: /Goals/ }));
+    // Groceries is past 90%; Dining out is on track, so only one budget is flagged.
+    const attention = screen.getByRole("region", { name: "Needs attention" });
+    await userEvent.click(
+      within(attention).getByRole("button", { name: /1 budget close to the limit/ }),
+    );
+    expect(await screen.findByRole("heading", { name: "Budgets", level: 2 })).toBeInTheDocument();
+
+    const rail = screen.getByRole("navigation", { name: "Finance views" });
+    await userEvent.click(within(rail).getByRole("button", { name: "Overview" }));
+    const goals = await screen.findByRole("button", { name: "Savings goals: ₹60,000.00" });
+    expect(goals).toHaveAccessibleDescription("of ₹3,00,000.00 across 1 goal");
+    await userEvent.click(goals);
     expect(await screen.findByRole("heading", { name: "Savings goals" })).toBeInTheDocument();
   });
 
@@ -606,9 +615,8 @@ describe("Overview", () => {
       }),
     );
     await renderSignedIn(<FinancePanel />);
-    expect(await screen.findByText("Account balances")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.queryByRole("region", { name: "Budget" })).not.toBeInTheDocument(),
-    );
+    expect(await screen.findByRole("button", { name: "Budget left: Not set" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Savings goals/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Needs attention" })).not.toBeInTheDocument();
   });
 });

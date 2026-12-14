@@ -21,47 +21,19 @@ import { localDateString, monthLabel } from "@/utils/dates";
 import type { FinanceData } from "./finance-view";
 import { LoadError, Panel } from "./panel";
 import { StatGrid, StatTile } from "./stat-tile";
-import { CurrencySwitcher, MonthSwitcher, ViewHeader } from "./view-header";
+import { ViewHeader } from "./view-header";
 
 /**
  * A month's plan: expected income, fixed commitments, variable spending, savings, and
  * investments, planned against what the ledger recorded, and what remains to spend.
  */
-export function PlanView({
-  workspaceId,
-  onAnnounce,
-  onShowTab,
-  month,
-  thisMonth,
-  onMonthChange,
-  currency,
-  currencies,
-  onCurrencyChange,
-}: FinanceData) {
+export function PlanView({ workspaceId, onAnnounce, onShowTab, month, currency }: FinanceData) {
   const today = localDateString();
   const { state, refreshing, reload } = usePlan(workspaceId, month, currency, today);
 
   return (
     <div className="space-y-6">
-      <ViewHeader
-        title="Plan"
-        description="What’s left after your plans."
-        controls={
-          <>
-            <MonthSwitcher
-              month={month}
-              thisMonth={thisMonth}
-              onChange={onMonthChange}
-              allowFuture
-            />
-            <CurrencySwitcher
-              currencies={currencies}
-              currency={currency}
-              onChange={onCurrencyChange}
-            />
-          </>
-        }
-      />
+      <ViewHeader title="Month plan" description="What’s left after your plans." />
 
       {state.status === "error" ? (
         <LoadError message={state.message} onRetry={reload} />

@@ -186,7 +186,7 @@ describe("FinancePanel", () => {
     expect(screen.queryByRole("button", { name: "Expense" })).not.toBeInTheDocument();
   });
 
-  it("shows the month's figures from the API, keeping cash flow and balances apart", async () => {
+  it("shows the month's figures from the API, with balances in Accounts and net worth", async () => {
     mockApi({
       ...session,
       ...finance(),
@@ -206,7 +206,14 @@ describe("FinancePanel", () => {
         total: 2_500_000,
         categories: [{ category_id: rent.id, expenses: 2_500_000, refunds: 0, net: 2_500_000 }],
       }),
+      [`GET ${FINANCE}/net-worth`]: json({
+        currency: "INR",
+        net_worth: 9_700_000,
+        assets: 10_000_000,
+        liabilities: 300_000,
+      }),
     });
+    const user = userEvent.setup();
 
     await renderSignedIn(<FinancePanel />);
 
@@ -219,15 +226,17 @@ describe("FinancePanel", () => {
     expect(net).toHaveTextContent("+₹65,000.00");
     expect(net).toHaveTextContent("Saved 72% of income");
 
-    const balances = screen.getByRole("region", { name: "Account balances" });
-    expect(balances).toHaveTextContent(/Excludes investments and assets/);
-    expect(within(balances).getByText("Owed on cards and loans").nextSibling).toHaveTextContent(
-      "₹3,000.00",
-    );
-    expect(balances).toHaveTextContent(/Amex.*₹3,000.00 owed/);
     expect(screen.getByRole("region", { name: "Spending by category" })).toHaveTextContent(
       /Rent₹25,000.00100%/,
     );
+
+    // Balances aren't cash flow: net worth has a card of its own, and Accounts lists them.
+    const worth = await screen.findByRole("button", { name: "Net worth: ₹97,000.00" });
+    expect(worth).toHaveAccessibleDescription("₹1,00,000.00 owned · ₹3,000.00 owed");
+    const rail = screen.getByRole("navigation", { name: "Finance views" });
+    await user.click(within(rail).getByRole("button", { name: "Accounts" }));
+    const amex = await screen.findByRole("button", { name: "Edit “Amex”" });
+    expect(amex.closest("li")).toHaveTextContent(/Owed₹3,000.00/);
   });
 
   it("compares the month's spending with the months before it", async () => {
@@ -593,6 +602,44 @@ describe("FinancePanel", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Deleted “Tea”.");
   });
 
+  it("opens a link to loans on Bills & loans, with chips for its other views", async () => {
+    mockApi({
+      ...session,
+      ...finance(),
+      [`GET ${FINANCE}/loans`]: json({ loans: [] }),
+      [`GET ${FINANCE}/recurring-payments`]: json({ recurring_payments: [] }),
+      [`GET ${FINANCE}/payments`]: json({ payments: [] }),
+    });
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/finance?view=loans");
+
+    await renderSignedIn(<FinancePanel />);
+
+    const rail = await screen.findByRole("navigation", { name: "Finance views" });
+    expect(within(rail).getByRole("button", { name: "Bills & loans" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const chips = screen.getByRole("navigation", { name: "Bills & loans" });
+    expect(within(chips).getByRole("button", { name: "Loans" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await user.click(within(chips).getByRole("button", { name: "Bills" }));
+    expect(window.location.search).toBe("?view=bills");
+    expect(within(rail).getByRole("button", { name: "Bills & loans" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await user.click(within(chips).getByRole("button", { name: "Due soon" }));
+    expect(window.location.search).toBe("?view=upcoming");
+    expect(
+      await screen.findByRole("heading", { name: "Upcoming payments", level: 2 }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the view in the URL and lists every view in groups", async () => {
     mockApi({ ...session, ...finance() });
     const user = userEvent.setup();
@@ -606,12 +653,37 @@ describe("FinancePanel", () => {
       "aria-pressed",
       "true",
     );
-    expect(within(nav).getByRole("group", { name: "Commitments" })).toHaveTextContent(
-      /Upcoming.*Loans.*Subscriptions.*Bills/,
+    expect(within(nav).getByRole("group", { name: "Spending" })).toHaveTextContent(
+      /Transactions.*Budgets.*Bills & loans/,
     );
+    // Loans, subscriptions, and bills are tabs of Bills & loans, and the month plan a tab of
+    // Budgets, not rail entries.
+    expect(within(nav).queryByRole("button", { name: "Loans" })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole("button", { name: "Month plan" })).not.toBeInTheDocument();
+    expect(within(nav).getByRole("group", { name: "Wealth" })).toHaveTextContent(
+      /Net worth.*Accounts.*Investments.*Assets.*Goals/,
+    );
+    // Accounts isn't a monthly view, so the shared month control isn't shown.
+    expect(screen.queryByRole("group", { name: "Month and currency" })).not.toBeInTheDocument();
 
     await user.click(within(nav).getByRole("button", { name: "Budgets" }));
     expect(window.location.search).toBe("?view=budgets");
+    // Monthly views share one month control above them, which keeps its month between them.
+    const period = screen.getByRole("group", { name: "Month and currency" });
+    await user.click(within(period).getByRole("button", { name: "Next month" }));
+    const tabs = screen.getByRole("navigation", { name: "Budgets" });
+    await user.click(within(tabs).getByRole("button", { name: "Month plan" }));
+    expect(window.location.search).toBe("?view=plan");
+    expect(within(nav).getByRole("button", { name: "Budgets" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(await screen.findByRole("heading", { name: "Month plan", level: 2 })).toBeVisible();
+    expect(
+      within(screen.getByRole("group", { name: "Month and currency" })).getByRole("button", {
+        name: "This month",
+      }),
+    ).toBeInTheDocument();
     await user.click(within(nav).getByRole("button", { name: "Overview" }));
     expect(window.location.search).toBe("");
 
