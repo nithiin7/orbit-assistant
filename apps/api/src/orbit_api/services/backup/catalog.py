@@ -104,6 +104,9 @@ _EXACT: Final[dict[str, Module]] = {
     "places": "places",
     "place_settings": "places",
     "people": "people",
+    # Links relate tasks, notes, and documents to people, places, and savings goals; a backup
+    # of people alone imports only the links whose records exist (the rest are skipped).
+    "record_links": "people",
     "person_dates": "people",
     "person_ledger_entries": "people",
     "vehicles": "garage",

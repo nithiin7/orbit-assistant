@@ -28,6 +28,9 @@ class PlaceModel(Base):
         ),
         CheckConstraint("status = 'visited' OR visited_on IS NULL", name="visited_on_status"),
         Index("ix_places_workspace_created", "workspace_id", "created_at"),
+        # The target of `record_links`' composite foreign key, which keeps a link in the
+        # place's workspace.
+        Index("uq_places_id_workspace", "id", "workspace_id", unique=True),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)

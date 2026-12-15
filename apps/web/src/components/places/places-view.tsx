@@ -9,6 +9,7 @@ import { describeApiError } from "@/api/client";
 import { useConfirm } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { FormAlert } from "@/components/form-field";
+import { RelatedRecords } from "@/components/links/related-records";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -228,6 +229,11 @@ function PlacesPage({ workspaceId, view }: { workspaceId: string; view: PlacesVi
           onSearch={online ? (query) => mutations.search.mutateAsync(query) : undefined}
           onSave={save}
           onClose={() => setDialog(null)}
+          related={
+            editing ? (
+              <RelatedRecords workspaceId={workspaceId} kind="place" recordId={editing.id} />
+            ) : undefined
+          }
         />
       ) : null}
       {confirmDialog}

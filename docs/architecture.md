@@ -2800,6 +2800,49 @@ filter by user and workspace, so other workspace members can't see them.
 `…/ai/search` stays separate. Possible later: an FTS/embedding field matcher on `EntitySource`, a
 semantic `RankingStrategy`, or a provider merging AI hits into `UniversalHit`, with no API change.
 
+## Links between modules
+
+A task, note, or document can be related to a person, a place, or a savings goal. The link shows
+as a **Related** list on both records; nothing is copied or moved.
+
+### Links data model
+
+Migration `0058_create_record_links`: `record_links` has one nullable column per kind on each
+side (`person_id`, `place_id`, `savings_goal_id`; `task_id`, `note_id`, `document_id`). Each
+is a composite FK on `(id, workspace_id)` that cascades, so a link never crosses workspaces and
+disappears with either record. CHECKs require exactly one subject and one item; nine unique
+constraints (subject leading) allow each pair once and serve lookups by subject; three indexes
+serve lookups by item. `places` gained a unique index on `(id, workspace_id)` as the FK target
+(an index only: no table rebuild). RLS on PostgreSQL. Backups classify the table under People;
+a People-only import skips links whose records are absent.
+
+Only subject ↔ item pairs exist: no person ↔ place or task ↔ note links (notes already link
+to notes and tasks, and documents to tasks and notes, through their own tables).
+
+### Links API and reading
+
+`/api/v1/workspaces/{workspace_id}/links`:
+
+- `GET /{kind}/{id}`: related records, people/places/goals first, then tasks, notes,
+  documents, each by title. Unknown or foreign records simply have none.
+- `PUT|DELETE /{kind}/{id}/{other_kind}/{other_id}`: idempotent, either order. A pair that
+  isn't subject ↔ item → 422; a record not in the workspace or in the trash → 404; more than
+  100 links on one record → 409.
+
+`repositories/links.py` resolves linked records through universal search's catalog
+(`EntitySource` for task, note, document, person, place, savings goal): same title, status,
+scope, and safe details as a search hit, so no amounts or contact details, and trashed notes
+and documents are hidden (they reappear on restore).
+
+### Links in the web app
+
+`components/links/RelatedRecords` (`api/links`, `hooks/use-record-links`, `lib/links`) sits in
+the person detail, the place and savings goal edit dialogs, the task dialog, note details, and
+a document's Links tab. Rows open where search opens them (`searchResultHref`) and describe
+records with `describeHit`. "Link" opens `LinkPickerDialog`, which searches with
+`/search/results` limited to the other side's types (archived included). Keys
+`["workspaces", id, "links", …]` are summary keys, so any mutation refreshes them.
+
 ## AI intelligence layer
 
 Optional, off by default, per person. Answers questions about the person's data, semantic search,

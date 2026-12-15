@@ -9,6 +9,7 @@ import type { InferType } from "yup";
 import { describeApiError } from "@/api/client";
 import { LinkedDocuments } from "@/components/documents/linked-documents";
 import { FormAlert, FormField, SelectField } from "@/components/form-field";
+import { RelatedRecords } from "@/components/links/related-records";
 import { TaskNotes } from "@/components/notes/task-notes";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -202,7 +203,10 @@ export function TaskEditDialog({ task, lists, onSave, onClose }: TaskEditDialogP
         <TaskNotes taskId={task.id} />
 
         {workspaceId ? (
-          <LinkedDocuments workspaceId={workspaceId} kind="task" recordId={task.id} />
+          <>
+            <LinkedDocuments workspaceId={workspaceId} kind="task" recordId={task.id} />
+            <RelatedRecords workspaceId={workspaceId} kind="task" recordId={task.id} />
+          </>
         ) : null}
 
         <FormAlert message={errors.root?.server?.message ?? null} />

@@ -15,6 +15,7 @@ import type { InferType } from "yup";
 import { describeApiError } from "@/api/client";
 import { DialogShell } from "@/components/dialog-shell";
 import { AmountField, DateField, FormAlert, FormField, SelectField } from "@/components/form-field";
+import { RelatedRecords } from "@/components/links/related-records";
 import { Textarea } from "@/components/ui/textarea";
 import { useBudgetMutations } from "@/hooks/use-budgets";
 import { useTransactionHistory } from "@/hooks/use-finance";
@@ -197,6 +198,10 @@ export function GoalDialog({
         </label>
         <Textarea id={`${id}-notes`} rows={2} {...register("notes")} />
       </div>
+
+      {goal ? (
+        <RelatedRecords workspaceId={workspaceId} kind="savings_goal" recordId={goal.id} />
+      ) : null}
 
       <FormAlert message={errors.root?.server?.message ?? null} />
     </DialogShell>

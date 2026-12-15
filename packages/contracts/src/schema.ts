@@ -1925,6 +1925,52 @@ export interface paths {
         patch: operations["update_place_api_v1_workspaces__workspace_id__places_items__place_id__patch"];
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a record's related records
+         * @description Records linked to this one that the person can see. Trashed notes and documents are
+         *     left out; a record with no links, or not in the workspace, has none.
+         */
+        get: operations["list_related_api_v1_workspaces__workspace_id__links__kind___record_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}/{other_kind}/{other_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Link two records
+         * @description Idempotent. One record must be a person, place, or savings goal and the other a task,
+         *     note, or document (422 otherwise); both must be in the workspace and not trashed (404).
+         */
+        put: operations["link_records_api_v1_workspaces__workspace_id__links__kind___record_id___other_kind___other_id__put"];
+        post?: never;
+        /**
+         * Unlink two records
+         * @description Idempotent: removing a link that doesn't exist changes nothing.
+         */
+        delete: operations["unlink_records_api_v1_workspaces__workspace_id__links__kind___record_id___other_kind___other_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/people/ledger": {
         parameters: {
             query?: never;
@@ -19533,6 +19579,52 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** RelatedRecordResponse */
+        RelatedRecordResponse: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Title
+             * @description May be empty (an untitled note).
+             */
+            title: string;
+            /**
+             * Status
+             * @description The record's status as its module names it.
+             */
+            status: string;
+            /**
+             * Active
+             * @description Not completed, archived, cancelled, or paused.
+             */
+            active: boolean;
+            /**
+             * Details
+             * @description Safe facts, as search shows them: never amounts or contact details.
+             */
+            details: components["schemas"]["SearchDetailResponse"][];
+            /**
+             * Linked At
+             * Format: date-time
+             */
+            linked_at: string;
+        };
+        /** RelatedRecordsResponse */
+        RelatedRecordsResponse: {
+            /**
+             * Records
+             * @description People, places, and savings goals first, then tasks, notes, documents.
+             */
+            records: components["schemas"]["RelatedRecordResponse"][];
+        };
         /** ReminderCommitmentResponse */
         ReminderCommitmentResponse: {
             /**
@@ -30208,6 +30300,157 @@ export interface operations {
                 content?: never;
             };
             /** @description The workspace or place is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_related_api_v1_workspaces__workspace_id__links__kind___record_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The record's kind. */
+                kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                /** @description The record's ID. */
+                record_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatedRecordsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or a record is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_records_api_v1_workspaces__workspace_id__links__kind___record_id___other_kind___other_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The record's kind. */
+                kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                /** @description The record's ID. */
+                record_id: string;
+                /** @description The other record's kind. */
+                other_kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                /** @description The other record's ID. */
+                other_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or a record is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_records_api_v1_workspaces__workspace_id__links__kind___record_id___other_kind___other_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The record's kind. */
+                kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                /** @description The record's ID. */
+                record_id: string;
+                /** @description The other record's kind. */
+                other_kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                /** @description The other record's ID. */
+                other_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or a record is not accessible. */
             404: {
                 headers: {
                     [name: string]: unknown;

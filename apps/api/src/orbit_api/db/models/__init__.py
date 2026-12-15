@@ -141,6 +141,7 @@ from orbit_api.db.models.investments import (
     FinanceNetWorthSnapshotModel,
     FinanceSipPlanModel,
 )
+from orbit_api.db.models.links import RecordLinkModel
 from orbit_api.db.models.notes import (
     NoteAttachmentModel,
     NoteFolderModel,
@@ -295,6 +296,7 @@ __all__ = [
     "PushPreferencesModel",
     "PushSubscriptionModel",
     "RecentSearchModel",
+    "RecordLinkModel",
     "ReminderModel",
     "ReminderOccurrenceModel",
     "RewardEquipModel",
