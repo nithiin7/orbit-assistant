@@ -107,6 +107,11 @@ export type PlaceMatch = Schemas["PlaceMatchResponse"];
 export type PlaceMatches = Schemas["PlaceMatchesResponse"];
 export type PlaceSettings = Schemas["PlaceSettingsResponse"];
 
+// Links between modules
+export type RelatedRecord = Schemas["RelatedRecordResponse"];
+export type RelatedRecords = Schemas["RelatedRecordsResponse"];
+export type RecordLinkKind = RelatedRecord["kind"];
+
 // People
 export type Person = Schemas["PersonResponse"];
 export type People = Schemas["PeopleResponse"];

@@ -20,7 +20,7 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
 
 /**
  * Workspace data that summarizes other modules rather than owning any: the dashboard's daily
- * overview, cross-module search, and AI insights and search. Any change can affect them, so
+ * overview, cross-module search, related records, and AI insights and search. Any change can affect them, so
  * they go stale after every successful mutation. Only those on screen refetch; the rest wait
  * until they're shown again.
  */
@@ -29,6 +29,8 @@ export function isSummaryQueryKey(key: QueryKey): boolean {
   return (
     key[2] === "dashboard" ||
     key[2] === "search" ||
+    // Related records show other modules' titles and statuses.
+    key[2] === "links" ||
     (key[2] === "ai" && (key[3] === "insights" || key[3] === "search"))
   );
 }

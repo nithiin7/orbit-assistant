@@ -4,7 +4,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import type { PlaceMatch } from "@orbit/contracts";
 import { ChevronRight, LoaderCircle, MapPin, Search, SearchX, X } from "lucide-react";
 import Link from "next/link";
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { describeApiError } from "@/api/client";
@@ -37,12 +37,21 @@ type PlaceDialogProps = {
   onSave: (values: PlaceValues) => Promise<void>;
   /** Called once the dialog has closed, whether saved or cancelled. */
   onClose: () => void;
+  /** Shown below the fields when editing: the place's related records. */
+  related?: ReactNode;
 };
 
 const STATUS_OPTIONS = STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] }));
 
 /** Adds a place or edits one, in a modal `<dialog>`. */
-export function PlaceDialog({ mode, initial, onSearch, onSave, onClose }: PlaceDialogProps) {
+export function PlaceDialog({
+  mode,
+  initial,
+  onSearch,
+  onSave,
+  onClose,
+  related,
+}: PlaceDialogProps) {
   const id = useId();
   const adding = mode === "add";
   const {
@@ -282,6 +291,8 @@ export function PlaceDialog({ mode, initial, onSearch, onSave, onClose }: PlaceD
             <span className="text-muted-foreground"> — one of the highlights</span>
           </span>
         </label>
+
+        {related}
 
         <FormAlert message={errors.root?.server?.message ?? null} />
 

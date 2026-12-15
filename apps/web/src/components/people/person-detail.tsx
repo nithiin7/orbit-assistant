@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useId } from "react";
 
+import { RelatedRecords } from "@/components/links/related-records";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogCloseButton } from "@/components/ui/dialog";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
@@ -301,6 +302,10 @@ export function PersonDetail({
         </SectionCard>
 
         <GiftIdeas workspaceId={workspaceId} person={person} />
+
+        <div className="rounded-2xl border bg-card p-4">
+          <RelatedRecords workspaceId={workspaceId} kind="person" recordId={person.id} />
+        </div>
 
         {person.note ? (
           <SectionCard icon={StickyNote} title="Note">

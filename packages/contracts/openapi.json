@@ -7775,6 +7775,310 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
+      "get": {
+        "tags": [
+          "links"
+        ],
+        "summary": "List a record's related records",
+        "description": "Records linked to this one that the person can see. Trashed notes and documents are\nleft out; a record with no links, or not in the workspace, has none.",
+        "operationId": "list_related_api_v1_workspaces__workspace_id__links__kind___record_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "person",
+                "place",
+                "savings_goal",
+                "task",
+                "note",
+                "document"
+              ],
+              "type": "string",
+              "description": "The record's kind.",
+              "title": "Kind"
+            },
+            "description": "The record's kind."
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The record's ID.",
+              "title": "Record Id"
+            },
+            "description": "The record's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatedRecordsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or a record is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}/{other_kind}/{other_id}": {
+      "put": {
+        "tags": [
+          "links"
+        ],
+        "summary": "Link two records",
+        "description": "Idempotent. One record must be a person, place, or savings goal and the other a task,\nnote, or document (422 otherwise); both must be in the workspace and not trashed (404).",
+        "operationId": "link_records_api_v1_workspaces__workspace_id__links__kind___record_id___other_kind___other_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "person",
+                "place",
+                "savings_goal",
+                "task",
+                "note",
+                "document"
+              ],
+              "type": "string",
+              "description": "The record's kind.",
+              "title": "Kind"
+            },
+            "description": "The record's kind."
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The record's ID.",
+              "title": "Record Id"
+            },
+            "description": "The record's ID."
+          },
+          {
+            "name": "other_kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "person",
+                "place",
+                "savings_goal",
+                "task",
+                "note",
+                "document"
+              ],
+              "type": "string",
+              "description": "The other record's kind.",
+              "title": "Other Kind"
+            },
+            "description": "The other record's kind."
+          },
+          {
+            "name": "other_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The other record's ID.",
+              "title": "Other Id"
+            },
+            "description": "The other record's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or a record is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "links"
+        ],
+        "summary": "Unlink two records",
+        "description": "Idempotent: removing a link that doesn't exist changes nothing.",
+        "operationId": "unlink_records_api_v1_workspaces__workspace_id__links__kind___record_id___other_kind___other_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "person",
+                "place",
+                "savings_goal",
+                "task",
+                "note",
+                "document"
+              ],
+              "type": "string",
+              "description": "The record's kind.",
+              "title": "Kind"
+            },
+            "description": "The record's kind."
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The record's ID.",
+              "title": "Record Id"
+            },
+            "description": "The record's ID."
+          },
+          {
+            "name": "other_kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "person",
+                "place",
+                "savings_goal",
+                "task",
+                "note",
+                "document"
+              ],
+              "type": "string",
+              "description": "The other record's kind.",
+              "title": "Other Kind"
+            },
+            "description": "The other record's kind."
+          },
+          {
+            "name": "other_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The other record's ID.",
+              "title": "Other Id"
+            },
+            "description": "The other record's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or a record is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/people/ledger": {
       "get": {
         "tags": [
@@ -68473,6 +68777,83 @@
           "label"
         ],
         "title": "RegisterAppLockDeviceRequest"
+      },
+      "RelatedRecordResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "place",
+              "savings_goal",
+              "task",
+              "note",
+              "document"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "May be empty (an untitled note)."
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "The record's status as its module names it."
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "description": "Not completed, archived, cancelled, or paused."
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/SearchDetailResponse"
+            },
+            "type": "array",
+            "title": "Details",
+            "description": "Safe facts, as search shows them: never amounts or contact details."
+          },
+          "linked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Linked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "status",
+          "active",
+          "details",
+          "linked_at"
+        ],
+        "title": "RelatedRecordResponse"
+      },
+      "RelatedRecordsResponse": {
+        "properties": {
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedRecordResponse"
+            },
+            "type": "array",
+            "title": "Records",
+            "description": "People, places, and savings goals first, then tasks, notes, documents."
+          }
+        },
+        "type": "object",
+        "required": [
+          "records"
+        ],
+        "title": "RelatedRecordsResponse"
       },
       "ReminderCommitmentResponse": {
         "properties": {
