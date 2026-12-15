@@ -6618,6 +6618,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/reviews/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your weekly review
+         * @description The last seven days (tasks finished, focus, habits, steps and sleep against your targets,
+         *     budgets), what needs cleaning up (overdue and snoozed tasks), the coming seven days
+         *     (events, tasks, reminders, payments, SIPs, people's dates), and your plan for the week it
+         *     plans. Read live each time; a part that can't be read is listed in `unavailable`.
+         */
+        get: operations["week_api_v1_workspaces__workspace_id__reviews_week_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/reviews/pinned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * This week's priorities
+         * @description The plan from your weekly review whose priorities apply today: this week's, or from the
+         *     weekend before, the coming week's. `null` without one.
+         */
+        get: operations["pinned_api_v1_workspaces__workspace_id__reviews_pinned_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/reviews/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save your plan for a week
+         * @description Replace the week's priorities (up to three) and say whether the review is finished.
+         *     Only this week and the next can be planned. A task priority's `done` follows its task.
+         */
+        put: operations["save_plan_api_v1_workspaces__workspace_id__reviews_plan_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/reviews/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a summary of your weekly review with AI
+         * @description A headline and a few sentences, written by your AI provider from the review as it is now
+         *     and kept with the week's plan. As with the briefing summary, the provider sees only modules
+         *     Settings → AI allows, and never money amounts or health measurements.
+         */
+        post: operations["summarize_api_v1_workspaces__workspace_id__reviews_summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/search": {
         parameters: {
             query?: never;
@@ -10844,6 +10931,11 @@ export interface components {
             people: components["schemas"]["BriefingPeople"] | null;
             /** Unavailable */
             unavailable: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people")[];
+            /**
+             * Week Priorities
+             * @description The week's priorities from the weekly review, as they were when the briefing was prepared; empty without a review, and in briefings prepared before it was added.
+             */
+            week_priorities: components["schemas"]["BriefingWeekPriority"][];
         };
         /** BriefingDayWindow */
         BriefingDayWindow: {
@@ -11620,6 +11712,21 @@ export interface components {
             end_at: string;
             /** Completed */
             completed: boolean;
+        };
+        /** BriefingWeekPriority */
+        BriefingWeekPriority: {
+            /** Title */
+            title: string;
+            /**
+             * Task Id
+             * @description The task it is, if it was picked from tasks.
+             */
+            task_id: string | null;
+            /**
+             * Done
+             * @description The task's state, else the person's own tick.
+             */
+            done: boolean;
         };
         /** BriefingWorkoutItem */
         BriefingWorkoutItem: {
@@ -18656,6 +18763,11 @@ export interface components {
              */
             created_at: string;
         };
+        /** PinnedPlanResponse */
+        PinnedPlanResponse: {
+            /** @description The plan whose priorities apply today; `null` without one. */
+            plan: components["schemas"]["WeekPlanResponse"] | null;
+        };
         /**
          * PlaceLocation
          * @description Where to pin a place on the map.
@@ -19948,6 +20060,199 @@ export interface components {
              * @default false
              */
             dry_run: boolean;
+        };
+        /** ReviewActivity */
+        ReviewActivity: {
+            /**
+             * Days
+             * @description Every day of the range, oldest first.
+             */
+            days: components["schemas"]["ReviewActivityDay"][];
+            /**
+             * Steps Target
+             * @description The person's target, else 10,000.
+             */
+            steps_target: number;
+            /**
+             * Sleep Target S
+             * @description The person's target, else eight hours.
+             */
+            sleep_target_s: number;
+            /** Steps Days Met */
+            steps_days_met: number;
+            /** Sleep Days Met */
+            sleep_days_met: number;
+        };
+        /** ReviewActivityDay */
+        ReviewActivityDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Steps */
+            steps: number;
+            /** Sleep S */
+            sleep_s: number;
+        };
+        /** ReviewCleanUp */
+        ReviewCleanUp: {
+            /** @description Open tasks due before today. */
+            overdue: components["schemas"]["ReviewTaskListResponse"] | null;
+            /** @description Open tasks snoozed from the briefing and still snoozed. */
+            snoozed: components["schemas"]["ReviewTaskListResponse"] | null;
+        };
+        /** ReviewFocus */
+        ReviewFocus: {
+            /** Focused Seconds */
+            focused_seconds: number;
+            /** Sessions */
+            sessions: number;
+        };
+        /** ReviewHabitItem */
+        ReviewHabitItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Met
+             * @description Due periods kept in the range.
+             */
+            met: number;
+            /** Missed */
+            missed: number;
+            /** Current Streak */
+            current_streak: number;
+            /**
+             * Streak Unit
+             * @enum {string}
+             */
+            streak_unit: "day" | "week";
+        };
+        /** ReviewHabits */
+        ReviewHabits: {
+            /**
+             * Habits
+             * @description Habits due in the range, least kept first.
+             */
+            habits: components["schemas"]["ReviewHabitItem"][];
+            /** Met */
+            met: number;
+            /** Missed */
+            missed: number;
+        };
+        /** ReviewLookAhead */
+        ReviewLookAhead: {
+            /**
+             * Start
+             * Format: date
+             * @description Tomorrow; the range is seven days.
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Events
+             * @description At most 25, soonest first.
+             */
+            events: components["schemas"]["BriefingEventItem"][] | null;
+            /** @description Open tasks due in the range. */
+            tasks: components["schemas"]["ReviewTaskListResponse"] | null;
+            reminders: components["schemas"]["BriefingReminders"] | null;
+            /** @description Bills, loans, and other payments due. */
+            payments: components["schemas"]["BriefingPayments"] | null;
+            /** @description SIP installments due and deposits maturing. */
+            investments: components["schemas"]["BriefingInvestments"] | null;
+            /** @description Birthdays, anniversaries, and other dates. */
+            people: components["schemas"]["BriefingPeople"] | null;
+        };
+        /** ReviewLookBack */
+        ReviewLookBack: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description Today; the range is seven days.
+             */
+            end: string;
+            /** @description Tasks completed in the range; `null` when a part is unavailable. */
+            completed: components["schemas"]["ReviewTaskListResponse"] | null;
+            focus: components["schemas"]["ReviewFocus"] | null;
+            habits: components["schemas"]["ReviewHabits"] | null;
+            activity: components["schemas"]["ReviewActivity"] | null;
+            /** @description Budgets in their current period. */
+            budgets: components["schemas"]["BriefingBudgets"] | null;
+        };
+        /** ReviewNarrativeResponse */
+        ReviewNarrativeResponse: {
+            /** Headline */
+            headline: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Modules
+             * @description The modules the provider was given; AI permissions left out the rest.
+             */
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people")[];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /** Processing */
+            processing: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+        };
+        /** ReviewSummaryRequest */
+        ReviewSummaryRequest: {
+            /**
+             * Timezone
+             * @description Where today is. Defaults to the user's preference, else UTC.
+             */
+            timezone?: string | null;
+        };
+        /** ReviewTaskItem */
+        ReviewTaskItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "none" | "low" | "medium" | "high";
+            /** Due Date */
+            due_date: string | null;
+            /** Completed At */
+            completed_at: string | null;
+        };
+        /** ReviewTaskListResponse */
+        ReviewTaskListResponse: {
+            /** Items */
+            items: components["schemas"]["ReviewTaskItem"][];
+            /**
+             * Total
+             * @description Every matching task; `items` holds at most 25.
+             */
+            total: number;
         };
         /** RewardItemRequest */
         RewardItemRequest: {
@@ -24041,6 +24346,99 @@ export interface components {
             day: string;
             /** Total Ml */
             total_ml: number;
+        };
+        /** WeekPlanRequest */
+        WeekPlanRequest: {
+            /**
+             * Week Start
+             * Format: date
+             * @description The Monday of this week or the next.
+             */
+            week_start: string;
+            /** Priorities */
+            priorities: components["schemas"]["WeekPriorityInput"][];
+            /**
+             * Completed
+             * @description Whether the review is finished.
+             */
+            completed: boolean;
+            /**
+             * Timezone
+             * @description Where today is. Defaults to the user's preference, else UTC.
+             */
+            timezone?: string | null;
+        };
+        /** WeekPlanResponse */
+        WeekPlanResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Week Start
+             * Format: date
+             * @description The Monday of the week the plan is for.
+             */
+            week_start: string;
+            /** Priorities */
+            priorities: components["schemas"]["BriefingWeekPriority"][];
+            /**
+             * Completed At
+             * @description When the review was finished, if it was.
+             */
+            completed_at: string | null;
+            /** @description The AI-written summary, if one was asked for. */
+            narrative: components["schemas"]["ReviewNarrativeResponse"] | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** WeekPriorityInput */
+        WeekPriorityInput: {
+            /**
+             * Title
+             * @description Required unless `task_id` is set; then empty uses the task's title.
+             */
+            title: string;
+            /**
+             * Task Id
+             * @description A task in this workspace, if picked from tasks.
+             */
+            task_id: string | null;
+            /**
+             * Done
+             * @description Your own tick; a task's state is used instead when set.
+             */
+            done: boolean;
+        };
+        /** WeeklyReviewResponse */
+        WeeklyReviewResponse: {
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Week Start
+             * Format: date
+             * @description The Monday of the week being planned: the coming one on Saturday and Sunday, else this one.
+             */
+            week_start: string;
+            look_back: components["schemas"]["ReviewLookBack"];
+            clean_up: components["schemas"]["ReviewCleanUp"];
+            look_ahead: components["schemas"]["ReviewLookAhead"];
+            /** @description The saved plan for `week_start`, if any. */
+            plan: components["schemas"]["WeekPlanResponse"] | null;
+            /**
+             * Unavailable
+             * @description Parts that couldn't be read.
+             */
+            unavailable: ("tasks" | "focus" | "habits" | "activity" | "budgets" | "calendar" | "reminders" | "payments" | "investments" | "people")[];
         };
         /** WeightPointResponse */
         WeightPointResponse: {
@@ -48256,6 +48654,219 @@ export interface operations {
                 content?: never;
             };
             /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    week_api_v1_workspaces__workspace_id__reviews_week_get: {
+        parameters: {
+            query?: {
+                /** @description Where today is. Defaults to the user's preference, else UTC. */
+                timezone?: string | null;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyReviewResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pinned_api_v1_workspaces__workspace_id__reviews_pinned_get: {
+        parameters: {
+            query?: {
+                /** @description Where today is. Defaults to the user's preference, else UTC. */
+                timezone?: string | null;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinnedPlanResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_plan_api_v1_workspaces__workspace_id__reviews_plan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeekPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekPlanResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The plan was saved at the same moment by another request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another week, too many priorities, or an unknown task. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    summarize_api_v1_workspaces__workspace_id__reviews_summary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekPlanResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI may not read any of the review's modules. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up, or the plan was saved at that moment. */
             409: {
                 headers: {
                     [name: string]: unknown;

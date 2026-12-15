@@ -52,6 +52,7 @@ const routes = {
   // AI is off, so no briefing is prepared or summarized.
   "GET /api/v1/me/ai/settings": json(aiSettings(false)),
   [`GET ${WORKSPACE}`]: json(personal),
+  [`GET ${WORKSPACE}/reviews/pinned`]: json({ plan: null }),
   [`GET ${WORKSPACE}/tasks/summary`]: json({ open: 0, completed: 0, overdue: 0, due_today: 0 }),
   [`GET ${WORKSPACE}/tasks`]: json({ tasks: [], total: 0 }),
   [`GET ${WORKSPACE}/shopping/lists`]: json({ lists: [] }),

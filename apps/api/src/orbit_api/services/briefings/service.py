@@ -30,6 +30,7 @@ from orbit_api.services.briefings.models import (
     BriefingSettings,
     InvalidBriefingSettingsError,
     Narrative,
+    WeekPriority,
 )
 from orbit_api.services.transactions import ConflictError, Transaction
 from orbit_api.utils.clock import utc_now
@@ -88,6 +89,14 @@ class BriefingSource(Protocol):
     ) -> BriefingContent: ...
 
 
+class WeekPrioritySource(Protocol):
+    async def pinned(
+        self, workspace_id: uuid.UUID, user_id: uuid.UUID, day: date
+    ) -> tuple[WeekPriority, ...]:
+        """The priorities from the person's weekly review that apply on `day`."""
+        ...
+
+
 class NarrativeWriter(Protocol):
     async def write(
         self, workspace_id: uuid.UUID, user_id: uuid.UUID, content: BriefingContent
@@ -121,12 +130,14 @@ class BriefingService:
         source: BriefingSource,
         transaction: Transaction,
         clock: Callable[[], datetime] = utc_now,
+        priorities: WeekPrioritySource | None = None,
     ) -> None:
         self._briefings = briefings
         self._settings = settings
         self._source = source
         self._transaction = transaction
         self._clock = clock
+        self._priorities = priorities
 
     async def today(self, workspace_id: uuid.UUID, user_id: uuid.UUID, timezone: str) -> Briefing:
         """Today's briefing in `timezone`, prepared now if there isn't one yet."""
@@ -229,7 +240,11 @@ class BriefingService:
         self, workspace_id: uuid.UUID, user_id: uuid.UUID, day: date, timezone: str
     ) -> BriefingContent:
         settings = await self._settings.get(workspace_id, user_id)
-        return await self._source.collect(workspace_id, user_id, day, timezone, settings)
+        content = await self._source.collect(workspace_id, user_id, day, timezone, settings)
+        if self._priorities is None:
+            return content
+        pinned = await self._priorities.pinned(workspace_id, user_id, day)
+        return replace(content, week_priorities=pinned)
 
     async def _insert(
         self, workspace_id: uuid.UUID, user_id: uuid.UUID, content: BriefingContent

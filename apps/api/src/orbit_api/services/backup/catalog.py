@@ -125,6 +125,7 @@ EXCLUDED_TABLES: Final[dict[str, str]] = {
     "daily_briefings": "derived snapshots of other records; prepared again after a restore",
     "briefing_settings": "a per-person preference, not workspace data",
     "briefing_snoozes": "a per-person, short-lived preference about derived snapshots",
+    "weekly_reviews": "a person's short-lived weekly plan; the review itself is read live",
     "achievement_unlocks": "achievements belong to the person, not the workspace",
     "reward_purchases": "XP store purchases belong to the person, not the workspace",
     "reward_equips": "worn store items belong to the person, not the workspace",

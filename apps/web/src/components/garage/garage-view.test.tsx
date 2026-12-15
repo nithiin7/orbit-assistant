@@ -122,6 +122,28 @@ describe("GaragePanel", () => {
     );
   });
 
+  it("shows sold and archived vehicles under the garage's own", async () => {
+    const user = userEvent.setup();
+    // The mock sees only the path: the list asked for after the toggle is the archived one.
+    let archived = false;
+    const sold = summary({ vehicle: vehicle({ id: "v9", make: "Hero", model: "Splendor" }) });
+    mockApi({
+      ...session,
+      [`GET ${GA}`]: () => Response.json({ vehicles: archived ? [sold] : [summary()] }),
+    });
+
+    await renderSignedIn(<GaragePanel />);
+
+    const section = await screen.findByRole("region", { name: "Vehicles" });
+    archived = true;
+    await user.click(within(section).getByRole("button", { name: "Show sold and archived" }));
+    const list = await within(section).findByRole("region", { name: "Sold and archived" });
+    expect(within(list).getByRole("link", { name: /Hero Splendor/ })).toHaveAttribute(
+      "href",
+      "/garage/v9",
+    );
+  });
+
   it("shows a load error with a retry", async () => {
     mockApi({ ...session, [`GET ${GA}`]: json({ detail: "Nope." }, 500) });
     await renderSignedIn(<GaragePanel />);

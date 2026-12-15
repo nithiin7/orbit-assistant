@@ -11,6 +11,7 @@ import {
   briefingFixture,
   withOverdueTask,
 } from "@/test/briefing";
+import { weeklyReview, weekPlan } from "@/test/review";
 import { renderSignedIn } from "@/test/session";
 
 import { TodayWidget } from "./today-widget";
@@ -64,6 +65,9 @@ function routes(ai: boolean) {
     "GET /api/v1/workspaces": json({ workspaces: [personal] }),
     "GET /api/v1/me/ai/settings": json(aiSettings(ai)),
     [`GET ${WS}/dashboard/today`]: json(overview),
+    [`GET ${WS}/reviews/pinned`]: json({
+      plan: weekPlan({ priorities: [{ title: "Finish the essay", task_id: null, done: false }] }),
+    }),
   };
 }
 
@@ -78,10 +82,30 @@ describe("TodayWidget summary", () => {
 
     await renderSignedIn(<TodayWidget />);
 
+    // The week's priorities are pinned to the greeting whatever AI's state.
+    expect(await screen.findByRole("checkbox", { name: "Finish the essay" })).toBeInTheDocument();
+
     expect(await screen.findByRole("link", { name: /Tasks due/ })).toBeInTheDocument();
     expect(screen.queryByText("Summarizing your day…")).toBeNull();
     const paths = api.mock.calls.map(([input]) => new URL(String(input)).pathname);
     expect(paths.some((path) => path.startsWith(BR))).toBe(false);
+  });
+
+  it("opens the weekly review in place of the greeting's details, and folds it away", async () => {
+    const user = userEvent.setup();
+    mockApi({ ...routes(false), [`GET ${WS}/reviews/week`]: json(weeklyReview()) });
+
+    await renderSignedIn(<TodayWidget />);
+    await user.click(await screen.findByRole("button", { name: "Open weekly review" }));
+
+    const review = await screen.findByRole("region", { name: "Weekly review" });
+    expect(
+      await within(review).findByRole("heading", { name: "Look back on your week" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Finish the essay" })).toBeNull();
+
+    await user.click(within(review).getByRole("button", { name: "Close the weekly review" }));
+    expect(await screen.findByRole("checkbox", { name: "Finish the essay" })).toBeInTheDocument();
   });
 
   it("summarizes the day once, keeping the details below", async () => {

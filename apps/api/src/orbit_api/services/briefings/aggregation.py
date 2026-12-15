@@ -244,7 +244,7 @@ def _task(task: Task, severity: Severity) -> BriefingTask:
     )
 
 
-def _event(occurrence: EventOccurrence, severity: Severity = "info") -> BriefingEvent:
+def briefing_event(occurrence: EventOccurrence, severity: Severity = "info") -> BriefingEvent:
     event = occurrence.event
     return BriefingEvent(
         ref=SourceRef(
@@ -266,7 +266,7 @@ def _event(occurrence: EventOccurrence, severity: Severity = "info") -> Briefing
     )
 
 
-def _event_order(occurrence: EventOccurrence) -> tuple[bool, datetime, str, str]:
+def event_order(occurrence: EventOccurrence) -> tuple[bool, datetime, str, str]:
     return (
         not occurrence.event.all_day,
         occurrence.start_at,
@@ -576,7 +576,7 @@ class BriefingAggregator:
             ),
         )
         confirmed = sorted(
-            (item for item in result.occurrences if item.status != "cancelled"), key=_event_order
+            (item for item in result.occurrences if item.status != "cancelled"), key=event_order
         )
         today = [
             item
@@ -593,7 +593,7 @@ class BriefingAggregator:
         later = [
             item for item in confirmed if not item.event.all_day and item.start_at >= window.end
         ]
-        events = [_event(item) for item in today]
+        events = [briefing_event(item) for item in today]
         conflicts = find_conflicts(events)
         clashing = {key for conflict in conflicts for key in (conflict.first, conflict.second)}
         events = [
@@ -621,7 +621,7 @@ class BriefingAggregator:
             events=tuple(events),
             time_blocks=tuple(blocks[:ITEM_LIMIT]),
             conflicts=tuple(conflicts),
-            upcoming=tuple(_event(item) for item in later[:ITEM_LIMIT]),
+            upcoming=tuple(briefing_event(item) for item in later[:ITEM_LIMIT]),
         )
 
     # Finance

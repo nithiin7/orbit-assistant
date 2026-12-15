@@ -18,7 +18,8 @@ Browser ──► apps/web (Next.js, :3000) ──HTTP/JSON──► apps/api (F
   [notes](#notes-and-knowledge-management), [calendar](#calendar-and-events),
   [habits](#habits-and-routines), [documents](#documents-and-the-personal-vault),
   [health and fitness](#health-and-fitness),
-  [dashboard](#daily-dashboard-and-command-center), [search](#universal-search),
+  [dashboard](#daily-dashboard-and-command-center), [weekly review](#weekly-review),
+  [search](#universal-search),
   [AI](#ai-intelligence-layer) and the [agent](#personal-agent-and-automation) (both off until
   each person turns them on), [integrations](#external-integrations), and
   [backup](#backup-restore-and-data-portability)).
@@ -2692,6 +2693,80 @@ day as of when it was prepared, as its footer says.
 - Scheduled preparation doesn't notify or write the summary; the dashboard writes it on the
   first visit after.
 - Briefing history and past dates are API-only (`GET /`, `GET /{date}`); the web shows today's.
+
+## Weekly review
+
+A guided look at one person's week, opened inside the dashboard greeting (no page or sidebar
+entry of its own) and served by `/api/v1/workspaces/{workspace_id}/reviews`. Code: `services/reviews/`, `repositories/reviews.py`
+and `review_plans.py`, `api/v1/reviews.py`; web `components/review/`, `hooks/use-weekly-review.ts`,
+`lib/review/`.
+
+### Review domain
+
+`WeeklyReviewService.review` reads the week live, like the briefing, and stores nothing. Each
+part loads on its own; one that fails is logged, rolled back, `null` in the response, and named
+in `unavailable`.
+
+- **Look back** (the seven days ending today, in the viewer's time zone): tasks completed since
+  the first day's start (newest 500 scanned), focus seconds and sessions by local day
+  (`FocusService.total`), habit periods met and missed from habit analytics (habits due in the
+  range, least kept first), each day's steps and sleep against the profile's targets (10,000
+  steps and eight hours without one), read as the person, and budgets in their current period.
+- **Clean up:** open tasks due before today (25, with a full `total`), and open tasks the person
+  snoozed from the briefing that are still snoozed (`briefing_snoozes` keys `task:<id>`). A task
+  snooze from its row menu leaves no marker (it moves the due date), so it shows as overdue or
+  upcoming instead.
+- **Look ahead** (tomorrow and the six days after): events from the calendar's range (all-day
+  and timed, cancelled ones left out, 25), open tasks due, and from the briefing aggregator over
+  a seven-day horizon (`build_briefing_aggregator`, with notes, shopping, health, routines, and
+  goals left out) reminders, payments, SIP installments and deposits, and people's dates.
+
+The greeting's "Open weekly review" button (or its "Plan next week" prompt) swaps the
+greeting's details for the review panel (`WeeklyReviewPanel`), which shows one step at a time
+(`back`, `clean`, `ahead`, `plan`, then `done`, held in component state). A finished review
+reopens on its finished screen; **Done** or the close button folds it away. Clean-up rows offer
+**Done** (complete), **Reschedule** (a new due date), **Snooze** (the shared snooze menu), and
+**Drop** (delete with Undo); each takes the row away at once and puts it back on failure.
+
+### Week plans
+
+`weekly_reviews` (migration 0059, RLS on PostgreSQL, unique per workspace, person, and
+`week_start`, a Monday) keeps up to three priorities (`{title, task_id, done}` as JSON), when
+the review was finished, and the AI summary. A review on Saturday or Sunday plans the coming
+week; on other days, this week. `PUT /reviews/plan` replaces the priorities and sets or clears
+`completed_at`; only this week and the next can be planned (422 otherwise). A task priority must
+name a task in the workspace (its title is used when none is given); its `done` is the task's
+state whenever it's read, and a deleted task leaves a plain priority. Plans are excluded from
+backups (a person's short-lived plan).
+
+**Pinned:** `GET /reviews/pinned` returns the plan whose priorities apply today: the latest with
+any for today's week or, from Saturday, the coming week. The dashboard greeting
+(`components/review/week-priorities.tsx`) lists them with checkboxes (a task priority
+completes or reopens its task; another is ticked on the plan) and, until the week being planned
+has a plan, prompts the review ("Plan next week" at the weekend, "Pick this week's priorities"
+on weekdays). Briefings copy them into `content.week_priorities` when prepared (through
+`BriefingPriorities`), so a plan saved later shows from the next preparation or a refresh; the
+briefing's AI summary sees them as a record block when Tasks is allowed.
+
+### Weekly review summary (AI)
+
+`POST /reviews/summary` (`services/reviews/narrative.py`) asks the person's chat provider for a
+headline and three to five sentences from the review as it is now, and keeps it on that week's
+plan (adding an empty plan if there's none). Gated like the briefing summary (`ai_errors`; 403
+when AI may read none of its modules). The same privacy rules: escaped records, only modules
+Settings → AI allows (tasks and focus need `tasks`; habits `habits`; steps and sleep `health`, as
+days the target was met, never counts or hours; budgets, payments, and SIPs `finance`, as names,
+percentages, statuses, and dates, never amounts; events `calendar`; reminders `reminders`;
+people's dates `people`). The web asks only when the person presses **Summarize my week**, and
+offers it only with AI ready.
+
+### Weekly review limitations
+
+- No scheduled nudge or notification: the review is prompted only on the dashboard.
+- It lives in the dashboard's Today greeting, so hiding that widget hides the review too.
+- Reminders that were snoozed, and tasks snoozed from their own menu, aren't listed as snoozed.
+- Lists hold at most 25 items (events, overdue, upcoming), and completed tasks are counted from
+  the newest 500.
 
 ## Universal search
 

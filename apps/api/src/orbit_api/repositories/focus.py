@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from orbit_api.db.models import FocusSessionModel
 from orbit_api.repositories.transaction import flush
-from orbit_api.services.focus.models import FocusSession, FocusSummary, TaskFocus
+from orbit_api.services.focus.models import FocusSession, FocusSummary, FocusTotal, TaskFocus
 
 
 class SqlFocusRepository:
@@ -54,3 +54,17 @@ class SqlFocusRepository:
                 for task_id, total, count in rows
             ),
         )
+
+    async def total(self, workspace_id: uuid.UUID, start: date, end: date) -> FocusTotal:
+        row = (
+            await self._session.execute(
+                select(
+                    func.coalesce(func.sum(FocusSessionModel.focused_seconds), 0), func.count()
+                ).where(
+                    FocusSessionModel.workspace_id == workspace_id,
+                    FocusSessionModel.day >= start,
+                    FocusSessionModel.day <= end,
+                )
+            )
+        ).one()
+        return FocusTotal(focused_seconds=int(row[0]), sessions=int(row[1]))

@@ -38,6 +38,7 @@ with an optional AI assistant that only sees what you allow.
 | Module                  | What you get                                                                                                                    |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | 🏠 **Dashboard**        | Today at a glance: a daily briefing (with an optional AI summary), agenda, due tasks, habits, payments, and widgets you arrange |
+| 🗓️ **Weekly review**    | Ten minutes on Sunday: look back on your week, tidy overdue tasks in one tap, see the week ahead, and pin three priorities      |
 | ✅ **Tasks**            | Lists, repeating tasks, a quick add that reads dates, repeats, and priority, a focus timer, and drag to reorder                 |
 | 🛒 **Shopping**         | Shopping lists you reorder by dragging, with gift ideas for the people in your life                                             |
 | 🔔 **Reminders**        | One-off and repeating reminders, in-app notifications, and optional push notifications                                          |

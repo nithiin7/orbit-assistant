@@ -34518,6 +34518,288 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/reviews/week": {
+      "get": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Your weekly review",
+        "description": "The last seven days (tasks finished, focus, habits, steps and sleep against your targets,\nbudgets), what needs cleaning up (overdue and snoozed tasks), the coming seven days\n(events, tasks, reminders, payments, SIPs, people's dates), and your plan for the week it\nplans. Read live each time; a part that can't be read is listed in `unavailable`.",
+        "operationId": "week_api_v1_workspaces__workspace_id__reviews_week_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where today is. Defaults to the user's preference, else UTC.",
+              "title": "Timezone"
+            },
+            "description": "Where today is. Defaults to the user's preference, else UTC."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyReviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/reviews/pinned": {
+      "get": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "This week's priorities",
+        "description": "The plan from your weekly review whose priorities apply today: this week's, or from the\nweekend before, the coming week's. `null` without one.",
+        "operationId": "pinned_api_v1_workspaces__workspace_id__reviews_pinned_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where today is. Defaults to the user's preference, else UTC.",
+              "title": "Timezone"
+            },
+            "description": "Where today is. Defaults to the user's preference, else UTC."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PinnedPlanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/reviews/plan": {
+      "put": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Save your plan for a week",
+        "description": "Replace the week's priorities (up to three) and say whether the review is finished.\nOnly this week and the next can be planned. A task priority's `done` follows its task.",
+        "operationId": "save_plan_api_v1_workspaces__workspace_id__reviews_plan_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeekPlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekPlanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace does not exist or is not accessible."
+          },
+          "409": {
+            "description": "The plan was saved at the same moment by another request."
+          },
+          "422": {
+            "description": "Another week, too many priorities, or an unknown task."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/reviews/summary": {
+      "post": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Write a summary of your weekly review with AI",
+        "description": "A headline and a few sentences, written by your AI provider from the review as it is now\nand kept with the week's plan. As with the briefing summary, the provider sees only modules\nSettings → AI allows, and never money amounts or health measurements.",
+        "operationId": "summarize_api_v1_workspaces__workspace_id__reviews_summary_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewSummaryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekPlanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace does not exist or is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up, or the plan was saved at that moment."
+          },
+          "403": {
+            "description": "AI may not read any of the review's modules."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/search": {
       "get": {
         "tags": [
@@ -48177,6 +48459,14 @@
             },
             "type": "array",
             "title": "Unavailable"
+          },
+          "week_priorities": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingWeekPriority"
+            },
+            "type": "array",
+            "title": "Week Priorities",
+            "description": "The week's priorities from the weekly review, as they were when the briefing was prepared; empty without a review, and in briefings prepared before it was added."
           }
         },
         "type": "object",
@@ -48199,7 +48489,8 @@
           "shopping",
           "investments",
           "people",
-          "unavailable"
+          "unavailable",
+          "week_priorities"
         ],
         "title": "BriefingContentResponse"
       },
@@ -50017,6 +50308,39 @@
           "completed"
         ],
         "title": "BriefingTimeBlock"
+      },
+      "BriefingWeekPriority": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id",
+            "description": "The task it is, if it was picked from tasks."
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done",
+            "description": "The task's state, else the person's own tick."
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "task_id",
+          "done"
+        ],
+        "title": "BriefingWeekPriority"
       },
       "BriefingWorkoutItem": {
         "properties": {
@@ -66739,6 +67063,26 @@
         ],
         "title": "PhotoResponse"
       },
+      "PinnedPlanResponse": {
+        "properties": {
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekPlanResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plan whose priorities apply today; `null` without one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan"
+        ],
+        "title": "PinnedPlanResponse"
+      },
       "PlaceLocation": {
         "properties": {
           "latitude": {
@@ -69723,6 +70067,523 @@
         "additionalProperties": false,
         "type": "object",
         "title": "RestoreUploadRequest"
+      },
+      "ReviewActivity": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewActivityDay"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Every day of the range, oldest first."
+          },
+          "steps_target": {
+            "type": "integer",
+            "title": "Steps Target",
+            "description": "The person's target, else 10,000."
+          },
+          "sleep_target_s": {
+            "type": "integer",
+            "title": "Sleep Target S",
+            "description": "The person's target, else eight hours."
+          },
+          "steps_days_met": {
+            "type": "integer",
+            "title": "Steps Days Met"
+          },
+          "sleep_days_met": {
+            "type": "integer",
+            "title": "Sleep Days Met"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "steps_target",
+          "sleep_target_s",
+          "steps_days_met",
+          "sleep_days_met"
+        ],
+        "title": "ReviewActivity"
+      },
+      "ReviewActivityDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "steps": {
+            "type": "integer",
+            "title": "Steps"
+          },
+          "sleep_s": {
+            "type": "integer",
+            "title": "Sleep S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "steps",
+          "sleep_s"
+        ],
+        "title": "ReviewActivityDay"
+      },
+      "ReviewCleanUp": {
+        "properties": {
+          "overdue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewTaskListResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Open tasks due before today."
+          },
+          "snoozed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewTaskListResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Open tasks snoozed from the briefing and still snoozed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "overdue",
+          "snoozed"
+        ],
+        "title": "ReviewCleanUp"
+      },
+      "ReviewFocus": {
+        "properties": {
+          "focused_seconds": {
+            "type": "integer",
+            "title": "Focused Seconds"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "focused_seconds",
+          "sessions"
+        ],
+        "title": "ReviewFocus"
+      },
+      "ReviewHabitItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "met": {
+            "type": "integer",
+            "title": "Met",
+            "description": "Due periods kept in the range."
+          },
+          "missed": {
+            "type": "integer",
+            "title": "Missed"
+          },
+          "current_streak": {
+            "type": "integer",
+            "title": "Current Streak"
+          },
+          "streak_unit": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Streak Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "met",
+          "missed",
+          "current_streak",
+          "streak_unit"
+        ],
+        "title": "ReviewHabitItem"
+      },
+      "ReviewHabits": {
+        "properties": {
+          "habits": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewHabitItem"
+            },
+            "type": "array",
+            "title": "Habits",
+            "description": "Habits due in the range, least kept first."
+          },
+          "met": {
+            "type": "integer",
+            "title": "Met"
+          },
+          "missed": {
+            "type": "integer",
+            "title": "Missed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "habits",
+          "met",
+          "missed"
+        ],
+        "title": "ReviewHabits"
+      },
+      "ReviewLookAhead": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "Tomorrow; the range is seven days."
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "events": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BriefingEventItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Events",
+            "description": "At most 25, soonest first."
+          },
+          "tasks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewTaskListResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Open tasks due in the range."
+          },
+          "reminders": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BriefingReminders"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payments": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BriefingPayments"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bills, loans, and other payments due."
+          },
+          "investments": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BriefingInvestments"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SIP installments due and deposits maturing."
+          },
+          "people": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BriefingPeople"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Birthdays, anniversaries, and other dates."
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "events",
+          "tasks",
+          "reminders",
+          "payments",
+          "investments",
+          "people"
+        ],
+        "title": "ReviewLookAhead"
+      },
+      "ReviewLookBack": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "Today; the range is seven days."
+          },
+          "completed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewTaskListResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tasks completed in the range; `null` when a part is unavailable."
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewFocus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "habits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewHabits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewActivity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budgets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BriefingBudgets"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Budgets in their current period."
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "completed",
+          "focus",
+          "habits",
+          "activity",
+          "budgets"
+        ],
+        "title": "ReviewLookBack"
+      },
+      "ReviewNarrativeResponse": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "modules": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "tasks",
+                "notes",
+                "calendar",
+                "reminders",
+                "habits",
+                "documents",
+                "finance",
+                "health",
+                "watchlist",
+                "people"
+              ]
+            },
+            "type": "array",
+            "title": "Modules",
+            "description": "The modules the provider was given; AI permissions left out the rest."
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "title": "Processing"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "summary",
+          "modules",
+          "provider_name",
+          "model",
+          "processing",
+          "generated_at"
+        ],
+        "title": "ReviewNarrativeResponse"
+      },
+      "ReviewSummaryRequest": {
+        "properties": {
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "Where today is. Defaults to the user's preference, else UTC."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReviewSummaryRequest"
+      },
+      "ReviewTaskItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Priority"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "priority",
+          "due_date",
+          "completed_at"
+        ],
+        "title": "ReviewTaskItem"
+      },
+      "ReviewTaskListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewTaskItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Every matching task; `items` holds at most 25."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "ReviewTaskListResponse"
       },
       "RewardItemRequest": {
         "properties": {
@@ -82681,6 +83542,219 @@
           "total_ml"
         ],
         "title": "WaterTotalResponse"
+      },
+      "WeekPlanRequest": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start",
+            "description": "The Monday of this week or the next."
+          },
+          "priorities": {
+            "items": {
+              "$ref": "#/components/schemas/WeekPriorityInput"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Priorities"
+          },
+          "completed": {
+            "type": "boolean",
+            "title": "Completed",
+            "description": "Whether the review is finished."
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "Where today is. Defaults to the user's preference, else UTC."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week_start",
+          "priorities",
+          "completed"
+        ],
+        "title": "WeekPlanRequest"
+      },
+      "WeekPlanResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start",
+            "description": "The Monday of the week the plan is for."
+          },
+          "priorities": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingWeekPriority"
+            },
+            "type": "array",
+            "title": "Priorities"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At",
+            "description": "When the review was finished, if it was."
+          },
+          "narrative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewNarrativeResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The AI-written summary, if one was asked for."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "week_start",
+          "priorities",
+          "completed_at",
+          "narrative",
+          "updated_at"
+        ],
+        "title": "WeekPlanResponse"
+      },
+      "WeekPriorityInput": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "description": "Required unless `task_id` is set; then empty uses the task's title."
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id",
+            "description": "A task in this workspace, if picked from tasks."
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done",
+            "description": "Your own tick; a task's state is used instead when set."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "task_id",
+          "done"
+        ],
+        "title": "WeekPriorityInput"
+      },
+      "WeeklyReviewResponse": {
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start",
+            "description": "The Monday of the week being planned: the coming one on Saturday and Sunday, else this one."
+          },
+          "look_back": {
+            "$ref": "#/components/schemas/ReviewLookBack"
+          },
+          "clean_up": {
+            "$ref": "#/components/schemas/ReviewCleanUp"
+          },
+          "look_ahead": {
+            "$ref": "#/components/schemas/ReviewLookAhead"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekPlanResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The saved plan for `week_start`, if any."
+          },
+          "unavailable": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "tasks",
+                "focus",
+                "habits",
+                "activity",
+                "budgets",
+                "calendar",
+                "reminders",
+                "payments",
+                "investments",
+                "people"
+              ]
+            },
+            "type": "array",
+            "title": "Unavailable",
+            "description": "Parts that couldn't be read."
+          }
+        },
+        "type": "object",
+        "required": [
+          "today",
+          "timezone",
+          "week_start",
+          "look_back",
+          "clean_up",
+          "look_ahead",
+          "plan",
+          "unavailable"
+        ],
+        "title": "WeeklyReviewResponse"
       },
       "WeightPointResponse": {
         "properties": {

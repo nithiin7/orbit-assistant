@@ -85,23 +85,36 @@ function GaragePage({ workspaceId }: { workspaceId: string }) {
         >
           {addAction}
         </EmptyState>
-        <ArchivedToggle open={showArchived} onToggle={() => setShowArchived((open) => !open)} />
-        {showArchived ? <ArchivedVehicles workspaceId={workspaceId} /> : null}
+        <div className="mt-4 flex flex-col items-center gap-3">
+          <ArchivedToggle open={showArchived} onToggle={() => setShowArchived((open) => !open)} />
+          {showArchived ? <ArchivedVehicles workspaceId={workspaceId} /> : null}
+        </div>
       </>
     );
   } else {
     content = (
       <div className="space-y-6">
-        <GarageHero vehicles={vehicles.data} />
-        <AttentionList vehicles={vehicles.data} />
+        {/* On wide pages the summary and what needs attention sit side by side. */}
+        <div
+          className={cn(
+            "grid items-start gap-6",
+            attentionItems(vehicles.data).length > 0 &&
+              "@5xl/garage:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
+          )}
+        >
+          <GarageHero vehicles={vehicles.data} />
+          <AttentionList vehicles={vehicles.data} />
+        </div>
         <section aria-labelledby="garage-vehicles" className="space-y-3">
-          <h2 id="garage-vehicles" className="text-lg font-semibold tracking-tight">
-            Vehicles
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="garage-vehicles" className="text-lg font-semibold tracking-tight">
+              Vehicles
+            </h2>
+            <ArchivedToggle open={showArchived} onToggle={() => setShowArchived((open) => !open)} />
+          </div>
           <VehicleGrid vehicles={vehicles.data} />
+          {showArchived ? <ArchivedVehicles workspaceId={workspaceId} /> : null}
         </section>
-        <ArchivedToggle open={showArchived} onToggle={() => setShowArchived((open) => !open)} />
-        {showArchived ? <ArchivedVehicles workspaceId={workspaceId} /> : null}
       </div>
     );
   }
@@ -132,7 +145,8 @@ function Shell({ actions, children }: { actions?: ReactNode; children: ReactNode
 
 function VehicleGrid({ vehicles }: { vehicles: readonly VehicleSummary[] }) {
   return (
-    <ul className="grid gap-4 @2xl/garage:grid-cols-2 @6xl/garage:grid-cols-3">
+    // Columns of a steady width: wide pages get more cards per row, not stretched ones.
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-4">
       {vehicles.map((summary) => (
         <li key={summary.vehicle.id} className="flex">
           <VehicleCard summary={summary} />
@@ -154,7 +168,7 @@ function GarageHero({ vehicles }: { vehicles: readonly VehicleSummary[] }) {
     <section
       aria-label="Garage summary"
       className={cn(
-        "relative overflow-hidden rounded-2xl border bg-linear-to-br via-card to-card p-5 shadow-elevation-1 @3xl/garage:p-6",
+        "relative self-stretch overflow-hidden rounded-2xl border bg-linear-to-br via-card to-card p-5 shadow-elevation-1 @3xl/garage:p-6",
         allGood ? "from-success/15" : "from-brand-subtle/80",
       )}
     >
@@ -235,13 +249,14 @@ function ArchivedVehicles({ workspaceId }: { workspaceId: string }) {
     return <p className="text-sm text-muted-foreground">Nothing archived.</p>;
   }
   return (
-    <section aria-label="Sold and archived" className="space-y-2">
-      <ul className="divide-y rounded-2xl border bg-card">
+    <section aria-label="Sold and archived" className="w-full space-y-2 pt-2">
+      <h3 className="text-sm font-medium text-muted-foreground">Sold and archived</h3>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-2">
         {vehicles.data.map(({ vehicle }) => (
           <li key={vehicle.id}>
             <Link
               href={garageHref(vehicle.id)}
-              className="flex items-center justify-between gap-3 px-4 py-3 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="truncate">{vehicleName(vehicle)}</span>
               <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -258,8 +273,11 @@ function GarageSkeleton() {
     <div className="space-y-6">
       <span className="sr-only">Loading your garage…</span>
       <HeroSkeleton />
-      <Skeleton className="h-6 w-28" />
-      <div className="grid gap-4 @2xl/garage:grid-cols-2 @6xl/garage:grid-cols-3">
+      <div className="flex items-center justify-between gap-2">
+        <Skeleton className="h-6 w-28" />
+        <Skeleton className="h-8 w-48" />
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-4">
         {[0, 1].map((key) => (
           <Skeleton key={key} className="h-80 rounded-2xl" />
         ))}

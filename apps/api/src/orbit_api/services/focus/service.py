@@ -16,6 +16,7 @@ from orbit_api.services.focus.models import (
     FocusSession,
     FocusSessionDraft,
     FocusSummary,
+    FocusTotal,
     InvalidFocusSessionError,
 )
 from orbit_api.services.tasks.models import Task, TaskNotFoundError
@@ -32,6 +33,10 @@ class FocusRepository(Protocol):
     async def add(self, session: FocusSession) -> None: ...
 
     async def summary(self, workspace_id: uuid.UUID, today: date) -> FocusSummary: ...
+
+    async def total(self, workspace_id: uuid.UUID, start: date, end: date) -> FocusTotal:
+        """Sessions on local days `start` to `end`, inclusive."""
+        ...
 
 
 class TaskLookup(Protocol):
@@ -76,6 +81,10 @@ class FocusService:
 
     async def summary(self, workspace_id: uuid.UUID, today: date | None = None) -> FocusSummary:
         return await self._sessions.summary(workspace_id, today or self._clock().date())
+
+    async def total(self, workspace_id: uuid.UUID, start: date, end: date) -> FocusTotal:
+        """Focus on local days `start` to `end`, inclusive."""
+        return await self._sessions.total(workspace_id, start, end)
 
 
 def _check(draft: FocusSessionDraft, now: datetime) -> None:

@@ -15,6 +15,8 @@ import {
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
+import { WeekPriorities } from "@/components/review/week-priorities";
+import { WeeklyReviewPanel } from "@/components/review/weekly-review-view";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
@@ -26,6 +28,7 @@ import { calendarHref } from "@/lib/calendar";
 import { firstName, formatDayHeading, greeting, hourIn } from "@/lib/dashboard";
 import { useCurrentUser } from "@/providers/auth";
 import { cn } from "@/utils/common";
+import { localParts } from "@/utils/time-zones";
 
 import { BriefingSettingsDialog } from "./briefing-settings-dialog";
 import { DaySummary, SummaryFailed, SummaryWriting } from "./day-summary";
@@ -41,6 +44,10 @@ export function TodayWidget() {
   const daily = useDailySummary();
   const snooze = useSnooze();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The weekly review opens in the greeting, in place of the day's summary and details.
+  const [reviewing, setReviewing] = useState(false);
+  // After the review folds away, the greeting's details ease back in rather than snapping.
+  const [returned, setReturned] = useState(false);
   const name = firstName(user.display_name);
   const hour = hourIn(timeZone);
   const hello = `${greeting(hour)}${name ? `, ${name}` : ""}`;
@@ -83,36 +90,51 @@ export function TodayWidget() {
           </Button>
         </div>
 
-        {daily.summary.status === "writing" ? <SummaryWriting /> : null}
-        {daily.summary.status === "ready" ? (
-          <DaySummary
-            briefing={daily.summary.briefing}
-            timeZone={timeZone}
-            onRefresh={daily.refresh}
-            onSettings={() => setSettingsOpen(true)}
-            onSnooze={snooze.briefingItem}
+        {reviewing ? (
+          <WeeklyReviewPanel
+            onClose={() => {
+              setReviewing(false);
+              setReturned(true);
+            }}
           />
-        ) : null}
-        {daily.summary.status === "failed" ? (
-          <SummaryFailed message={daily.summary.message} onRetry={daily.retry} />
-        ) : null}
-
-        {resource.status === "loading" ? (
-          <div className="relative mt-5 grid grid-cols-2 gap-3 @2xl/today:grid-cols-4">
-            <span className="sr-only">Loading today’s overview…</span>
-            {[0, 1, 2, 3].map((item) => (
-              <Skeleton key={item} className="h-[5.5rem] rounded-xl" />
-            ))}
-          </div>
-        ) : resource.status === "error" ? (
-          <div role="alert" className="mt-5 flex flex-wrap items-center gap-3">
-            <p className="text-sm text-muted-foreground">{resource.message}</p>
-            <Button variant="outline" size="sm" onClick={reload}>
-              Try again
-            </Button>
-          </div>
         ) : (
-          <TodayContent overview={resource.data} timeZone={timeZone} />
+          <div className={cn(returned && "animate-page-in")}>
+            {daily.summary.status === "writing" ? <SummaryWriting /> : null}
+            {daily.summary.status === "ready" ? (
+              <DaySummary
+                briefing={daily.summary.briefing}
+                timeZone={timeZone}
+                onRefresh={daily.refresh}
+                onSettings={() => setSettingsOpen(true)}
+                onSnooze={snooze.briefingItem}
+              />
+            ) : null}
+            {daily.summary.status === "failed" ? (
+              <SummaryFailed message={daily.summary.message} onRetry={daily.retry} />
+            ) : null}
+            <WeekPriorities
+              today={localParts(new Date(), timeZone).date}
+              onReview={() => setReviewing(true)}
+            />
+
+            {resource.status === "loading" ? (
+              <div className="relative mt-5 grid grid-cols-2 gap-3 @2xl/today:grid-cols-4">
+                <span className="sr-only">Loading today’s overview…</span>
+                {[0, 1, 2, 3].map((item) => (
+                  <Skeleton key={item} className="h-[5.5rem] rounded-xl" />
+                ))}
+              </div>
+            ) : resource.status === "error" ? (
+              <div role="alert" className="mt-5 flex flex-wrap items-center gap-3">
+                <p className="text-sm text-muted-foreground">{resource.message}</p>
+                <Button variant="outline" size="sm" onClick={reload}>
+                  Try again
+                </Button>
+              </div>
+            ) : (
+              <TodayContent overview={resource.data} timeZone={timeZone} />
+            )}
+          </div>
         )}
       </Card>
       {settingsOpen ? (

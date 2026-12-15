@@ -56,6 +56,7 @@ from orbit_api.repositories.reminders import (
     SqlReminderRepository,
     build_task_service,
 )
+from orbit_api.repositories.reviews import build_weekly_review_service
 from orbit_api.repositories.search.history import build_search_history
 from orbit_api.repositories.search.providers import build_universal_search
 from orbit_api.repositories.shopping import SqlShoppingItemRepository, SqlShoppingListRepository
@@ -104,6 +105,7 @@ from orbit_api.services.planning.service import PlanningService
 from orbit_api.services.push.models import PushSender
 from orbit_api.services.push.service import PushService
 from orbit_api.services.reminders.service import ReminderService
+from orbit_api.services.reviews.service import WeeklyReviewService
 from orbit_api.services.search.history import SearchHistoryService
 from orbit_api.services.search.service import SearchService
 from orbit_api.services.search.universal import UniversalSearchService
@@ -571,6 +573,15 @@ def get_briefing_snoozes(session: SessionDep) -> BriefingSnoozes:
 
 
 BriefingSnoozesDep = Annotated[BriefingSnoozes, Depends(get_briefing_snoozes)]
+
+
+def get_weekly_review_service(
+    session: SessionDep, store: AttachmentStoreDep
+) -> WeeklyReviewService:
+    return build_weekly_review_service(session, store)
+
+
+WeeklyReviewServiceDep = Annotated[WeeklyReviewService, Depends(get_weekly_review_service)]
 
 
 def get_search_service(

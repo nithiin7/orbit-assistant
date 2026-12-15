@@ -575,6 +575,16 @@ class BriefingSummary:
 
 
 @dataclass(frozen=True, slots=True)
+class WeekPriority:
+    """One of the priorities the person chose in their weekly review, as it stood when the
+    briefing was prepared. `done` is the linked task's state, else the person's own tick."""
+
+    title: str
+    task_id: uuid.UUID | None
+    done: bool
+
+
+@dataclass(frozen=True, slots=True)
 class BriefingContent:
     """The snapshot. A section is `None` exactly when its source is unavailable."""
 
@@ -599,6 +609,8 @@ class BriefingContent:
     shopping: ShoppingSection | None = None
     investments: InvestmentSection | None = None
     people: PeopleSection | None = None
+    # The week's priorities from the weekly review; empty without one, and in older snapshots.
+    week_priorities: tuple[WeekPriority, ...] = field(default=())
 
 
 # Settings

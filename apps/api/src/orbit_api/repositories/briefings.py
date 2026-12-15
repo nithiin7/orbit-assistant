@@ -36,6 +36,7 @@ from orbit_api.repositories.reminders import (
     SqlReminderRepository,
     build_task_service,
 )
+from orbit_api.repositories.review_plans import build_plan_reader
 from orbit_api.repositories.shopping import SqlShoppingItemRepository, SqlShoppingListRepository
 from orbit_api.repositories.tasks import SqlTaskRepository
 from orbit_api.repositories.transaction import SqlTransaction, flush
@@ -56,6 +57,7 @@ from orbit_api.services.briefings.models import (
 from orbit_api.services.briefings.service import BriefingService, ScheduledBriefing
 from orbit_api.services.briefings.snoozes import BriefingSnoozes
 from orbit_api.services.reminders.service import ReminderService
+from orbit_api.services.reviews.service import BriefingPriorities
 from orbit_api.services.shopping.service import ShoppingService
 from orbit_api.system.attachment_store import FileAttachmentStore
 from orbit_api.utils.clock import utc_now
@@ -348,16 +350,16 @@ def build_briefing_snoozes(session: AsyncSession) -> BriefingSnoozes:
     return BriefingSnoozes(SqlBriefingSnoozes(session), SqlTransaction(session))
 
 
-def build_briefing_service(
+def build_briefing_aggregator(
     session: AsyncSession,
     files: FileAttachmentStore,
     clock: Callable[[], datetime] | None = None,
-) -> BriefingService:
-    """Briefings over the modules' own services, all sharing `session`'s transaction. Used by
-    the API per request, by the agent's briefing tool, and by the worker."""
+) -> BriefingAggregator:
+    """The aggregator over the modules' own services, all sharing `session`'s transaction.
+    Briefings and the weekly review read through it."""
     now = clock or utc_now
     transaction = SqlTransaction(session)
-    aggregator = BriefingAggregator(
+    return BriefingAggregator(
         tasks=build_task_service(session, transaction, now),
         calendar=build_calendar_service(session, clock),
         reminders=ReminderService(
@@ -382,10 +384,21 @@ def build_briefing_service(
         transaction=transaction,
         clock=now,
     )
+
+
+def build_briefing_service(
+    session: AsyncSession,
+    files: FileAttachmentStore,
+    clock: Callable[[], datetime] | None = None,
+) -> BriefingService:
+    """Briefings over the modules' own services, all sharing `session`'s transaction. Used by
+    the API per request, by the agent's briefing tool, and by the worker."""
+    now = clock or utc_now
     return BriefingService(
         SqlBriefingRepository(session),
         SqlBriefingSettings(session),
-        aggregator,
-        transaction,
+        build_briefing_aggregator(session, files, clock),
+        SqlTransaction(session),
         clock=now,
+        priorities=BriefingPriorities(build_plan_reader(session)),
     )

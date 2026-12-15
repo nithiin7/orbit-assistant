@@ -35,6 +35,7 @@ from orbit_api.api.v1 import (
     planning,
     push,
     reminders,
+    reviews,
     search,
     shopping,
     statements,
@@ -84,6 +85,7 @@ router.include_router(documents.router)
 router.include_router(fitness.router)
 router.include_router(dashboard.router)
 router.include_router(briefings.router)
+router.include_router(reviews.router)
 router.include_router(search.router)
 router.include_router(storage.router)
 router.include_router(agent.router)
