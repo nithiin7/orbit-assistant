@@ -20,6 +20,7 @@ import {
   viewOf,
 } from "@/lib/fitness";
 
+import { MedicationsView } from "../medications/medications-view";
 import { ActivityDialog, ActivityView } from "./activity";
 import { BodyView, MeasurementDialog } from "./body";
 import { ExerciseDetail } from "./exercises";
@@ -283,6 +284,8 @@ function View({
       return <WaterView workspaceId={workspaceId} today={today} />;
     case "activity":
       return <ActivityView workspaceId={workspaceId} today={today} />;
+    case "medications":
+      return <MedicationsView workspaceId={workspaceId} today={today} timeZone={timeZone} />;
     case "goals":
       return <GoalsView workspaceId={workspaceId} today={today} />;
     case "progress":

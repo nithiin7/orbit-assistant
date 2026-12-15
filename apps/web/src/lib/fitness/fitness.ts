@@ -64,6 +64,7 @@ export type FitnessView =
   | "nutrition"
   | "water"
   | "activity"
+  | "medications"
   | "goals"
   | "progress"
   | "settings";
@@ -77,6 +78,7 @@ export const FITNESS_VIEWS: readonly Option<FitnessView>[] = [
   { value: "water", label: "Water" },
   { value: "body", label: "Body" },
   { value: "activity", label: "Activity" },
+  { value: "medications", label: "Medications" },
   { value: "goals", label: "Goals" },
   { value: "progress", label: "Progress" },
   { value: "settings", label: "Settings" },
@@ -90,7 +92,7 @@ export const FITNESS_VIEW_GROUPS: readonly {
   { label: null, views: ["overview"] },
   // Exercises is a tab inside Workouts, so it has no rail entry of its own.
   { label: "Train", views: ["workouts", "templates"] },
-  { label: "Track daily", views: ["nutrition", "water", "body", "activity"] },
+  { label: "Track daily", views: ["nutrition", "water", "body", "activity", "medications"] },
   { label: "Review", views: ["goals", "progress"] },
   { label: null, views: ["settings"] },
 ];
@@ -108,6 +110,8 @@ export const FITNESS_VIEW_HINTS: Record<FitnessView, string> = {
   water: "Optional. Tap to add a glass and see how close you are to your target.",
   body: "Optional. Record your weight and measurements now and then to see the trend.",
   activity: "Optional. Steps, runs, walks, and other movement outside your workouts.",
+  medications:
+    "Optional. What you take and when: tick off each dose, get reminders, and see when to refill.",
   goals: "Set a target, like a body weight or a lift, and see if you’re on pace.",
   progress: "Personal records, weekly volume, and which muscles you’ve trained.",
   settings: "Units, daily targets, and which sections show on Today.",

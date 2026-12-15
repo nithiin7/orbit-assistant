@@ -2588,7 +2588,7 @@ reference.
 ### Health in the web app
 
 - `components/fitness/`, `?view=` overview, workouts, exercises, templates, body, nutrition,
-  water, activity, goals, progress, settings; details `?workout=`, `?exercise=`, `?goal=`; rail
+  water, activity, medications (`components/medications/`), goals, progress, settings; details `?workout=`, `?exercise=`, `?goal=`; rail
   from `@5xl/health`; hints `FITNESS_VIEW_HINTS`. Logger saves set fields on blur.
 - Starter templates (`src/lib/fitness/starter-templates.ts`) reference built-in keys, matched via
   `builtin_key` (archived skipped), saved as ordinary templates.
@@ -2602,9 +2602,48 @@ reference.
   18:00, or anything while the day is empty. The "Steps & sleep" quick action opens the same
   dialog as Health.
 
+### Medications
+
+A person's medicines, doses, and stock, part of Health. A log, not medical advice: no dosing
+guidance, interaction checks, or AI. Code `services/medications/` (pure rules in `schedule.py`),
+`repositories/medications.py`, `api/v1/medications.py`, migration `0064_create_medications`;
+backed up with Health (`fitness`).
+
+- Tables `medications`, `medication_times`, `medication_doses`; rows carry `user_id` and
+  `workspace_id` and every query filters both, so another member gets 404.
+- **Kinds**: `scheduled` (local times, up to 8, on chosen weekdays, a `weekdays` bitmask with
+  Monday as bit 0, between `start_on` and optional `end_on`, in the medication's zone) or
+  `as_needed` (no times; optional `max_per_day` shown as a guide, never enforced).
+- **Doses**: `taken` or `skipped`. A scheduled dose names its slot (day and time; one log per
+  slot, logging again replaces it); an as-needed or extra dose has none, and only a scheduled
+  dose can be skipped. Missed doses are never stored: an unlogged slot is `due` once its time
+  passes, `missed` once its day ends, otherwise `upcoming`. Stopping (archiving) hides the
+  medication from that day on and keeps its history.
+- **Stock** (optional, thousandths of the unit): each taken dose lowers it (never below zero);
+  undoing it or changing it to skipped puts it back; `POST …/refill` adds. Days left =
+  stock × 7 ÷ units per week (scheduled only); low when under one dose or within `refill_days`.
+- **Reminder**: one managed reminder per medication (`reminders.medication_id`, "Managed in
+  Health"), pointed at the next scheduled dose not logged yet in the same transaction as every
+  change, and moved on by the worker after delivery. Without `show_name` (the default) it says
+  only "Time for your medication", so notifications and push never name the medicine; low
+  stock adds "Running low: refill soon." It opens `/health?view=medications`.
+- **API** under `/api/v1/workspaces/{workspace_id}/medications`: list (`?archived=`), create,
+  get, patch (`archived`), delete, `/{id}/refill`, `/{id}/doses` (log), `/{id}/doses/{dose}`
+  (undo), `/day?date=` (scheduled slots by time, plus as-needed doses that day) and
+  `/history?start=&end=` (per-day scheduled, taken, skipped, missed, ≤ 366 days, and the doses).
+- **Web**: Health → Medications (`?view=medications`): the day's doses by time with Taken, Skip,
+  and Undo, as-needed medications with "Log a dose" against their daily guide, and the
+  medications with schedule, stock, and a Refill soon badge; a menu edits, refills, stops, or
+  deletes (confirmed).
+  "Last 30 days" shows taken % (taken over taken, skipped, and missed; today's doses still to
+  come don't count), days in a row with every dose taken (empty days are passed over, today
+  doesn't break it), missed and skipped counts, and a cell per day (`adherenceSummary` in
+  `lib/medications`). As-needed doses aren't part of adherence.
+
 ### Health limitations
 
-- No device, app, food-database, or barcode integrations; no medical features; AI only drafts.
+- No device, app, food-database, drug-database, or barcode integrations; no medical advice
+  (medications are a log only); AI only drafts.
   Activity entries carry `source = 'manual'` so a future import (Apple Health through a
   Shortcut or export, Android Health Connect through a companion app) can be told apart.
 - Habit sync applies only after linking, to records saved from then on; only steps and water

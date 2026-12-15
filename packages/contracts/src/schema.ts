@@ -2585,6 +2585,142 @@ export interface paths {
         patch: operations["update_fuel_api_v1_workspaces__workspace_id__garage_vehicles__vehicle_id__fuel__entry_id__patch"];
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/medications/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a day's doses
+         * @description The scheduled doses on a day by time, with their state, and the as-needed medications
+         *     with the doses taken that day.
+         */
+        get: operations["get_day_api_v1_workspaces__workspace_id__medications_day_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/medications/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get adherence over a range */
+        get: operations["get_history_api_v1_workspaces__workspace_id__medications_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/medications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List your medications */
+        get: operations["list_medications_api_v1_workspaces__workspace_id__medications_get"];
+        put?: never;
+        /** Add a medication */
+        post: operations["create_medication_api_v1_workspaces__workspace_id__medications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/medications/{medication_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a medication */
+        get: operations["get_medication_api_v1_workspaces__workspace_id__medications__medication_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a medication
+         * @description Deletes its doses and reminder too. To keep the history, stop it instead.
+         */
+        delete: operations["delete_medication_api_v1_workspaces__workspace_id__medications__medication_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update or stop a medication */
+        patch: operations["update_medication_api_v1_workspaces__workspace_id__medications__medication_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/medications/{medication_id}/refill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add to a medication's stock */
+        post: operations["refill_medication_api_v1_workspaces__workspace_id__medications__medication_id__refill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/medications/{medication_id}/doses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log a dose taken or skipped
+         * @description Taking a dose lowers tracked stock. Logging a scheduled dose again replaces the earlier
+         *     log.
+         */
+        post: operations["log_dose_api_v1_workspaces__workspace_id__medications__medication_id__doses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/medications/{medication_id}/doses/{dose_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Undo a logged dose
+         * @description A taken dose goes back into stock, and a scheduled one is due again.
+         */
+        delete: operations["delete_dose_api_v1_workspaces__workspace_id__medications__medication_id__doses__dose_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/reminders": {
         parameters: {
             query?: never;
@@ -13735,6 +13871,100 @@ export interface components {
             notes: string;
             reminder?: components["schemas"]["ReminderSettingsRequest"] | null;
         };
+        /** CreateMedicationRequest */
+        CreateMedicationRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Strength
+             * @description Free text such as `500 mg`.
+             * @default
+             */
+            strength: string;
+            /**
+             * Unit
+             * @default tablet
+             * @enum {string}
+             */
+            unit: "tablet" | "capsule" | "ml" | "drop" | "puff" | "application" | "injection" | "patch" | "unit";
+            /**
+             * Dose Milli
+             * @description One dose: 1 tablet is 1000.
+             * @default 1000
+             */
+            dose_milli: number;
+            /**
+             * Instructions
+             * @description Such as `after food`.
+             * @default
+             */
+            instructions: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Kind
+             * @description `scheduled` at set times on chosen days, or `as_needed`.
+             * @default scheduled
+             * @enum {string}
+             */
+            kind: "scheduled" | "as_needed";
+            /**
+             * Times
+             * @description Scheduled only.
+             */
+            times?: string[];
+            /**
+             * Weekdays
+             * @description Scheduled only; every day if omitted. Must be omitted or empty when taken as needed.
+             */
+            weekdays?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[] | null;
+            /**
+             * Max Per Day
+             * @description As needed only: a guide shown when logging, never enforced.
+             */
+            max_per_day?: number | null;
+            /**
+             * Start On
+             * @description Today if omitted.
+             */
+            start_on?: string | null;
+            /**
+             * End On
+             * @description The last day, for a course.
+             */
+            end_on?: string | null;
+            /**
+             * Stock Milli
+             * @description Null to not track stock.
+             */
+            stock_milli?: number | null;
+            /**
+             * Refill Days
+             * @description Flag low stock when this many days of supply are left.
+             * @default 7
+             */
+            refill_days: number;
+            /**
+             * Reminders
+             * @description Remind at each scheduled dose.
+             * @default true
+             */
+            reminders: boolean;
+            /**
+             * Show Name
+             * @description Name the medication in reminders; otherwise they say only that a dose is due.
+             * @default false
+             */
+            show_name: boolean;
+            /**
+             * Timezone
+             * @description The zone the times are in; the user's zone if omitted.
+             */
+            timezone?: string | null;
+        };
         /**
          * CreateNoteRequest
          * @description A new note. Give `content` (an editor document) or `text` (plain text, one paragraph per
@@ -17946,6 +18176,38 @@ export interface components {
             meal: "breakfast" | "lunch" | "dinner" | "snack" | "other";
         };
         /**
+         * LogMedicationDoseRequest
+         * @description A scheduled dose names its slot (`scheduled_on` and `scheduled_time`); logging the same
+         *     slot again replaces the earlier log. Without a slot it's an as-needed or extra dose.
+         */
+        LogMedicationDoseRequest: {
+            /**
+             * Status
+             * @default taken
+             * @enum {string}
+             */
+            status: "taken" | "skipped";
+            /** Scheduled On */
+            scheduled_on?: string | null;
+            /** Scheduled Time */
+            scheduled_time?: string | null;
+            /**
+             * Taken At
+             * @description Now if omitted.
+             */
+            taken_at?: string | null;
+            /**
+             * Amount Milli
+             * @description One dose if omitted; ignored when skipped.
+             */
+            amount_milli?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
          * LogSessionRequest
          * @description A workout that already happened, recorded as completed.
          */
@@ -18142,6 +18404,241 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** MedicationAdherenceDay */
+        MedicationAdherenceDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Scheduled */
+            scheduled: number;
+            /** Taken */
+            taken: number;
+            /** Skipped */
+            skipped: number;
+            /** Missed */
+            missed: number;
+        };
+        /** MedicationAsNeededResponse */
+        MedicationAsNeededResponse: {
+            summary: components["schemas"]["MedicationSummaryResponse"];
+            /**
+             * Doses
+             * @description Doses taken that day.
+             */
+            doses: components["schemas"]["MedicationDoseResponse"][];
+        };
+        /** MedicationDayResponse */
+        MedicationDayResponse: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Slots
+             * @description Scheduled doses, by time.
+             */
+            slots: components["schemas"]["MedicationSlotResponse"][];
+            /** As Needed */
+            as_needed: components["schemas"]["MedicationAsNeededResponse"][];
+        };
+        /** MedicationDoseResponse */
+        MedicationDoseResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Medication Id
+             * Format: uuid
+             */
+            medication_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "taken" | "skipped";
+            /**
+             * Scheduled On
+             * @description Null for an as-needed or extra dose.
+             */
+            scheduled_on: string | null;
+            /** Scheduled Time */
+            scheduled_time: string | null;
+            /**
+             * Taken At
+             * Format: date-time
+             */
+            taken_at: string;
+            /**
+             * Amount Milli
+             * @description 0 when skipped.
+             */
+            amount_milli: number;
+            /** Note */
+            note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** MedicationHistoryResponse */
+        MedicationHistoryResponse: {
+            /**
+             * Days
+             * @description Scheduled doses per day and how many were taken, skipped, or missed; today's doses still due or ahead count as scheduled only.
+             */
+            days: components["schemas"]["MedicationAdherenceDay"][];
+            /**
+             * Doses
+             * @description Every dose logged in the range.
+             */
+            doses: components["schemas"]["MedicationDoseResponse"][];
+        };
+        /** MedicationResponse */
+        MedicationResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Strength
+             * @description Empty when not given.
+             */
+            strength: string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "tablet" | "capsule" | "ml" | "drop" | "puff" | "application" | "injection" | "patch" | "unit";
+            /** Dose Milli */
+            dose_milli: number;
+            /** Instructions */
+            instructions: string;
+            /** Notes */
+            notes: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "scheduled" | "as_needed";
+            /**
+             * Times
+             * @description Local times, sorted; empty when taken as needed.
+             */
+            times: string[];
+            /**
+             * Weekdays
+             * @description Empty when taken as needed.
+             */
+            weekdays: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+            /** Max Per Day */
+            max_per_day: number | null;
+            /**
+             * Start On
+             * Format: date
+             */
+            start_on: string;
+            /** End On */
+            end_on: string | null;
+            /**
+             * Stock Milli
+             * @description Null when stock isn't tracked.
+             */
+            stock_milli: number | null;
+            /** Refill Days */
+            refill_days: number;
+            /** Reminders */
+            reminders: boolean;
+            /** Show Name */
+            show_name: boolean;
+            /** Timezone */
+            timezone: string;
+            /** Archived At */
+            archived_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** MedicationSlotResponse */
+        MedicationSlotResponse: {
+            /**
+             * Medication Id
+             * Format: uuid
+             */
+            medication_id: string;
+            /**
+             * Scheduled On
+             * Format: date
+             */
+            scheduled_on: string;
+            /**
+             * Scheduled Time
+             * Format: time
+             */
+            scheduled_time: string;
+            /**
+             * At
+             * Format: date-time
+             * @description The dose's time in UTC.
+             */
+            at: string;
+            /**
+             * Status
+             * @description `taken` or `skipped` when logged; otherwise `due` once its time passed today, `missed` once its day ended, or `upcoming`.
+             * @enum {string}
+             */
+            status: "taken" | "skipped" | "due" | "missed" | "upcoming";
+            dose: components["schemas"]["MedicationDoseResponse"] | null;
+        };
+        /** MedicationSummaryResponse */
+        MedicationSummaryResponse: {
+            medication: components["schemas"]["MedicationResponse"];
+            /**
+             * Active
+             * @description Started, not past its end date, and not stopped.
+             */
+            active: boolean;
+            /**
+             * Days Left
+             * @description Whole days the stock lasts on the schedule; null without stock or when taken as needed.
+             */
+            days_left: number | null;
+            /**
+             * Low Stock
+             * @description Less than one dose left, or at most `refill_days` of supply.
+             */
+            low_stock: boolean;
+            /**
+             * Next Dose At
+             * @description The next scheduled dose not logged yet.
+             */
+            next_dose_at: string | null;
+            /**
+             * Taken Today
+             * @description Doses taken today in the medication's zone.
+             */
+            taken_today: number;
+        };
+        /** MedicationsResponse */
+        MedicationsResponse: {
+            /** Medications */
+            medications: components["schemas"]["MedicationSummaryResponse"][];
         };
         /** MessageDetailResponse */
         MessageDetailResponse: {
@@ -20337,6 +20834,14 @@ export interface components {
              */
             updated_at: string;
         };
+        /** RefillMedicationRequest */
+        RefillMedicationRequest: {
+            /**
+             * Amount Milli
+             * @description Units added, in thousandths: 30 tablets is 30000.
+             */
+            amount_milli: number;
+        };
         /** RegisterAppLockDeviceRequest */
         RegisterAppLockDeviceRequest: {
             /**
@@ -20399,10 +20904,10 @@ export interface components {
         ReminderCommitmentResponse: {
             /**
              * Kind
-             * @description `loan`, `recurring_payment` for a subscription or bill, `deposit` for a fixed or recurring deposit's maturity, `calendar_alert` for one of a calendar event's alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder time (`id` is the reminder time's), `document` for a document's expiry, renewal, and review alerts (`id` is the document's), `person` for a person's birthday, anniversary, and other dates (`id` is the person's), or `vehicle` for a vehicle's paper renewals and next service (`id` is the vehicle's).
+             * @description `loan`, `recurring_payment` for a subscription or bill, `deposit` for a fixed or recurring deposit's maturity, `calendar_alert` for one of a calendar event's alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder time (`id` is the reminder time's), `document` for a document's expiry, renewal, and review alerts (`id` is the document's), `person` for a person's birthday, anniversary, and other dates (`id` is the person's), `vehicle` for a vehicle's paper renewals and next service (`id` is the vehicle's), `trip` for a trip's start and bookings (`id` is the trip's), or `medication` for a medication's next dose (`id` is the medication's).
              * @enum {string}
              */
-            kind: "loan" | "recurring_payment" | "deposit" | "calendar_alert" | "habit_reminder" | "document" | "person" | "vehicle" | "trip";
+            kind: "loan" | "recurring_payment" | "deposit" | "calendar_alert" | "habit_reminder" | "document" | "person" | "vehicle" | "trip" | "medication";
             /**
              * Id
              * Format: uuid
@@ -24042,6 +24547,49 @@ export interface components {
              */
             status?: ("active" | "closed" | "archived") | null;
             reminder?: components["schemas"]["ReminderSettingsRequest"] | null;
+        };
+        /**
+         * UpdateMedicationRequest
+         * @description Change some fields. `archived: true` stops the medication: it's hidden and its reminder
+         *     stops, and its doses stay in the history.
+         */
+        UpdateMedicationRequest: {
+            /** Name */
+            name?: string | null;
+            /** Strength */
+            strength?: string | null;
+            /** Unit */
+            unit?: ("tablet" | "capsule" | "ml" | "drop" | "puff" | "application" | "injection" | "patch" | "unit") | null;
+            /** Dose Milli */
+            dose_milli?: number | null;
+            /** Instructions */
+            instructions?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Kind */
+            kind?: ("scheduled" | "as_needed") | null;
+            /** Times */
+            times?: string[] | null;
+            /** Weekdays */
+            weekdays?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[] | null;
+            /** Max Per Day */
+            max_per_day?: number | null;
+            /** Start On */
+            start_on?: string | null;
+            /** End On */
+            end_on?: string | null;
+            /** Stock Milli */
+            stock_milli?: number | null;
+            /** Refill Days */
+            refill_days?: number | null;
+            /** Reminders */
+            reminders?: boolean | null;
+            /** Show Name */
+            show_name?: boolean | null;
+            /** Timezone */
+            timezone?: string | null;
+            /** Archived */
+            archived?: boolean | null;
         };
         /**
          * UpdateNoteRequest
@@ -34578,6 +35126,482 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_day_api_v1_workspaces__workspace_id__medications_day_get: {
+        parameters: {
+            query?: {
+                /** @description Today in the user's zone if omitted. */
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationDayResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, medication, or dose is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_history_api_v1_workspaces__workspace_id__medications_history_get: {
+        parameters: {
+            query: {
+                start: string;
+                /** @description Inclusive; at most 366 days after `start`. */
+                end: string;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationHistoryResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, medication, or dose is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_medications_api_v1_workspaces__workspace_id__medications_get: {
+        parameters: {
+            query?: {
+                /** @description List stopped medications instead. */
+                archived?: boolean;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, medication, or dose is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_medication_api_v1_workspaces__workspace_id__medications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMedicationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationSummaryResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, medication, or dose is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_medication_api_v1_workspaces__workspace_id__medications__medication_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The medication's ID. */
+                medication_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationSummaryResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, medication, or dose is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_medication_api_v1_workspaces__workspace_id__medications__medication_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The medication's ID. */
+                medication_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, medication, or dose is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_medication_api_v1_workspaces__workspace_id__medications__medication_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The medication's ID. */
+                medication_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMedicationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationSummaryResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, medication, or dose is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    refill_medication_api_v1_workspaces__workspace_id__medications__medication_id__refill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The medication's ID. */
+                medication_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefillMedicationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationSummaryResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, medication, or dose is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    log_dose_api_v1_workspaces__workspace_id__medications__medication_id__doses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The medication's ID. */
+                medication_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogMedicationDoseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationDoseResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, medication, or dose is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value that doesn't fit. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_dose_api_v1_workspaces__workspace_id__medications__medication_id__doses__dose_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The medication's ID. */
+                medication_id: string;
+                /** @description The dose's ID. */
+                dose_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, medication, or dose is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

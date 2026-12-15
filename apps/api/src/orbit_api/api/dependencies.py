@@ -45,6 +45,7 @@ from orbit_api.repositories.investments import (
     build_net_worth_service,
 )
 from orbit_api.repositories.links import SqlRecordLinkRepository
+from orbit_api.repositories.medications import build_medication_service
 from orbit_api.repositories.notes import build_attachment_service, build_note_service
 from orbit_api.repositories.notifications import SqlNotificationRepository
 from orbit_api.repositories.people import build_ledger_service, build_people_service
@@ -95,6 +96,7 @@ from orbit_api.services.investments.service import InvestmentService
 from orbit_api.services.links.service import RecordLinkService
 from orbit_api.services.local_auth.service import LocalAuthService, PasswordHasher
 from orbit_api.services.local_auth.throttle import SignInThrottle
+from orbit_api.services.medications.service import MedicationService
 from orbit_api.services.networth.service import NetWorthService
 from orbit_api.services.notes.attachments import AttachmentService
 from orbit_api.services.notes.service import NoteService
@@ -703,6 +705,13 @@ def get_garage_service(session: SessionDep) -> GarageService:
 
 
 GarageServiceDep = Annotated[GarageService, Depends(get_garage_service)]
+
+
+def get_medication_service(session: SessionDep) -> MedicationService:
+    return build_medication_service(session)
+
+
+MedicationServiceDep = Annotated[MedicationService, Depends(get_medication_service)]
 
 
 def get_trip_service(session: SessionDep) -> TripService:

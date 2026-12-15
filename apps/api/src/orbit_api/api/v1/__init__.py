@@ -27,6 +27,7 @@ from orbit_api.api.v1 import (
     investments,
     links,
     me,
+    medications,
     networth,
     notes,
     notifications,
@@ -69,6 +70,7 @@ router.include_router(trips.router)
 router.include_router(links.router)
 router.include_router(people.router)
 router.include_router(garage.router)
+router.include_router(medications.router)
 router.include_router(reminders.router)
 router.include_router(finance.router)
 router.include_router(statements.router)
