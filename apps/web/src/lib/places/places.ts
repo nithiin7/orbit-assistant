@@ -107,7 +107,9 @@ export function travelStats(places: readonly Place[]): TravelStats {
 }
 
 /** The map's colors per country: visited wins over wished-for. */
-export function countryStatuses(places: readonly Place[]): Map<string, PlaceStatus> {
+export function countryStatuses(
+  places: readonly Pick<Place, "status" | "country_code">[],
+): Map<string, PlaceStatus> {
   const statuses = new Map<string, PlaceStatus>();
   for (const place of places) {
     if (place.status === "visited" || !statuses.has(place.country_code)) {

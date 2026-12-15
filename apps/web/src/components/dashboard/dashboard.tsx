@@ -39,6 +39,7 @@ import { SetupCard } from "@/components/setup/setup-card";
 import { ShoppingOverview } from "@/components/shopping/shopping-overview";
 import { StorageIndicator } from "@/components/storage/storage-indicator";
 import { TaskWidget } from "@/components/tasks/task-widget";
+import { TripsWidget } from "@/components/trips/trips-widget";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { WatchlistWidget } from "@/components/watchlist/watchlist-widget";
@@ -82,6 +83,7 @@ const widgetComponents: Record<WidgetId, ComponentType> = {
   shopping: ShoppingOverview,
   watchlist: WatchlistWidget,
   places: PlacesWidget,
+  trips: TripsWidget,
   people: PeopleWidget,
   cash_flow: CashFlowWidget,
   upcoming_payments: UpcomingPaymentsWidget,

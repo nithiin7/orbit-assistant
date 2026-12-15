@@ -36,6 +36,8 @@ from orbit_api.services.people.models import Ledger, LedgerEntry, LedgerKind, Pe
 from orbit_api.services.reminders.models import ReminderView
 from orbit_api.services.tasks.models import Task, TaskPage, TaskQuery, TaskSummary
 from orbit_api.services.transactions import Transaction
+from orbit_api.services.trips.models import Booking, Trip, TripBooking
+from orbit_api.services.trips.outlook import TripOutlook, outlook, route_text, when_text
 
 logger = logging.getLogger(__name__)
 
@@ -134,6 +136,12 @@ class LedgerSource(Protocol):
     async def ledger(self, workspace_id: uuid.UUID) -> Ledger: ...
 
 
+class TripSource(Protocol):
+    async def trips(self, workspace_id: uuid.UUID) -> list[Trip]: ...
+
+    async def all_bookings(self, workspace_id: uuid.UUID) -> list[TripBooking]: ...
+
+
 @dataclass(frozen=True, slots=True)
 class ContextItem:
     ref: RecordRef
@@ -162,6 +170,7 @@ class Sources:
     notes: NoteSource
     people: PeopleSource
     ledger: LedgerSource
+    trips: TripSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -196,6 +205,7 @@ class ContextBuilder:
             "documents": lambda: self.documents(viewer),
             "notes": lambda: self.notes(viewer, route),
             "people": lambda: self.people(viewer, route, permitted),
+            "trips": lambda: self.trips(viewer, permitted),
         }
         blocks: list[ContextBlock] = []
         failed: list[AiModule] = []
@@ -460,6 +470,34 @@ class ContextBuilder:
                 )
             )
         return blocks
+
+    # Trips
+
+    async def trips(self, viewer: Viewer, permitted: frozenset[AiModule]) -> list[ContextBlock]:
+        """Trips under way and coming up (with their bookings), then ideas and recent past
+        trips. Budgets and spending only when Finance is readable too; never confirmation
+        codes, notes, or tickets."""
+        ws, today = viewer.workspace_id, viewer.today
+        trips = await self._s.trips.trips(ws)
+        bookings: dict[uuid.UUID, list[Booking]] = {}
+        for entry in await self._s.trips.all_bookings(ws):
+            bookings.setdefault(entry.booking.trip_id, []).append(entry.booking)
+        found = [outlook(trip, today) for trip in trips]
+        rank = {"ongoing": 0, "upcoming": 1, "idea": 2, "past": 3}
+        found.sort(
+            key=lambda entry: (
+                rank[entry.phase],
+                # Past trips most recent first; the rest soonest first.
+                -(entry.trip.end_on or today).toordinal()
+                if entry.phase == "past"
+                else (entry.trip.start_on or today).toordinal(),
+            )
+        )
+        items = [
+            _trip_item(entry, bookings.get(entry.trip.id, []), money="finance" in permitted)
+            for entry in found[:ITEMS]
+        ]
+        return [ContextBlock(module="trips", heading=f"Trips as of {today:%d %b %Y}", items=items)]
 
     # People
 
@@ -851,6 +889,45 @@ def _budget_item(view: BudgetView) -> ContextItem:
         if use.projected is not None:
             body += f" Projected by period end: {format_money(use.projected, budget.currency)}."
     return ContextItem(ref=RecordRef(kind="budget", id=budget.id, title=budget.name), body=body)
+
+
+# Bookings listed per trip in the context.
+TRIP_BOOKINGS: Final = 8
+
+
+def _trip_item(entry: TripOutlook, bookings: Sequence[Booking], *, money: bool) -> ContextItem:
+    trip = entry.trip
+    parts = [trip.name]
+    route = route_text(trip)
+    if route:
+        parts.append(f"({route})")
+    text = " ".join(parts)
+    if trip.start_on is not None and trip.end_on is not None:
+        text += f", {trip.start_on:%a %d %b %Y} to {trip.end_on:%a %d %b %Y}"
+    text += f"; {when_text(entry)}."
+    if trip.packing_total:
+        text += f" Packing: {trip.packing_packed} of {trip.packing_total} packed."
+    if money and trip.budget is not None and trip.budget_currency is not None:
+        text += (
+            f" Calculated by Orbit: spent {format_money(trip.spent, trip.budget_currency)} of a "
+            f"{format_money(trip.budget, trip.budget_currency)} budget."
+        )
+    if entry.phase in ("ongoing", "upcoming") and bookings:
+        lines = [_booking_line(booking) for booking in bookings[:TRIP_BOOKINGS]]
+        text += " Bookings: " + "; ".join(lines) + "."
+    return ContextItem(
+        ref=RecordRef(kind="trip", id=trip.id, title=trip.name, day=trip.start_on), body=text
+    )
+
+
+def _booking_line(booking: Booking) -> str:
+    at = f" at {booking.start_time:%H:%M}" if booking.start_time is not None else ""
+    line = f"{booking.kind} “{booking.title}” on {booking.starts_on:%a %d %b}{at}"
+    if booking.ends_on is not None and booking.ends_on != booking.starts_on:
+        line += f" until {booking.ends_on:%a %d %b}"
+    if booking.location:
+        line += f", {booking.location}"
+    return line
 
 
 def _habit_item(progress: HabitProgress) -> ContextItem:

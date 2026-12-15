@@ -115,6 +115,7 @@ class TestEmptyAndShape:
             "documents",
             "shopping",
             "people",
+            "trips",
             "notes",
             "reminders",
         ]

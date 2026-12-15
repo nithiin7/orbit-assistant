@@ -23,6 +23,7 @@ import Link from "next/link";
 import { type FormEvent, type ReactNode, useState } from "react";
 
 import { CountryFlag } from "@/components/places/country-flag";
+import { WorldMap } from "@/components/places/world-map";
 import { Button } from "@/components/ui/button";
 import { IconChip } from "@/components/ui/icon-chip";
 import { Input } from "@/components/ui/input";
@@ -95,6 +96,7 @@ export function OverviewView({
   today,
   related,
   actions,
+  mapStyleUrl,
 }: {
   trip: Trip;
   /** The itinerary, or `null` while it loads. */
@@ -105,11 +107,13 @@ export function OverviewView({
   /** Tasks, notes, and documents linked to the trip. */
   related: ReactNode;
   actions: DestinationActions;
+  /** The online map style, or `null` for the offline map. */
+  mapStyleUrl: string | null;
 }) {
   return (
     <div className="grid items-start gap-6 @4xl/trip:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="grid min-w-0 gap-6">
-        <RouteCard trip={trip} actions={actions} />
+        <RouteCard trip={trip} actions={actions} mapStyleUrl={mapStyleUrl} />
         {related}
       </div>
       <div className="grid gap-6">
@@ -132,8 +136,17 @@ export function OverviewView({
 }
 
 /** The destinations as a vertical route: numbered stops joined by a line. */
-function RouteCard({ trip, actions }: { trip: Trip; actions: DestinationActions }) {
+function RouteCard({
+  trip,
+  actions,
+  mapStyleUrl,
+}: {
+  trip: Trip;
+  actions: DestinationActions;
+  mapStyleUrl: string | null;
+}) {
   const { destinations } = trip;
+  const mapped = destinations.filter((destination) => destination.location !== null).length;
   return (
     <section
       aria-labelledby="trip-destinations"
@@ -151,6 +164,15 @@ function RouteCard({ trip, actions }: { trip: Trip; actions: DestinationActions 
           </Button>
         }
       />
+      {mapped > 0 ? (
+        <WorldMap
+          places={destinations}
+          styleUrl={mapStyleUrl}
+          route
+          label={`Map of the route: ${destinations.map((destination) => destination.name).join(", then ")}`}
+          className="aspect-[16/9] w-full"
+        />
+      ) : null}
       {destinations.length === 0 ? (
         <button
           type="button"

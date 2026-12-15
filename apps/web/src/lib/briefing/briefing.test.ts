@@ -30,6 +30,7 @@ describe("briefing links", () => {
     ["shopping_list", "/shopping"],
     ["sip", "/finance?view=investments"],
     ["deposit", "/finance?view=investments"],
+    ["trip", "/trips/r1"],
   ] as const)("links a %s to its record", (type, href) => {
     expect(briefingHref(ref(type), { day: "2030-06-11" })).toBe(href);
   });

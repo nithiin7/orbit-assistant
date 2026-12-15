@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
+import { aiSettings } from "@/test/briefing";
 import { chooseOption } from "@/test/controls";
 import { renderSignedIn } from "@/test/session";
 import {
@@ -27,6 +28,11 @@ import { TripPanel } from "./trip-view";
 
 const push = vi.fn();
 let search = new URLSearchParams();
+
+// MapLibre doesn't run in jsdom; the map's label says what it shows.
+vi.mock("@/components/places/world-map", () => ({
+  WorldMap: ({ label }: { label: string }) => <div role="img" aria-label={label} />,
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push }),
@@ -530,5 +536,76 @@ describe("TripPanel", () => {
     await user.click(within(list).getByRole("button", { name: "More for Ramen" }));
     await user.click(await screen.findByRole("menuitem", { name: "Remove from trip" }));
     expect(await screen.findByText("Track what the trip costs")).toBeInTheDocument();
+  });
+
+  it("draws the route on a map once destinations have a position", async () => {
+    const located = { latitude: 35.0, longitude: 135.7 };
+    mockTrip(() =>
+      trip({
+        destinations: [
+          destination({ id: "d1", name: "Tokyo", location: located }),
+          destination({ id: "d2", name: "Kyoto", location: located }),
+        ],
+      }),
+    );
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    expect(
+      await screen.findByRole("img", { name: "Map of the route: Tokyo, then Kyoto" }),
+    ).toBeInTheDocument();
+  });
+
+  it("adds the packing ideas you keep from AI", async () => {
+    search = new URLSearchParams("view=packing");
+    const user = userEvent.setup();
+    let items = [packingItem({ id: "k1", label: "Passport", category: "documents" })];
+    const bulk: unknown[] = [];
+    mockTrip(() => trip(), {
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["trips"] }),
+      [`GET ${TRIP}/packing`]: () => Response.json({ items }),
+      [`POST ${WS}/ai/trips/t1/packing`]: json({
+        items: [
+          { label: "Rain jacket", category: "clothes", quantity: 1, reason: "April showers." },
+          { label: "Socks", category: "clothes", quantity: 5, reason: "" },
+        ],
+        provider_name: "Local",
+        model: "llama3",
+        processing: "local",
+      }),
+      [`POST ${TRIP}/packing/bulk`]: (request: MockRequest) => {
+        bulk.push(request.body);
+        items = [...items, packingItem({ id: "k2", label: "Rain jacket", category: "clothes" })];
+        return Response.json({ items });
+      },
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    await user.click(await screen.findByRole("button", { name: "Suggest with AI" }));
+    const dialog = await screen.findByRole("dialog", { name: "Packing ideas" });
+    expect(await within(dialog).findByText("April showers.")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("checkbox", { name: /Socks/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Add 1" }));
+
+    await vi.waitFor(() =>
+      expect(bulk).toEqual([
+        { items: [{ label: "Rain jacket", category: "clothes", quantity: 1 }] },
+      ]),
+    );
+    expect(await screen.findByRole("checkbox", { name: /Rain jacket/ })).toBeInTheDocument();
+  });
+
+  it("offers AI packing ideas only when AI may read Trips", async () => {
+    search = new URLSearchParams("view=packing");
+    mockTrip(() => trip(), {
+      "GET /api/v1/me/ai/settings": json(aiSettings(true)),
+      [`GET ${TRIP}/packing`]: json({ items: [packingItem()] }),
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    expect(await screen.findByRole("button", { name: "List tools" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Suggest with AI" })).not.toBeInTheDocument();
   });
 });

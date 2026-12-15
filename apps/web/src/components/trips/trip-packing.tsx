@@ -18,6 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
 import { Menu, type MenuItem } from "@/components/ui/menu";
@@ -51,6 +52,8 @@ export type PackingActions = {
   useTemplate: (template: PackingTemplate) => void;
   copyFrom: (trip: Trip) => void;
   setAll: (packed: boolean) => void;
+  /** Ask AI for ideas; absent when AI can't read Trips. */
+  suggest?: () => void;
 };
 
 export function PackingView({
@@ -237,9 +240,17 @@ function PackingSummary({
           {packed} of {total} packed
         </p>
       </div>
-      <Menu variant="soft" align="end" items={more}>
-        List tools
-      </Menu>
+      <div className="flex flex-wrap gap-2">
+        {actions.suggest ? (
+          <Button variant="ghost" onClick={actions.suggest}>
+            <Sparkles aria-hidden="true" />
+            Suggest with AI
+          </Button>
+        ) : null}
+        <Menu variant="soft" align="end" items={more}>
+          List tools
+        </Menu>
+      </div>
     </section>
   );
 }
@@ -281,6 +292,20 @@ function PackingStart({
           ))}
         </ul>
       </section>
+      {actions.suggest ? (
+        <section className="flex flex-wrap items-center gap-3 rounded-2xl border bg-linear-to-br from-event-violet/12 via-card to-card p-4 shadow-elevation-1">
+          <IconChip icon={Sparkles} tone="violet" />
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="block font-medium">Not sure what to bring?</span>
+            <span className="text-muted-foreground">
+              Get ideas for where and when you’re going, and pick the ones you want.
+            </span>
+          </p>
+          <Button variant="soft" onClick={actions.suggest}>
+            Suggest with AI
+          </Button>
+        </section>
+      ) : null}
       {otherTrips.length > 0 ? (
         <section aria-labelledby="packing-copy" className="space-y-3">
           <h3 id="packing-copy" className="font-semibold tracking-tight">

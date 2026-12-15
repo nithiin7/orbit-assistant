@@ -1,6 +1,6 @@
 "use client";
 
-import type { BriefingContent, BriefingSourceRef } from "@orbit/contracts";
+import type { BriefingContent, BriefingSourceRef, BriefingTripItem } from "@orbit/contracts";
 import {
   AlarmClock,
   Cake,
@@ -15,6 +15,7 @@ import {
   MoreHorizontal,
   NotebookPen,
   PiggyBank,
+  Plane,
   Repeat2,
   ShoppingCart,
   Sparkles,
@@ -32,6 +33,7 @@ import { briefingItemHrefs } from "@/lib/briefing";
 import { calendarHref } from "@/lib/calendar";
 import { financeViewHref } from "@/lib/finance-views";
 import { peopleHref } from "@/lib/people";
+import { tripsHref } from "@/lib/trips";
 import { cn } from "@/utils/common";
 
 const ICONS: Record<BriefingSourceRef["type"], LucideIcon> = {
@@ -51,6 +53,7 @@ const ICONS: Record<BriefingSourceRef["type"], LucideIcon> = {
   shopping_list: ShoppingCart,
   sip: TrendingUp,
   deposit: Landmark,
+  trip: Plane,
 };
 
 function isRecordType(value: string): value is BriefingSourceRef["type"] {
@@ -296,6 +299,21 @@ function AtAGlance({ content, day }: { content: BriefingContent; day: string }) 
       href: peopleHref("upcoming"),
       icon: Cake,
     });
+  // Older briefings were stored before Trips joined, so the section can be missing.
+  const trip = content.trips?.items[0];
+  if (trip)
+    chips.push({
+      label: tripChipLabel(trip),
+      href: tripsHref(trip.ref.id),
+      icon: Plane,
+    });
+  const bookings = content.trips?.bookings_today.length ?? 0;
+  if (bookings > 0)
+    chips.push({
+      label: plural(bookings, "booking today", "bookings today"),
+      href: trip ? tripsHref(trip.ref.id, "bookings") : tripsHref(),
+      icon: Plane,
+    });
   if (chips.length === 0) return null;
 
   return (
@@ -316,4 +334,14 @@ function AtAGlance({ content, day }: { content: BriefingContent; day: string }) 
       ))}
     </ul>
   );
+}
+
+/** "Day 2 of Japan", "Japan starts today", "Japan tomorrow", or "Japan in 3 days". */
+export function tripChipLabel(
+  trip: Pick<BriefingTripItem, "name" | "phase" | "days_away" | "day_number">,
+): string {
+  if (trip.phase === "ongoing") return `Day ${trip.day_number ?? 1} of ${trip.name}`;
+  if (trip.days_away === 0) return `${trip.name} starts today`;
+  if (trip.days_away === 1) return `${trip.name} tomorrow`;
+  return `${trip.name} in ${trip.days_away ?? 0} days`;
 }

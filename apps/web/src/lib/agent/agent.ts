@@ -103,6 +103,7 @@ export const MODULE_LABELS: Record<AgentModule, string> = {
   people: "People",
   saved: "Saved links",
   watchlist: "Watchlist",
+  trips: "Trips",
 };
 
 export const AGENT_MODULES: readonly AgentModule[] = [
@@ -120,6 +121,7 @@ export const AGENT_MODULES: readonly AgentModule[] = [
   "people",
   "saved",
   "watchlist",
+  "trips",
 ];
 
 export const SENSITIVE_MODULES: ReadonlySet<AgentModule> = new Set([

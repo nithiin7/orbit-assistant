@@ -40566,6 +40566,74 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/packing": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Suggest things to pack with AI",
+        "description": "Things to pack that aren't on the trip's list yet. Sends the trip's months and length,\nits destinations, the kinds of its bookings, and the packing list's labels (not the trip's\nname, note, bookings' details, or budget) to the AI provider, so it needs permission to\nread Trips. Nothing is saved.",
+        "operationId": "suggest_packing_api_v1_workspaces__workspace_id__ai_trips__trip_id__packing_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiPackingIdeasResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The trip is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/ai/finance/portfolio-review": {
       "post": {
         "tags": [
@@ -40679,7 +40747,8 @@
                   "finance",
                   "health",
                   "watchlist",
-                  "people"
+                  "people",
+                  "trips"
                 ],
                 "type": "string"
               },
@@ -45717,7 +45786,8 @@
                 "places",
                 "saved",
                 "watchlist",
-                "people"
+                "people",
+                "trips"
               ]
             },
             "type": "array",
@@ -45972,7 +46042,8 @@
                   "places",
                   "saved",
                   "watchlist",
-                  "people"
+                  "people",
+                  "trips"
                 ]
               },
               {
@@ -47296,7 +47367,8 @@
               "finance",
               "health",
               "watchlist",
-              "people"
+              "people",
+              "trips"
             ],
             "title": "Module"
           },
@@ -47504,6 +47576,79 @@
           "embeddings"
         ],
         "title": "AiModelResponse"
+      },
+      "AiPackingIdeaResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "clothes",
+              "toiletries",
+              "documents",
+              "electronics",
+              "health",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Why to bring it, in a few words; may be empty."
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "category",
+          "quantity",
+          "reason"
+        ],
+        "title": "AiPackingIdeaResponse"
+      },
+      "AiPackingIdeasResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiPackingIdeaResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiPackingIdeasResponse",
+        "description": "Things to pack that aren't on the trip's list yet, most important first. Nothing is\nsaved: add the ones wanted with the packing list's bulk add."
       },
       "AiPortfolioFactsResponse": {
         "properties": {
@@ -48326,7 +48471,8 @@
                 "finance",
                 "health",
                 "watchlist",
-                "people"
+                "people",
+                "trips"
               ]
             },
             "type": "array",
@@ -50160,7 +50306,8 @@
               "documents",
               "shopping",
               "investments",
-              "people"
+              "people",
+              "trips"
             ],
             "title": "Module"
           },
@@ -50511,6 +50658,17 @@
             ],
             "description": "`null` when unavailable, left out, or in briefings prepared before it was added."
           },
+          "trips": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BriefingTrips"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` when unavailable, left out, or in briefings prepared before it was added."
+          },
           "unavailable": {
             "items": {
               "type": "string",
@@ -50528,7 +50686,8 @@
                 "documents",
                 "shopping",
                 "investments",
-                "people"
+                "people",
+                "trips"
               ]
             },
             "type": "array",
@@ -50563,6 +50722,7 @@
           "shopping",
           "investments",
           "people",
+          "trips",
           "unavailable",
           "week_priorities"
         ],
@@ -51185,7 +51345,8 @@
                 "documents",
                 "shopping",
                 "investments",
-                "people"
+                "people",
+                "trips"
               ]
             },
             "type": "array",
@@ -51855,11 +52016,12 @@
                 "documents",
                 "shopping",
                 "investments",
-                "people"
+                "people",
+                "trips"
               ]
             },
             "type": "array",
-            "maxItems": 14,
+            "maxItems": 15,
             "title": "Hidden",
             "description": "Modules left out of the briefing entirely."
           },
@@ -52010,7 +52172,8 @@
               "documents",
               "shopping",
               "investments",
-              "people"
+              "people",
+              "trips"
             ],
             "title": "Module"
           },
@@ -52032,7 +52195,8 @@
               "shopping_list",
               "sip",
               "deposit",
-              "person"
+              "person",
+              "trip"
             ],
             "title": "Type"
           },
@@ -52087,7 +52251,8 @@
               "documents",
               "shopping",
               "investments",
-              "people"
+              "people",
+              "trips"
             ],
             "title": "Module"
           },
@@ -52382,6 +52547,160 @@
           "completed"
         ],
         "title": "BriefingTimeBlock"
+      },
+      "BriefingTripBookingItem": {
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/BriefingSourceRef",
+            "description": "Points at the booking's trip."
+          },
+          "trip_name": {
+            "type": "string",
+            "title": "Trip Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "trip_name",
+          "kind",
+          "title",
+          "start_time"
+        ],
+        "title": "BriefingTripBookingItem"
+      },
+      "BriefingTripItem": {
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/BriefingSourceRef"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "route": {
+            "type": "string",
+            "title": "Route",
+            "description": "Destinations in route order, such as `Tokyo -> Kyoto`."
+          },
+          "start_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Start On"
+          },
+          "end_on": {
+            "type": "string",
+            "format": "date",
+            "title": "End On"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase",
+            "description": "`ongoing` or `upcoming`."
+          },
+          "days_away": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Away",
+            "description": "Days until it starts, when upcoming."
+          },
+          "day_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Number",
+            "description": "Today's day of the trip from 1, when ongoing."
+          },
+          "length": {
+            "type": "integer",
+            "title": "Length",
+            "description": "Days, counting both ends."
+          },
+          "packing_total": {
+            "type": "integer",
+            "title": "Packing Total"
+          },
+          "packing_packed": {
+            "type": "integer",
+            "title": "Packing Packed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "name",
+          "route",
+          "start_on",
+          "end_on",
+          "phase",
+          "days_away",
+          "day_number",
+          "length",
+          "packing_total",
+          "packing_packed"
+        ],
+        "title": "BriefingTripItem"
+      },
+      "BriefingTrips": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingTripItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Trips under way, then those starting within the horizon, soonest first; names, places, and dates only."
+          },
+          "bookings_today": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingTripBookingItem"
+            },
+            "type": "array",
+            "title": "Bookings Today"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "bookings_today",
+          "total"
+        ],
+        "title": "BriefingTrips"
       },
       "BriefingWeekPriority": {
         "properties": {
@@ -58019,7 +58338,7 @@
               "$ref": "#/components/schemas/DashboardWidgetModel"
             },
             "type": "array",
-            "maxItems": 26,
+            "maxItems": 27,
             "title": "Widgets",
             "description": "The widgets to show, in order. Each widget may appear once; an empty list is an empty dashboard."
           },
@@ -58102,6 +58421,7 @@
               "shopping",
               "watchlist",
               "places",
+              "trips",
               "people",
               "cash_flow",
               "upcoming_payments",
@@ -72928,7 +73248,8 @@
                 "finance",
                 "health",
                 "watchlist",
-                "people"
+                "people",
+                "trips"
               ]
             },
             "type": "array",
@@ -79644,7 +79965,8 @@
                     "places",
                     "saved",
                     "watchlist",
-                    "people"
+                    "people",
+                    "trips"
                   ]
                 },
                 "type": "array",
@@ -79950,7 +80272,8 @@
                     "finance",
                     "health",
                     "watchlist",
-                    "people"
+                    "people",
+                    "trips"
                   ]
                 },
                 "type": "array",

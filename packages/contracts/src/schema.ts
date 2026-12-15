@@ -7850,6 +7850,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/packing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest things to pack with AI
+         * @description Things to pack that aren't on the trip's list yet. Sends the trip's months and length,
+         *     its destinations, the kinds of its bookings, and the packing list's labels (not the trip's
+         *     name, note, bookings' details, or budget) to the AI provider, so it needs permission to
+         *     read Trips. Nothing is saved.
+         */
+        post: operations["suggest_packing_api_v1_workspaces__workspace_id__ai_trips__trip_id__packing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/ai/finance/portfolio-review": {
         parameters: {
             query?: never;
@@ -9445,7 +9468,7 @@ export interface components {
              */
             autonomy: "read_only" | "suggest" | "approval" | "limited";
             /** Modules */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips")[];
             /** Tool Modes */
             tool_modes: {
                 [key: string]: "off" | "ask" | "auto";
@@ -9532,7 +9555,7 @@ export interface components {
             /** Description */
             description: string;
             /** Module */
-            module: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people") | null;
+            module: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips") | null;
             /**
              * Access
              * @enum {string}
@@ -10030,7 +10053,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people";
+            module: "tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips";
             /** Title */
             title: string;
             /** Body */
@@ -10103,6 +10126,41 @@ export interface components {
             chat: boolean;
             /** Embeddings */
             embeddings: boolean;
+        };
+        /** AiPackingIdeaResponse */
+        AiPackingIdeaResponse: {
+            /** Label */
+            label: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "clothes" | "toiletries" | "documents" | "electronics" | "health" | "other";
+            /** Quantity */
+            quantity: number;
+            /**
+             * Reason
+             * @description Why to bring it, in a few words; may be empty.
+             */
+            reason: string;
+        };
+        /**
+         * AiPackingIdeasResponse
+         * @description Things to pack that aren't on the trip's list yet, most important first. Nothing is
+         *     saved: add the ones wanted with the packing list's bulk add.
+         */
+        AiPackingIdeasResponse: {
+            /** Items */
+            items: components["schemas"]["AiPackingIdeaResponse"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
         };
         /**
          * AiPortfolioFactsResponse
@@ -10410,7 +10468,7 @@ export interface components {
              * Modules
              * @description Modules AI may read.
              */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips")[];
             /**
              * Response Style
              * @enum {string}
@@ -11178,7 +11236,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people";
+            module: "tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people" | "trips";
             /** Title */
             title: string;
             /**
@@ -11291,8 +11349,10 @@ export interface components {
             investments: components["schemas"]["BriefingInvestments"] | null;
             /** @description `null` when unavailable, left out, or in briefings prepared before it was added. */
             people: components["schemas"]["BriefingPeople"] | null;
+            /** @description `null` when unavailable, left out, or in briefings prepared before it was added. */
+            trips: components["schemas"]["BriefingTrips"] | null;
             /** Unavailable */
-            unavailable: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people")[];
+            unavailable: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people" | "trips")[];
             /**
              * Week Priorities
              * @description The week's priorities from the weekly review, as they were when the briefing was prepared; empty without a review, and in briefings prepared before it was added.
@@ -11581,7 +11641,7 @@ export interface components {
              * Modules
              * @description The modules the provider was given; AI permissions left out the rest.
              */
-            modules: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people")[];
+            modules: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people" | "trips")[];
             /** Provider Name */
             provider_name: string;
             /** Model */
@@ -11876,7 +11936,7 @@ export interface components {
              * Hidden
              * @description Modules left out of the briefing entirely.
              */
-            hidden: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people")[];
+            hidden: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people" | "trips")[];
             /**
              * Prepare At
              * @description Local time (your time zone preference) to prepare the briefing each day; `null` prepares it only when opened.
@@ -11935,12 +11995,12 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people";
+            module: "tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people" | "trips";
             /**
              * Type
              * @enum {string}
              */
-            type: "task" | "event" | "reminder" | "commitment" | "budget" | "savings_goal" | "habit" | "routine" | "workout" | "fitness_goal" | "note" | "document" | "shopping_list" | "sip" | "deposit" | "person";
+            type: "task" | "event" | "reminder" | "commitment" | "budget" | "savings_goal" | "habit" | "routine" | "workout" | "fitness_goal" | "note" | "document" | "shopping_list" | "sip" | "deposit" | "person" | "trip";
             /**
              * Id
              * Format: uuid
@@ -11963,7 +12023,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people";
+            module: "tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people" | "trips";
             /**
              * Status
              * @enum {string}
@@ -12074,6 +12134,76 @@ export interface components {
             end_at: string;
             /** Completed */
             completed: boolean;
+        };
+        /** BriefingTripBookingItem */
+        BriefingTripBookingItem: {
+            /** @description Points at the booking's trip. */
+            ref: components["schemas"]["BriefingSourceRef"];
+            /** Trip Name */
+            trip_name: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Start Time */
+            start_time: string | null;
+        };
+        /** BriefingTripItem */
+        BriefingTripItem: {
+            ref: components["schemas"]["BriefingSourceRef"];
+            /** Name */
+            name: string;
+            /**
+             * Route
+             * @description Destinations in route order, such as `Tokyo -> Kyoto`.
+             */
+            route: string;
+            /**
+             * Start On
+             * Format: date
+             */
+            start_on: string;
+            /**
+             * End On
+             * Format: date
+             */
+            end_on: string;
+            /**
+             * Phase
+             * @description `ongoing` or `upcoming`.
+             */
+            phase: string;
+            /**
+             * Days Away
+             * @description Days until it starts, when upcoming.
+             */
+            days_away: number | null;
+            /**
+             * Day Number
+             * @description Today's day of the trip from 1, when ongoing.
+             */
+            day_number: number | null;
+            /**
+             * Length
+             * @description Days, counting both ends.
+             */
+            length: number;
+            /** Packing Total */
+            packing_total: number;
+            /** Packing Packed */
+            packing_packed: number;
+        };
+        /** BriefingTrips */
+        BriefingTrips: {
+            /**
+             * Items
+             * @description Trips under way, then those starting within the horizon, soonest first; names, places, and dates only.
+             */
+            items: components["schemas"]["BriefingTripItem"][];
+            /** Bookings Today */
+            bookings_today: components["schemas"]["BriefingTripBookingItem"][];
+            /** Total */
+            total: number;
         };
         /** BriefingWeekPriority */
         BriefingWeekPriority: {
@@ -14496,7 +14626,7 @@ export interface components {
              * Id
              * @enum {string}
              */
-            id: "today" | "quick_actions" | "attention" | "workspace" | "tasks" | "focus" | "reminders" | "calendar" | "habits" | "notes" | "documents" | "shopping" | "watchlist" | "places" | "people" | "cash_flow" | "upcoming_payments" | "budget" | "net_worth" | "savings_goals" | "workouts" | "water" | "nutrition" | "weight" | "fitness_goals" | "activity";
+            id: "today" | "quick_actions" | "attention" | "workspace" | "tasks" | "focus" | "reminders" | "calendar" | "habits" | "notes" | "documents" | "shopping" | "watchlist" | "places" | "trips" | "people" | "cash_flow" | "upcoming_payments" | "budget" | "net_worth" | "savings_goals" | "workouts" | "water" | "nutrition" | "weight" | "fitness_goals" | "activity";
             /**
              * Size
              * @description `half` widgets sit side by side on wide screens.
@@ -20740,7 +20870,7 @@ export interface components {
              * Modules
              * @description The modules the provider was given; AI permissions left out the rest.
              */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips")[];
             /** Provider Name */
             provider_name: string;
             /** Model */
@@ -23427,7 +23557,7 @@ export interface components {
             /** Autonomy */
             autonomy?: ("read_only" | "suggest" | "approval" | "limited") | null;
             /** Modules */
-            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people")[] | null;
+            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips")[] | null;
             /** Tool Modes */
             tool_modes?: {
                 [key: string]: "off" | "ask" | "auto";
@@ -23479,7 +23609,7 @@ export interface components {
             /** Allow Cloud */
             allow_cloud?: boolean | null;
             /** Modules */
-            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people")[] | null;
+            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips")[] | null;
             /** Response Style */
             response_style?: ("concise" | "balanced" | "detailed") | null;
             /** Monthly Token Limit */
@@ -53951,6 +54081,59 @@ export interface operations {
             };
         };
     };
+    suggest_packing_api_v1_workspaces__workspace_id__ai_trips__trip_id__packing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiPackingIdeasResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     review_portfolio_api_v1_workspaces__workspace_id__ai_finance_portfolio_review_post: {
         parameters: {
             query?: never;
@@ -54010,7 +54193,7 @@ export interface operations {
             query: {
                 q: string;
                 /** @description Repeat to search some modules only. */
-                module?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people")[];
+                module?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips")[];
                 date_from?: string | null;
                 date_to?: string | null;
                 limit?: number;

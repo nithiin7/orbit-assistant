@@ -31,6 +31,7 @@ import { PlaceDialog } from "@/components/places/place-dialog";
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItem } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAiReady, useSuggestPacking } from "@/hooks/use-ai";
 import { usePlaceMutations, usePlaces, usePlaceSettings } from "@/hooks/use-places";
 import {
   useBookingMutations,
@@ -91,6 +92,7 @@ import {
 import { AddExpensesDialog, ExpenseDialog } from "./trip-expense-dialogs";
 import { TripNav, VIEW_ICONS } from "./trip-nav";
 import { type PackingActions, PackingView } from "./trip-packing";
+import { PackingIdeasDialog } from "./trip-packing-ideas";
 import { LoadError, RouteStrip, TONE_STYLES } from "./trip-parts";
 import {
   type DestinationActions,
@@ -124,6 +126,7 @@ type Dialog =
   | { kind: "packing"; item: TripPackingItem }
   | { kind: "booking"; initial: BookingValues; editing: TripBooking | null }
   | { kind: "expense" }
+  | { kind: "packing-ideas" }
   | { kind: "add-expenses" };
 
 function TripPage({
@@ -149,6 +152,8 @@ function TripPage({
   const placeMutations = usePlaceMutations(workspaceId);
   const mutations = useTripMutations(workspaceId);
   const packingMutations = usePackingMutations(workspaceId, tripId);
+  const aiReady = useAiReady("trips");
+  const packingIdeas = useSuggestPacking(workspaceId, tripId);
   const { confirm, confirmDialog } = useConfirm();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -316,6 +321,12 @@ function TripPage({
         .then(() => setAnnouncement(`Copied the list from ${source.name}.`))
         .catch((reason: unknown) => report(reason, "Couldn’t copy that list. Try again."));
     },
+    suggest: aiReady
+      ? () => {
+          packingIdeas.mutate();
+          setDialog({ kind: "packing-ideas" });
+        }
+      : undefined,
     setAll: (packed) => {
       setError(null);
       packingMutations.setAll
@@ -505,6 +516,7 @@ function TripPage({
         bookings={bookingList}
         today={today}
         actions={destinationActions}
+        mapStyleUrl={settings?.online_maps ? (settings.map_style_url ?? null) : null}
         related={
           <section className="rounded-2xl border bg-card p-4 shadow-elevation-1">
             <RelatedRecords
@@ -615,6 +627,21 @@ function TripPage({
           workspaceId={workspaceId}
           tripId={tripId}
           onSave={addExpenses}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "packing-ideas" ? (
+        <PackingIdeasDialog
+          suggest={{
+            status: packingIdeas.status,
+            data: packingIdeas.data,
+            error: packingIdeas.error,
+            retry: () => packingIdeas.mutate(),
+          }}
+          onAdd={async (items) => {
+            await packingMutations.addMany.mutateAsync(items);
+            setAnnouncement(`Added ${items.length} to the list.`);
+          }}
           onClose={() => setDialog(null)}
         />
       ) : null}

@@ -96,6 +96,18 @@ _MODULE_TERMS: Final[dict[AiModule, tuple[str, ...]]] = {
         " owe",
         " lent ",
     ),
+    "trips": (
+        "trip",
+        "travel",
+        "vacation",
+        "holiday",
+        "itinerar",
+        "flight",
+        "hotel",
+        "packing",
+        " pack ",
+        "booking",
+    ),
     "documents": (
         "document",
         "insurance",

@@ -53,6 +53,7 @@ from orbit_api.services.reminders.recurrence import Schedule
 from orbit_api.services.shopping.models import ShoppingList, ShoppingListOverview
 from orbit_api.services.tasks.models import TaskPage, TaskQuery
 from orbit_api.services.transactions import ConflictError
+from orbit_api.services.trips.models import Booking, Destination, Trip, TripBooking
 
 NOW = datetime(2030, 6, 10, 22, 30, tzinfo=UTC)  # 11 June, 07:30 in Tokyo.
 WS = uuid.uuid4()
@@ -188,6 +189,19 @@ class FakePeople:
         return self._people
 
 
+class FakeTrips:
+    def __init__(self, trips: list[Trip] | None = None, bookings: list[Booking] | None = None):
+        self._trips = trips or []
+        self._bookings = bookings or []
+
+    async def trips(self, workspace_id: uuid.UUID) -> list[Trip]:
+        return self._trips
+
+    async def all_bookings(self, workspace_id: uuid.UUID) -> list[TripBooking]:
+        names = {trip.id: trip.name for trip in self._trips}
+        return [TripBooking(booking=b, trip_name=names[b.trip_id]) for b in self._bookings]
+
+
 class FakeInvestments:
     def __init__(
         self, book: InvestmentBook | None = None, sips: list[SipPlanView] | None = None
@@ -243,6 +257,7 @@ def aggregator(transaction: FakeTransaction | None = None, **sources: Any) -> Br
         "documents": FakeDocuments(),
         "shopping": FakeShopping(),
         "people": FakePeople(),
+        "trips": FakeTrips(),
         "investments": FakeInvestments(),
     }
     return BriefingAggregator(
@@ -846,6 +861,91 @@ class TestPeople:
         content = await aggregator(reminders=reminders).collect(WS, USER, NOW.date(), "UTC")
         assert content.reminders is not None
         assert content.reminders.items == ()
+        assert content.reminders.represented_elsewhere == 1
+
+
+class TestTrips:
+    @staticmethod
+    def trip(name: str, start: date | None, days: int = 5, **fields: Any) -> Trip:
+        return Trip(
+            id=uuid.uuid4(),
+            workspace_id=WS,
+            name=name,
+            start_on=start,
+            end_on=start + timedelta(days=days - 1) if start else None,
+            note="Secret note",
+            destinations=(
+                Destination(
+                    id=uuid.uuid4(),
+                    place_id=uuid.uuid4(),
+                    position=0,
+                    name="Kyoto",
+                    locality="",
+                    country_code="JP",
+                    location=None,
+                    status="want_to_visit",
+                ),
+            ),
+            created_at=NOW,
+            updated_at=NOW,
+            **fields,
+        )
+
+    @pytest.mark.anyio
+    async def test_trips_under_way_and_coming_up_with_todays_bookings(self) -> None:
+        day = NOW.date()  # 10 June 2030 in UTC.
+        ongoing = self.trip("Japan", day - timedelta(days=1), packing_total=4, packing_packed=4)
+        soon = self.trip("Lisbon", day + timedelta(days=3), budget=100_00, budget_currency="EUR")
+        later = self.trip("Peru", day + timedelta(days=30))
+        idea = self.trip("Someday", None)
+        flight = Booking(
+            id=uuid.uuid4(),
+            workspace_id=WS,
+            trip_id=ongoing.id,
+            kind="train",
+            title="Shinkansen to Kyoto",
+            provider="JR",
+            reference="SECRET123",
+            starts_on=day,
+            start_time=time(9, 30),
+            ends_on=None,
+            end_time=None,
+            location="Tokyo Station",
+            note="",
+            document_id=None,
+            created_at=NOW,
+            updated_at=NOW,
+        )
+        trips = FakeTrips([later, soon, idea, ongoing], [flight])
+        content = await aggregator(trips=trips).collect(WS, USER, day, "UTC")
+
+        section = content.trips
+        assert section is not None
+        assert [(t.name, t.phase, t.days_away, t.day_number) for t in section.items] == [
+            ("Japan", "ongoing", None, 2),
+            ("Lisbon", "upcoming", 3, None),
+        ]
+        assert section.items[0].route == "Kyoto"
+        assert [(b.title, b.trip_name) for b in section.bookings_today] == [
+            ("Shinkansen to Kyoto", "Japan")
+        ]
+        assert decode_content(encode_content(content)) == content
+
+        # A model sees names, places, and dates only, and only with Trips readable.
+        tasks_only = briefing_digest(content, frozenset({"tasks"}))
+        assert tasks_only is not None and "Japan" not in tasks_only
+        digest = briefing_digest(content, frozenset({"trips"}))
+        assert digest is not None
+        assert "Japan" in digest and "Shinkansen to Kyoto" in digest
+        assert "SECRET123" not in digest and "Secret note" not in digest
+        assert "JR" not in digest and "100" not in digest
+
+    @pytest.mark.anyio
+    async def test_trip_reminders_are_counted_as_shown(self) -> None:
+        link = CommitmentLink(kind="trip", id=uuid.uuid4())
+        reminders = FakeReminders([reminder_view("Japan starts tomorrow", NOW, link=link)])
+        content = await aggregator(reminders=reminders).collect(WS, USER, NOW.date(), "UTC")
+        assert content.reminders is not None
         assert content.reminders.represented_elsewhere == 1
 
 
