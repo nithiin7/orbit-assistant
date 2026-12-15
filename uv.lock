@@ -951,7 +951,7 @@ wheels = [
 
 [[package]]
 name = "orbit-api"
-version = "1.6.0"
+version = "1.7.0"
 source = { editable = "apps/api" }
 dependencies = [
     { name = "aiosqlite" },
