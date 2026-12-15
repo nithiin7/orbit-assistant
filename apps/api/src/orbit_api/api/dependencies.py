@@ -44,6 +44,7 @@ from orbit_api.repositories.investments import (
     build_investment_service,
     build_net_worth_service,
 )
+from orbit_api.repositories.links import SqlRecordLinkRepository
 from orbit_api.repositories.notes import build_attachment_service, build_note_service
 from orbit_api.repositories.notifications import SqlNotificationRepository
 from orbit_api.repositories.people import build_ledger_service, build_people_service
@@ -89,6 +90,7 @@ from orbit_api.services.habits.routines import RoutineService
 from orbit_api.services.habits.service import HabitService
 from orbit_api.services.investments.assets import AssetService
 from orbit_api.services.investments.service import InvestmentService
+from orbit_api.services.links.service import RecordLinkService
 from orbit_api.services.local_auth.service import LocalAuthService, PasswordHasher
 from orbit_api.services.local_auth.throttle import SignInThrottle
 from orbit_api.services.networth.service import NetWorthService
@@ -426,6 +428,13 @@ def get_place_service(request: Request, session: SessionDep, settings: SettingsD
 
 
 PlaceServiceDep = Annotated[PlaceService, Depends(get_place_service)]
+
+
+def get_record_link_service(session: SessionDep) -> RecordLinkService:
+    return RecordLinkService(SqlRecordLinkRepository(session), SqlTransaction(session))
+
+
+RecordLinkServiceDep = Annotated[RecordLinkService, Depends(get_record_link_service)]
 
 
 def get_system_service(
