@@ -7775,6 +7775,2016 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/trips": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "List trips",
+        "operationId": "list_trips_api_v1_workspaces__workspace_id__trips_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Add a trip",
+        "operationId": "create_trip_api_v1_workspaces__workspace_id__trips_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTripRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "The dates are out of order or span over a year."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/bookings": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "List every trip's bookings",
+        "description": "Every booking in the workspace with its trip's name, for the calendar.",
+        "operationId": "list_all_bookings_api_v1_workspaces__workspace_id__trips_bookings_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripCalendarBookingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Get a trip",
+        "operationId": "get_trip_api_v1_workspaces__workspace_id__trips__trip_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Update a trip",
+        "description": "Itinerary items left outside new dates are kept.",
+        "operationId": "update_trip_api_v1_workspaces__workspace_id__trips__trip_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTripRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Delete a trip",
+        "description": "Deletes its destinations and itinerary too. The places stay.",
+        "operationId": "delete_trip_api_v1_workspaces__workspace_id__trips__trip_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/destinations": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Add a destination",
+        "description": "Adds one of the workspace's places to the end of the route.",
+        "operationId": "add_destination_api_v1_workspaces__workspace_id__trips__trip_id__destinations_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTripDestinationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "409": {
+            "description": "The place is already on the trip, or the trip is full."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/destinations/order": {
+      "put": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Reorder destinations",
+        "operationId": "reorder_destinations_api_v1_workspaces__workspace_id__trips__trip_id__destinations_order_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderTripDestinationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/destinations/{destination_id}": {
+      "delete": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Remove a destination",
+        "description": "Takes the place off the trip; the place itself stays.",
+        "operationId": "remove_destination_api_v1_workspaces__workspace_id__trips__trip_id__destinations__destination_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "destination_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The destination's ID.",
+              "title": "Destination Id"
+            },
+            "description": "The destination's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/itinerary": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "List a trip's itinerary",
+        "operationId": "list_itinerary_api_v1_workspaces__workspace_id__trips__trip_id__itinerary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripItineraryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Add an itinerary item",
+        "operationId": "create_itinerary_item_api_v1_workspaces__workspace_id__trips__trip_id__itinerary_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTripItineraryItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripItineraryItemResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "409": {
+            "description": "The trip's itinerary is full."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/itinerary/{item_id}": {
+      "patch": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Update an itinerary item",
+        "operationId": "update_itinerary_item_api_v1_workspaces__workspace_id__trips__trip_id__itinerary__item_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The itinerary item's ID.",
+              "title": "Item Id"
+            },
+            "description": "The itinerary item's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTripItineraryItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripItineraryItemResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Delete an itinerary item",
+        "operationId": "delete_itinerary_item_api_v1_workspaces__workspace_id__trips__trip_id__itinerary__item_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The itinerary item's ID.",
+              "title": "Item Id"
+            },
+            "description": "The itinerary item's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/packing": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "List a trip's packing list",
+        "operationId": "list_packing_api_v1_workspaces__workspace_id__trips__trip_id__packing_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripPackingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Add something to pack",
+        "operationId": "create_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTripPackingItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripPackingItemResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "409": {
+            "description": "It's already on the list, or the list is full."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/packing/bulk": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Add several things to pack",
+        "description": "For a starter list or another trip's list. Names already on the list are skipped.",
+        "operationId": "add_packing_items_api_v1_workspaces__workspace_id__trips__trip_id__packing_bulk_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTripPackingItemsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripPackingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "409": {
+            "description": "They wouldn't fit on the list."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/packing/packed": {
+      "put": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Tick off or clear the whole list",
+        "operationId": "set_packing_api_v1_workspaces__workspace_id__trips__trip_id__packing_packed_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTripPackingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripPackingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/packing/{item_id}": {
+      "patch": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Update something to pack",
+        "operationId": "update_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing__item_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The packing item's ID.",
+              "title": "Item Id"
+            },
+            "description": "The packing item's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTripPackingItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripPackingItemResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "409": {
+            "description": "Something with the new name is already on the list."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Remove something to pack",
+        "operationId": "delete_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing__item_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The packing item's ID.",
+              "title": "Item Id"
+            },
+            "description": "The packing item's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/bookings": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "List a trip's bookings",
+        "operationId": "list_bookings_api_v1_workspaces__workspace_id__trips__trip_id__bookings_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripBookingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Add a booking",
+        "operationId": "create_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTripBookingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripBookingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "409": {
+            "description": "The trip has the most bookings allowed."
+          },
+          "422": {
+            "description": "The booking ends before it starts."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/bookings/{booking_id}": {
+      "patch": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Update a booking",
+        "operationId": "update_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The booking's ID.",
+              "title": "Booking Id"
+            },
+            "description": "The booking's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTripBookingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripBookingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Delete a booking",
+        "operationId": "delete_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The booking's ID.",
+              "title": "Booking Id"
+            },
+            "description": "The booking's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Get a trip's budget and spending",
+        "operationId": "get_spending_api_v1_workspaces__workspace_id__trips__trip_id__spending_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripSpendingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Record an expense in Finance for the trip",
+        "operationId": "record_expense_api_v1_workspaces__workspace_id__trips__trip_id__spending_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordTripExpenseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripSpendingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "409": {
+            "description": "The trip has the most expenses allowed."
+          },
+          "422": {
+            "description": "The account or category isn't usable for an expense."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending/suggestions": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "List Finance expenses from around the trip's dates",
+        "operationId": "list_expense_suggestions_api_v1_workspaces__workspace_id__trips__trip_id__spending_suggestions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripExpenseSuggestionsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending/expenses": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Count existing Finance expenses towards the trip",
+        "operationId": "add_expenses_api_v1_workspaces__workspace_id__trips__trip_id__spending_expenses_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTripExpensesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripSpendingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "A transaction isn't an expense or refund in this workspace."
+          },
+          "409": {
+            "description": "An expense counts towards another trip, or the trip is full."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending/{transaction_id}": {
+      "delete": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Stop counting an expense towards the trip",
+        "description": "The transaction stays in Finance.",
+        "operationId": "remove_expense_api_v1_workspaces__workspace_id__trips__trip_id__spending__transaction_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The Finance transaction's ID.",
+              "title": "Transaction Id"
+            },
+            "description": "The Finance transaction's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripSpendingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
       "get": {
         "tags": [
@@ -7798,6 +9808,7 @@
                 "person",
                 "place",
                 "savings_goal",
+                "trip",
                 "task",
                 "note",
                 "document"
@@ -7884,6 +9895,7 @@
                 "person",
                 "place",
                 "savings_goal",
+                "trip",
                 "task",
                 "note",
                 "document"
@@ -7915,6 +9927,7 @@
                 "person",
                 "place",
                 "savings_goal",
+                "trip",
                 "task",
                 "note",
                 "document"
@@ -7992,6 +10005,7 @@
                 "person",
                 "place",
                 "savings_goal",
+                "trip",
                 "task",
                 "note",
                 "document"
@@ -8023,6 +10037,7 @@
                 "person",
                 "place",
                 "savings_goal",
+                "trip",
                 "task",
                 "note",
                 "document"
@@ -34948,7 +36963,8 @@
                   "bookmarks",
                   "places",
                   "people",
-                  "garage"
+                  "garage",
+                  "trips"
                 ],
                 "type": "string"
               },
@@ -34991,7 +37007,8 @@
                   "bookmark",
                   "place",
                   "person",
-                  "vehicle"
+                  "vehicle",
+                  "trip"
                 ],
                 "type": "string"
               },
@@ -38549,6 +40566,74 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/packing": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Suggest things to pack with AI",
+        "description": "Things to pack that aren't on the trip's list yet. Sends the trip's months and length,\nits destinations, the kinds of its bookings, and the packing list's labels (not the trip's\nname, note, bookings' details, or budget) to the AI provider, so it needs permission to\nread Trips. Nothing is saved.",
+        "operationId": "suggest_packing_api_v1_workspaces__workspace_id__ai_trips__trip_id__packing_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiPackingIdeasResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The trip is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/ai/finance/portfolio-review": {
       "post": {
         "tags": [
@@ -38662,7 +40747,8 @@
                   "finance",
                   "health",
                   "watchlist",
-                  "people"
+                  "people",
+                  "trips"
                 ],
                 "type": "string"
               },
@@ -42505,6 +44591,63 @@
         "type": "object",
         "title": "AddSetRequest"
       },
+      "AddTripDestinationRequest": {
+        "properties": {
+          "place_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Place Id",
+            "description": "A place in this workspace."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "place_id"
+        ],
+        "title": "AddTripDestinationRequest"
+      },
+      "AddTripExpensesRequest": {
+        "properties": {
+          "transaction_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Transaction Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transaction_ids"
+        ],
+        "title": "AddTripExpensesRequest",
+        "description": "Count existing Finance expenses or refunds towards the trip."
+      },
+      "AddTripPackingItemsRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CreateTripPackingItemRequest"
+            },
+            "type": "array",
+            "maxItems": 300,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "AddTripPackingItemsRequest",
+        "description": "Add several things at once. Names already on the list are skipped."
+      },
       "AgendaItemResponse": {
         "properties": {
           "kind": {
@@ -43643,7 +45786,8 @@
                 "places",
                 "saved",
                 "watchlist",
-                "people"
+                "people",
+                "trips"
               ]
             },
             "type": "array",
@@ -43898,7 +46042,8 @@
                   "places",
                   "saved",
                   "watchlist",
-                  "people"
+                  "people",
+                  "trips"
                 ]
               },
               {
@@ -45222,7 +47367,8 @@
               "finance",
               "health",
               "watchlist",
-              "people"
+              "people",
+              "trips"
             ],
             "title": "Module"
           },
@@ -45430,6 +47576,79 @@
           "embeddings"
         ],
         "title": "AiModelResponse"
+      },
+      "AiPackingIdeaResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "clothes",
+              "toiletries",
+              "documents",
+              "electronics",
+              "health",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Why to bring it, in a few words; may be empty."
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "category",
+          "quantity",
+          "reason"
+        ],
+        "title": "AiPackingIdeaResponse"
+      },
+      "AiPackingIdeasResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiPackingIdeaResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiPackingIdeasResponse",
+        "description": "Things to pack that aren't on the trip's list yet, most important first. Nothing is\nsaved: add the ones wanted with the packing list's bulk add."
       },
       "AiPortfolioFactsResponse": {
         "properties": {
@@ -46252,7 +48471,8 @@
                 "finance",
                 "health",
                 "watchlist",
-                "people"
+                "people",
+                "trips"
               ]
             },
             "type": "array",
@@ -48086,7 +50306,8 @@
               "documents",
               "shopping",
               "investments",
-              "people"
+              "people",
+              "trips"
             ],
             "title": "Module"
           },
@@ -48437,6 +50658,17 @@
             ],
             "description": "`null` when unavailable, left out, or in briefings prepared before it was added."
           },
+          "trips": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BriefingTrips"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` when unavailable, left out, or in briefings prepared before it was added."
+          },
           "unavailable": {
             "items": {
               "type": "string",
@@ -48454,7 +50686,8 @@
                 "documents",
                 "shopping",
                 "investments",
-                "people"
+                "people",
+                "trips"
               ]
             },
             "type": "array",
@@ -48489,6 +50722,7 @@
           "shopping",
           "investments",
           "people",
+          "trips",
           "unavailable",
           "week_priorities"
         ],
@@ -49111,7 +51345,8 @@
                 "documents",
                 "shopping",
                 "investments",
-                "people"
+                "people",
+                "trips"
               ]
             },
             "type": "array",
@@ -49781,11 +52016,12 @@
                 "documents",
                 "shopping",
                 "investments",
-                "people"
+                "people",
+                "trips"
               ]
             },
             "type": "array",
-            "maxItems": 14,
+            "maxItems": 15,
             "title": "Hidden",
             "description": "Modules left out of the briefing entirely."
           },
@@ -49936,7 +52172,8 @@
               "documents",
               "shopping",
               "investments",
-              "people"
+              "people",
+              "trips"
             ],
             "title": "Module"
           },
@@ -49958,7 +52195,8 @@
               "shopping_list",
               "sip",
               "deposit",
-              "person"
+              "person",
+              "trip"
             ],
             "title": "Type"
           },
@@ -50013,7 +52251,8 @@
               "documents",
               "shopping",
               "investments",
-              "people"
+              "people",
+              "trips"
             ],
             "title": "Module"
           },
@@ -50308,6 +52547,160 @@
           "completed"
         ],
         "title": "BriefingTimeBlock"
+      },
+      "BriefingTripBookingItem": {
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/BriefingSourceRef",
+            "description": "Points at the booking's trip."
+          },
+          "trip_name": {
+            "type": "string",
+            "title": "Trip Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "trip_name",
+          "kind",
+          "title",
+          "start_time"
+        ],
+        "title": "BriefingTripBookingItem"
+      },
+      "BriefingTripItem": {
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/BriefingSourceRef"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "route": {
+            "type": "string",
+            "title": "Route",
+            "description": "Destinations in route order, such as `Tokyo -> Kyoto`."
+          },
+          "start_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Start On"
+          },
+          "end_on": {
+            "type": "string",
+            "format": "date",
+            "title": "End On"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase",
+            "description": "`ongoing` or `upcoming`."
+          },
+          "days_away": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Away",
+            "description": "Days until it starts, when upcoming."
+          },
+          "day_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Number",
+            "description": "Today's day of the trip from 1, when ongoing."
+          },
+          "length": {
+            "type": "integer",
+            "title": "Length",
+            "description": "Days, counting both ends."
+          },
+          "packing_total": {
+            "type": "integer",
+            "title": "Packing Total"
+          },
+          "packing_packed": {
+            "type": "integer",
+            "title": "Packing Packed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "name",
+          "route",
+          "start_on",
+          "end_on",
+          "phase",
+          "days_away",
+          "day_number",
+          "length",
+          "packing_total",
+          "packing_packed"
+        ],
+        "title": "BriefingTripItem"
+      },
+      "BriefingTrips": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingTripItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Trips under way, then those starting within the horizon, soonest first; names, places, and dates only."
+          },
+          "bookings_today": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingTripBookingItem"
+            },
+            "type": "array",
+            "title": "Bookings Today"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "bookings_today",
+          "total"
+        ],
+        "title": "BriefingTrips"
       },
       "BriefingWeekPriority": {
         "properties": {
@@ -54856,6 +57249,330 @@
         "title": "CreateTransferRequest",
         "description": "Move money between two accounts in the same currency, such as paying a credit-card bill\nor putting money into an investment account. Never income or spending."
       },
+      "CreateTripBookingRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "flight",
+              "train",
+              "bus",
+              "ferry",
+              "stay",
+              "car",
+              "activity",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "provider": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Provider",
+            "default": ""
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Reference",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Location",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id",
+            "description": "A document in this workspace."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "starts_on"
+        ],
+        "title": "CreateTripBookingRequest",
+        "description": "Add a booking. It may fall outside the trip's dates."
+      },
+      "CreateTripItineraryItemRequest": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Location",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "title"
+        ],
+        "title": "CreateTripItineraryItemRequest",
+        "description": "Plan something on a day within the trip's dates."
+      },
+      "CreateTripPackingItemRequest": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "clothes",
+              "toiletries",
+              "documents",
+              "electronics",
+              "health",
+              "other"
+            ],
+            "title": "Category",
+            "default": "other"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "CreateTripPackingItemRequest"
+      },
+      "CreateTripRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "start_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start On"
+          },
+          "end_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End On"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          },
+          "reminders": {
+            "type": "boolean",
+            "title": "Reminders",
+            "description": "Remind 7 days, 1 day, and on the day before it starts, and the day before each booking.",
+            "default": true
+          },
+          "reminder_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder Time",
+            "description": "When reminders fire; 09:00 if omitted."
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "Reminder time zone; the user's zone if omitted."
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget",
+            "description": "Set with `budget_currency`."
+          },
+          "budget_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "AED",
+                  "SGD",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "JPY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Currency"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CreateTripRequest",
+        "description": "Add a trip. Dates are optional while it's still an idea, but come as a pair."
+      },
       "CreateVehicleFuelRequest": {
         "properties": {
           "filled_on": {
@@ -55621,7 +58338,7 @@
               "$ref": "#/components/schemas/DashboardWidgetModel"
             },
             "type": "array",
-            "maxItems": 26,
+            "maxItems": 27,
             "title": "Widgets",
             "description": "The widgets to show, in order. Each widget may appear once; an empty list is an empty dashboard."
           },
@@ -55704,6 +58421,7 @@
               "shopping",
               "watchlist",
               "places",
+              "trips",
               "people",
               "cash_flow",
               "upcoming_payments",
@@ -58396,7 +61114,8 @@
               "bookmarks",
               "places",
               "people",
-              "garage"
+              "garage",
+              "trips"
             ],
             "title": "Module"
           },
@@ -58448,7 +61167,8 @@
                   "bookmarks",
                   "places",
                   "people",
-                  "garage"
+                  "garage",
+                  "trips"
                 ]
               },
               {
@@ -68717,6 +71437,63 @@
         "title": "RecordSipInstallmentRequest",
         "description": "Record one SIP installment as a buy. Amount defaults to the SIP's; the funding account,\nwhen the SIP has one, settles it. A mutual fund's units, left out, come from the NAV."
       },
+      "RecordTripExpenseRequest": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id",
+            "description": "An account in this workspace; sets the currency."
+          },
+          "amount": {
+            "type": "integer",
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "Minor units, always positive: ₹12.50 is 1250."
+          },
+          "occurred_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Occurred On"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id",
+            "description": "An expense category."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_id",
+          "amount",
+          "occurred_on",
+          "description"
+        ],
+        "title": "RecordTripExpenseRequest",
+        "description": "Record a new expense in Finance and count it towards the trip."
+      },
       "RecordValuationRequest": {
         "properties": {
           "valued_on": {
@@ -69130,6 +71907,7 @@
               "person",
               "place",
               "savings_goal",
+              "trip",
               "task",
               "note",
               "document"
@@ -69211,7 +71989,8 @@
               "habit_reminder",
               "document",
               "person",
-              "vehicle"
+              "vehicle",
+              "trip"
             ],
             "title": "Kind",
             "description": "`loan`, `recurring_payment` for a subscription or bill, `deposit` for a fixed or recurring deposit's maturity, `calendar_alert` for one of a calendar event's alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder time (`id` is the reminder time's), `document` for a document's expiry, renewal, and review alerts (`id` is the document's), `person` for a person's birthday, anniversary, and other dates (`id` is the person's), or `vehicle` for a vehicle's paper renewals and next service (`id` is the vehicle's)."
@@ -69767,6 +72546,26 @@
           "exercise_ids"
         ],
         "title": "ReorderRequest"
+      },
+      "ReorderTripDestinationsRequest": {
+        "properties": {
+          "destination_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Destination Ids",
+            "description": "Every destination on the trip, once each, in the new route order."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "destination_ids"
+        ],
+        "title": "ReorderTripDestinationsRequest"
       },
       "RescheduleLoanRequest": {
         "properties": {
@@ -70449,7 +73248,8 @@
                 "finance",
                 "health",
                 "watchlist",
-                "people"
+                "people",
+                "trips"
               ]
             },
             "type": "array",
@@ -71277,7 +74077,8 @@
                 "bookmarks",
                 "places",
                 "people",
-                "garage"
+                "garage",
+                "trips"
               ]
             },
             "type": "array",
@@ -71314,7 +74115,8 @@
                 "bookmark",
                 "place",
                 "person",
-                "vehicle"
+                "vehicle",
+                "trip"
               ]
             },
             "type": "array",
@@ -71785,7 +74587,8 @@
               "bookmarks",
               "places",
               "people",
-              "garage"
+              "garage",
+              "trips"
             ],
             "title": "Module"
           },
@@ -72727,6 +75530,21 @@
         ],
         "title": "SetTransactionCategoriesRequest",
         "description": "File several transactions under categories at once. Each must be able to take its\ncategory, as in a single correction; all are saved, or none."
+      },
+      "SetTripPackingRequest": {
+        "properties": {
+          "packed": {
+            "type": "boolean",
+            "title": "Packed",
+            "description": "Tick off everything, or clear every tick."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "packed"
+        ],
+        "title": "SetTripPackingRequest"
       },
       "SettledOccurrenceListResponse": {
         "properties": {
@@ -75776,6 +78594,863 @@
         ],
         "title": "TrendResponse"
       },
+      "TripBookingResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "flight",
+              "train",
+              "bus",
+              "ferry",
+              "stay",
+              "car",
+              "activity",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "description": "Who it's with, such as an airline or hotel."
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference",
+            "description": "The confirmation code. Empty when not given."
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On",
+            "description": "Departure, check-in, or pick-up day."
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On",
+            "description": "Arrival, check-out, or drop-off day, if known."
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time",
+            "description": "Only with `ends_on`."
+          },
+          "location": {
+            "type": "string",
+            "title": "Location",
+            "description": "Where, in the user's words. Empty when not given."
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "Empty when not given."
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id",
+            "description": "The ticket or voucher in Documents."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trip_id",
+          "kind",
+          "title",
+          "provider",
+          "reference",
+          "starts_on",
+          "start_time",
+          "ends_on",
+          "end_time",
+          "location",
+          "note",
+          "document_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TripBookingResponse"
+      },
+      "TripBookingsResponse": {
+        "properties": {
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/TripBookingResponse"
+            },
+            "type": "array",
+            "title": "Bookings",
+            "description": "By start day, untimed ones first, then by start time."
+          }
+        },
+        "type": "object",
+        "required": [
+          "bookings"
+        ],
+        "title": "TripBookingsResponse"
+      },
+      "TripCalendarBookingResponse": {
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/TripBookingResponse"
+          },
+          "trip_name": {
+            "type": "string",
+            "title": "Trip Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booking",
+          "trip_name"
+        ],
+        "title": "TripCalendarBookingResponse",
+        "description": "A booking with its trip's name, for the calendar."
+      },
+      "TripCalendarBookingsResponse": {
+        "properties": {
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/TripCalendarBookingResponse"
+            },
+            "type": "array",
+            "title": "Bookings",
+            "description": "By start day."
+          }
+        },
+        "type": "object",
+        "required": [
+          "bookings"
+        ],
+        "title": "TripCalendarBookingsResponse"
+      },
+      "TripCategoryTotalResponse": {
+        "properties": {
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Null for expenses without a category."
+          },
+          "spent": {
+            "type": "integer",
+            "title": "Spent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "name",
+          "spent"
+        ],
+        "title": "TripCategoryTotalResponse"
+      },
+      "TripCurrencyTotalResponse": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency"
+          },
+          "spent": {
+            "type": "integer",
+            "title": "Spent",
+            "description": "Expenses less refunds, in minor units; may be negative."
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "spent"
+        ],
+        "title": "TripCurrencyTotalResponse"
+      },
+      "TripDestinationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "place_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Place Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "locality": {
+            "type": "string",
+            "title": "Locality",
+            "description": "The place's city or region. Empty when not given."
+          },
+          "country_code": {
+            "type": "string",
+            "title": "Country Code",
+            "description": "ISO 3166-1 alpha-2, upper case."
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceLocation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The place's pin, when it has one."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "visited",
+              "want_to_visit"
+            ],
+            "title": "Status",
+            "description": "Whether the place has been visited yet."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "place_id",
+          "name",
+          "locality",
+          "country_code",
+          "location",
+          "status"
+        ],
+        "title": "TripDestinationResponse"
+      },
+      "TripExpenseResponse": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Transaction Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "`expense` or `refund` (a refund takes its amount back off)."
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount",
+            "description": "Minor units, always positive."
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency"
+          },
+          "occurred_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Occurred On"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name",
+            "description": "Null without a category."
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "type",
+          "amount",
+          "currency",
+          "occurred_on",
+          "description",
+          "category_id",
+          "category_name",
+          "account_id",
+          "account_name"
+        ],
+        "title": "TripExpenseResponse",
+        "description": "A Finance expense or refund counted towards the trip."
+      },
+      "TripExpenseSuggestionsResponse": {
+        "properties": {
+          "expenses": {
+            "items": {
+              "$ref": "#/components/schemas/TripExpenseResponse"
+            },
+            "type": "array",
+            "title": "Expenses",
+            "description": "Expenses and refunds from the day before the trip to the day after it that count towards no trip yet, newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "expenses"
+        ],
+        "title": "TripExpenseSuggestionsResponse"
+      },
+      "TripItineraryItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time",
+            "description": "Only with a start time, and not before it."
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location",
+            "description": "Where it happens. Empty when not given."
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "Empty when not given."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trip_id",
+          "day",
+          "start_time",
+          "end_time",
+          "title",
+          "location",
+          "note",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TripItineraryItemResponse"
+      },
+      "TripItineraryResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TripItineraryItemResponse"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "By day, untimed items first, then by start time."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "TripItineraryResponse"
+      },
+      "TripPackingItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "clothes",
+              "toiletries",
+              "documents",
+              "electronics",
+              "health",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "packed": {
+            "type": "boolean",
+            "title": "Packed"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trip_id",
+          "label",
+          "category",
+          "quantity",
+          "packed",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TripPackingItemResponse"
+      },
+      "TripPackingResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TripPackingItemResponse"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "In the order they were added."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "TripPackingResponse"
+      },
+      "TripResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start On",
+            "description": "Set together with `end_on`, or both null."
+          },
+          "end_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End On"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "Empty when not given."
+          },
+          "destinations": {
+            "items": {
+              "$ref": "#/components/schemas/TripDestinationResponse"
+            },
+            "type": "array",
+            "title": "Destinations",
+            "description": "In route order."
+          },
+          "itinerary_count": {
+            "type": "integer",
+            "title": "Itinerary Count",
+            "description": "How many things are planned on the itinerary."
+          },
+          "packing_total": {
+            "type": "integer",
+            "title": "Packing Total",
+            "description": "How many things are on the packing list."
+          },
+          "packing_packed": {
+            "type": "integer",
+            "title": "Packing Packed",
+            "description": "How many of those are packed."
+          },
+          "booking_count": {
+            "type": "integer",
+            "title": "Booking Count",
+            "description": "How many bookings the trip has."
+          },
+          "reminders": {
+            "type": "boolean",
+            "title": "Reminders",
+            "description": "Whether the trip's reminder announces its start and each booking."
+          },
+          "reminder_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Reminder Time",
+            "description": "When its reminders fire, in `timezone`."
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "description": "IANA time zone for its reminders."
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget",
+            "description": "What the trip should cost, in minor units of `budget_currency`."
+          },
+          "budget_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "AED",
+                  "SGD",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "JPY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Currency"
+          },
+          "spent": {
+            "type": "integer",
+            "title": "Spent",
+            "description": "Expenses less refunds counted towards the trip in `budget_currency`; 0 without a budget."
+          },
+          "expense_count": {
+            "type": "integer",
+            "title": "Expense Count",
+            "description": "How many transactions count towards the trip."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "start_on",
+          "end_on",
+          "note",
+          "destinations",
+          "itinerary_count",
+          "packing_total",
+          "packing_packed",
+          "booking_count",
+          "reminders",
+          "reminder_time",
+          "timezone",
+          "budget",
+          "budget_currency",
+          "spent",
+          "expense_count",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TripResponse"
+      },
+      "TripSpendingResponse": {
+        "properties": {
+          "budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "budget_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "AED",
+                  "SGD",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "JPY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Currency"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/TripCurrencyTotalResponse"
+            },
+            "type": "array",
+            "title": "Totals",
+            "description": "Per currency, never converted: the budget's first, then by most spent."
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/TripCategoryTotalResponse"
+            },
+            "type": "array",
+            "title": "Categories",
+            "description": "Per category in the first currency of `totals`, by most spent."
+          },
+          "expenses": {
+            "items": {
+              "$ref": "#/components/schemas/TripExpenseResponse"
+            },
+            "type": "array",
+            "title": "Expenses",
+            "description": "Newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "budget",
+          "budget_currency",
+          "totals",
+          "categories",
+          "expenses"
+        ],
+        "title": "TripSpendingResponse"
+      },
+      "TripsResponse": {
+        "properties": {
+          "trips": {
+            "items": {
+              "$ref": "#/components/schemas/TripResponse"
+            },
+            "type": "array",
+            "title": "Trips",
+            "description": "Dated trips by start date, then trips without dates, newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "trips"
+        ],
+        "title": "TripsResponse"
+      },
       "UndoStatementImportResponse": {
         "properties": {
           "removed": {
@@ -75832,7 +79507,8 @@
               "bookmarks",
               "places",
               "people",
-              "garage"
+              "garage",
+              "trips"
             ],
             "title": "Module"
           },
@@ -75865,7 +79541,8 @@
               "bookmark",
               "place",
               "person",
-              "vehicle"
+              "vehicle",
+              "trip"
             ],
             "title": "Entity Type"
           },
@@ -76059,7 +79736,8 @@
                 "bookmarks",
                 "places",
                 "people",
-                "garage"
+                "garage",
+                "trips"
               ]
             },
             "type": "array",
@@ -76287,7 +79965,8 @@
                     "places",
                     "saved",
                     "watchlist",
-                    "people"
+                    "people",
+                    "trips"
                   ]
                 },
                 "type": "array",
@@ -76593,7 +80272,8 @@
                     "finance",
                     "health",
                     "watchlist",
-                    "people"
+                    "people",
+                    "trips"
                   ]
                 },
                 "type": "array",
@@ -80517,6 +84197,431 @@
         "type": "object",
         "title": "UpdateTransactionRequest",
         "description": "Correct some of a transaction's fields. Omitted fields keep their values;\n`category_id: null` and `to_account_id: null` clear them. The result must follow the same\nrules as a new transaction, so turning a transfer into an expense also clears\n`to_account_id`."
+      },
+      "UpdateTripBookingRequest": {
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "flight",
+                  "train",
+                  "bus",
+                  "ferry",
+                  "stay",
+                  "car",
+                  "activity",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateTripBookingRequest",
+        "description": "Change some of a booking's fields. `ends_on: null` clears the end time too; `null`\nclears `start_time`, `end_time`, or `document_id`."
+      },
+      "UpdateTripItineraryItemRequest": {
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateTripItineraryItemRequest",
+        "description": "Change some of an item's fields. `start_time: null` clears both times; `end_time: null`\nclears the end time."
+      },
+      "UpdateTripPackingItemRequest": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "clothes",
+                  "toiletries",
+                  "documents",
+                  "electronics",
+                  "health",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 99.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "packed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateTripPackingItemRequest"
+      },
+      "UpdateTripRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "start_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start On"
+          },
+          "end_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End On"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "reminders": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminders"
+          },
+          "reminder_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder Time"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget",
+            "description": "Sent with `budget_currency`; both null clear the budget."
+          },
+          "budget_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "AED",
+                  "SGD",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "JPY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Currency"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateTripRequest",
+        "description": "Change some of a trip's fields. Dates change together: send both, or both null to\nclear them."
       },
       "UpdateVehicleFuelRequest": {
         "properties": {

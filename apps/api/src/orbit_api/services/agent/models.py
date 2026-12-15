@@ -29,6 +29,7 @@ AgentModule = Literal[
     "saved",
     "watchlist",
     "people",
+    "trips",
 ]
 AGENT_MODULES: Final[tuple[AgentModule, ...]] = get_args(AgentModule)
 # Sensitive modules start off, like the AI layer's defaults.
@@ -44,6 +45,7 @@ DEFAULT_AGENT_MODULES: Final[frozenset[AgentModule]] = frozenset(
         "saved",
         "watchlist",
         "people",
+        "trips",
     }
 )
 assert set(AI_MODULES) <= set(AGENT_MODULES)

@@ -50,6 +50,7 @@ Source = Literal[
     "shopping",
     "investments",
     "people",
+    "trips",
 ]
 SOURCES: Final[tuple[Source, ...]] = (
     "tasks",
@@ -64,6 +65,7 @@ SOURCES: Final[tuple[Source, ...]] = (
     "documents",
     "shopping",
     "people",
+    "trips",
     "notes",
     # Last: reminders already shown by a task, event, payment, or habit are left out.
     "reminders",
@@ -98,6 +100,7 @@ RecordType = Literal[
     "sip",
     "deposit",
     "person",
+    "trip",
 ]
 
 
@@ -495,6 +498,47 @@ class PeopleSection:
     total: int
 
 
+# Trips: under way and starting within the horizon, and bookings that start today. Names,
+# places, and dates only: never confirmation codes, notes, or money.
+
+
+@dataclass(frozen=True, slots=True)
+class BriefingTrip:
+    ref: SourceRef
+    name: str
+    # The destinations in route order, such as "Tokyo -> Kyoto"; empty without any.
+    route: str
+    start_on: date
+    end_on: date
+    # `ongoing` or `upcoming`.
+    phase: str
+    # Days until it starts (upcoming), or today's day of the trip from 1 (ongoing).
+    days_away: int | None
+    day_number: int | None
+    length: int
+    packing_total: int
+    packing_packed: int
+
+
+@dataclass(frozen=True, slots=True)
+class BriefingTripBooking:
+    # Points at the booking's trip.
+    ref: SourceRef
+    trip_name: str
+    kind: str
+    title: str
+    start_time: time | None
+
+
+@dataclass(frozen=True, slots=True)
+class TripsSection:
+    # Under way first, then soonest, at most `ITEM_LIMIT`.
+    items: tuple[BriefingTrip, ...]
+    # Bookings starting today on any trip, untimed first.
+    bookings_today: tuple[BriefingTripBooking, ...]
+    total: int
+
+
 # Investments: SIP installments and deposit maturities coming up, from the investments module.
 
 
@@ -609,6 +653,7 @@ class BriefingContent:
     shopping: ShoppingSection | None = None
     investments: InvestmentSection | None = None
     people: PeopleSection | None = None
+    trips: TripsSection | None = None
     # The week's priorities from the weekly review; empty without one, and in older snapshots.
     week_priorities: tuple[WeekPriority, ...] = field(default=())
 

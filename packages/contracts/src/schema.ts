@@ -1925,6 +1925,343 @@ export interface paths {
         patch: operations["update_place_api_v1_workspaces__workspace_id__places_items__place_id__patch"];
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List trips */
+        get: operations["list_trips_api_v1_workspaces__workspace_id__trips_get"];
+        put?: never;
+        /** Add a trip */
+        post: operations["create_trip_api_v1_workspaces__workspace_id__trips_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List every trip's bookings
+         * @description Every booking in the workspace with its trip's name, for the calendar.
+         */
+        get: operations["list_all_bookings_api_v1_workspaces__workspace_id__trips_bookings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a trip */
+        get: operations["get_trip_api_v1_workspaces__workspace_id__trips__trip_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a trip
+         * @description Deletes its destinations and itinerary too. The places stay.
+         */
+        delete: operations["delete_trip_api_v1_workspaces__workspace_id__trips__trip_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a trip
+         * @description Itinerary items left outside new dates are kept.
+         */
+        patch: operations["update_trip_api_v1_workspaces__workspace_id__trips__trip_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a destination
+         * @description Adds one of the workspace's places to the end of the route.
+         */
+        post: operations["add_destination_api_v1_workspaces__workspace_id__trips__trip_id__destinations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/destinations/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder destinations */
+        put: operations["reorder_destinations_api_v1_workspaces__workspace_id__trips__trip_id__destinations_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/destinations/{destination_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a destination
+         * @description Takes the place off the trip; the place itself stays.
+         */
+        delete: operations["remove_destination_api_v1_workspaces__workspace_id__trips__trip_id__destinations__destination_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/itinerary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a trip's itinerary */
+        get: operations["list_itinerary_api_v1_workspaces__workspace_id__trips__trip_id__itinerary_get"];
+        put?: never;
+        /** Add an itinerary item */
+        post: operations["create_itinerary_item_api_v1_workspaces__workspace_id__trips__trip_id__itinerary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/itinerary/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an itinerary item */
+        delete: operations["delete_itinerary_item_api_v1_workspaces__workspace_id__trips__trip_id__itinerary__item_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update an itinerary item */
+        patch: operations["update_itinerary_item_api_v1_workspaces__workspace_id__trips__trip_id__itinerary__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/packing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a trip's packing list */
+        get: operations["list_packing_api_v1_workspaces__workspace_id__trips__trip_id__packing_get"];
+        put?: never;
+        /** Add something to pack */
+        post: operations["create_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/packing/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add several things to pack
+         * @description For a starter list or another trip's list. Names already on the list are skipped.
+         */
+        post: operations["add_packing_items_api_v1_workspaces__workspace_id__trips__trip_id__packing_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/packing/packed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Tick off or clear the whole list */
+        put: operations["set_packing_api_v1_workspaces__workspace_id__trips__trip_id__packing_packed_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/packing/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove something to pack */
+        delete: operations["delete_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing__item_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update something to pack */
+        patch: operations["update_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a trip's bookings */
+        get: operations["list_bookings_api_v1_workspaces__workspace_id__trips__trip_id__bookings_get"];
+        put?: never;
+        /** Add a booking */
+        post: operations["create_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a booking */
+        delete: operations["delete_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update a booking */
+        patch: operations["update_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a trip's budget and spending */
+        get: operations["get_spending_api_v1_workspaces__workspace_id__trips__trip_id__spending_get"];
+        put?: never;
+        /** Record an expense in Finance for the trip */
+        post: operations["record_expense_api_v1_workspaces__workspace_id__trips__trip_id__spending_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Finance expenses from around the trip's dates */
+        get: operations["list_expense_suggestions_api_v1_workspaces__workspace_id__trips__trip_id__spending_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Count existing Finance expenses towards the trip */
+        post: operations["add_expenses_api_v1_workspaces__workspace_id__trips__trip_id__spending_expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Stop counting an expense towards the trip
+         * @description The transaction stays in Finance.
+         */
+        delete: operations["remove_expense_api_v1_workspaces__workspace_id__trips__trip_id__spending__transaction_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
         parameters: {
             query?: never;
@@ -7513,6 +7850,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/packing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest things to pack with AI
+         * @description Things to pack that aren't on the trip's list yet. Sends the trip's months and length,
+         *     its destinations, the kinds of its bookings, and the packing list's labels (not the trip's
+         *     name, note, bookings' details, or budget) to the AI provider, so it needs permission to
+         *     read Trips. Nothing is saved.
+         */
+        post: operations["suggest_packing_api_v1_workspaces__workspace_id__ai_trips__trip_id__packing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/ai/finance/portfolio-review": {
         parameters: {
             query?: never;
@@ -8610,6 +8970,31 @@ export interface components {
             /** @description Leave out to copy the last set (not yet done). */
             values?: components["schemas"]["SetRequest"] | null;
         };
+        /** AddTripDestinationRequest */
+        AddTripDestinationRequest: {
+            /**
+             * Place Id
+             * Format: uuid
+             * @description A place in this workspace.
+             */
+            place_id: string;
+        };
+        /**
+         * AddTripExpensesRequest
+         * @description Count existing Finance expenses or refunds towards the trip.
+         */
+        AddTripExpensesRequest: {
+            /** Transaction Ids */
+            transaction_ids: string[];
+        };
+        /**
+         * AddTripPackingItemsRequest
+         * @description Add several things at once. Names already on the list are skipped.
+         */
+        AddTripPackingItemsRequest: {
+            /** Items */
+            items: components["schemas"]["CreateTripPackingItemRequest"][];
+        };
         /** AgendaItemResponse */
         AgendaItemResponse: {
             /**
@@ -9083,7 +9468,7 @@ export interface components {
              */
             autonomy: "read_only" | "suggest" | "approval" | "limited";
             /** Modules */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips")[];
             /** Tool Modes */
             tool_modes: {
                 [key: string]: "off" | "ask" | "auto";
@@ -9170,7 +9555,7 @@ export interface components {
             /** Description */
             description: string;
             /** Module */
-            module: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people") | null;
+            module: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips") | null;
             /**
              * Access
              * @enum {string}
@@ -9668,7 +10053,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people";
+            module: "tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips";
             /** Title */
             title: string;
             /** Body */
@@ -9741,6 +10126,41 @@ export interface components {
             chat: boolean;
             /** Embeddings */
             embeddings: boolean;
+        };
+        /** AiPackingIdeaResponse */
+        AiPackingIdeaResponse: {
+            /** Label */
+            label: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "clothes" | "toiletries" | "documents" | "electronics" | "health" | "other";
+            /** Quantity */
+            quantity: number;
+            /**
+             * Reason
+             * @description Why to bring it, in a few words; may be empty.
+             */
+            reason: string;
+        };
+        /**
+         * AiPackingIdeasResponse
+         * @description Things to pack that aren't on the trip's list yet, most important first. Nothing is
+         *     saved: add the ones wanted with the packing list's bulk add.
+         */
+        AiPackingIdeasResponse: {
+            /** Items */
+            items: components["schemas"]["AiPackingIdeaResponse"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
         };
         /**
          * AiPortfolioFactsResponse
@@ -10048,7 +10468,7 @@ export interface components {
              * Modules
              * @description Modules AI may read.
              */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips")[];
             /**
              * Response Style
              * @enum {string}
@@ -10816,7 +11236,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people";
+            module: "tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people" | "trips";
             /** Title */
             title: string;
             /**
@@ -10929,8 +11349,10 @@ export interface components {
             investments: components["schemas"]["BriefingInvestments"] | null;
             /** @description `null` when unavailable, left out, or in briefings prepared before it was added. */
             people: components["schemas"]["BriefingPeople"] | null;
+            /** @description `null` when unavailable, left out, or in briefings prepared before it was added. */
+            trips: components["schemas"]["BriefingTrips"] | null;
             /** Unavailable */
-            unavailable: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people")[];
+            unavailable: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people" | "trips")[];
             /**
              * Week Priorities
              * @description The week's priorities from the weekly review, as they were when the briefing was prepared; empty without a review, and in briefings prepared before it was added.
@@ -11219,7 +11641,7 @@ export interface components {
              * Modules
              * @description The modules the provider was given; AI permissions left out the rest.
              */
-            modules: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people")[];
+            modules: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people" | "trips")[];
             /** Provider Name */
             provider_name: string;
             /** Model */
@@ -11514,7 +11936,7 @@ export interface components {
              * Hidden
              * @description Modules left out of the briefing entirely.
              */
-            hidden: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people")[];
+            hidden: ("tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people" | "trips")[];
             /**
              * Prepare At
              * @description Local time (your time zone preference) to prepare the briefing each day; `null` prepares it only when opened.
@@ -11573,12 +11995,12 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people";
+            module: "tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people" | "trips";
             /**
              * Type
              * @enum {string}
              */
-            type: "task" | "event" | "reminder" | "commitment" | "budget" | "savings_goal" | "habit" | "routine" | "workout" | "fitness_goal" | "note" | "document" | "shopping_list" | "sip" | "deposit" | "person";
+            type: "task" | "event" | "reminder" | "commitment" | "budget" | "savings_goal" | "habit" | "routine" | "workout" | "fitness_goal" | "note" | "document" | "shopping_list" | "sip" | "deposit" | "person" | "trip";
             /**
              * Id
              * Format: uuid
@@ -11601,7 +12023,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people";
+            module: "tasks" | "calendar" | "reminders" | "payments" | "budgets" | "goals" | "habits" | "routines" | "health" | "notes" | "documents" | "shopping" | "investments" | "people" | "trips";
             /**
              * Status
              * @enum {string}
@@ -11712,6 +12134,76 @@ export interface components {
             end_at: string;
             /** Completed */
             completed: boolean;
+        };
+        /** BriefingTripBookingItem */
+        BriefingTripBookingItem: {
+            /** @description Points at the booking's trip. */
+            ref: components["schemas"]["BriefingSourceRef"];
+            /** Trip Name */
+            trip_name: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Start Time */
+            start_time: string | null;
+        };
+        /** BriefingTripItem */
+        BriefingTripItem: {
+            ref: components["schemas"]["BriefingSourceRef"];
+            /** Name */
+            name: string;
+            /**
+             * Route
+             * @description Destinations in route order, such as `Tokyo -> Kyoto`.
+             */
+            route: string;
+            /**
+             * Start On
+             * Format: date
+             */
+            start_on: string;
+            /**
+             * End On
+             * Format: date
+             */
+            end_on: string;
+            /**
+             * Phase
+             * @description `ongoing` or `upcoming`.
+             */
+            phase: string;
+            /**
+             * Days Away
+             * @description Days until it starts, when upcoming.
+             */
+            days_away: number | null;
+            /**
+             * Day Number
+             * @description Today's day of the trip from 1, when ongoing.
+             */
+            day_number: number | null;
+            /**
+             * Length
+             * @description Days, counting both ends.
+             */
+            length: number;
+            /** Packing Total */
+            packing_total: number;
+            /** Packing Packed */
+            packing_packed: number;
+        };
+        /** BriefingTrips */
+        BriefingTrips: {
+            /**
+             * Items
+             * @description Trips under way, then those starting within the horizon, soonest first; names, places, and dates only.
+             */
+            items: components["schemas"]["BriefingTripItem"][];
+            /** Bookings Today */
+            bookings_today: components["schemas"]["BriefingTripBookingItem"][];
+            /** Total */
+            total: number;
         };
         /** BriefingWeekPriority */
         BriefingWeekPriority: {
@@ -13687,6 +14179,138 @@ export interface components {
              */
             notes: string;
         };
+        /**
+         * CreateTripBookingRequest
+         * @description Add a booking. It may fall outside the trip's dates.
+         */
+        CreateTripBookingRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "flight" | "train" | "bus" | "ferry" | "stay" | "car" | "activity" | "other";
+            /** Title */
+            title: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Start Time */
+            start_time?: string | null;
+            /** Ends On */
+            ends_on?: string | null;
+            /** End Time */
+            end_time?: string | null;
+            /**
+             * Provider
+             * @default
+             */
+            provider: string;
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Document Id
+             * @description A document in this workspace.
+             */
+            document_id?: string | null;
+        };
+        /**
+         * CreateTripItineraryItemRequest
+         * @description Plan something on a day within the trip's dates.
+         */
+        CreateTripItineraryItemRequest: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Title */
+            title: string;
+            /** Start Time */
+            start_time?: string | null;
+            /** End Time */
+            end_time?: string | null;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** CreateTripPackingItemRequest */
+        CreateTripPackingItemRequest: {
+            /** Label */
+            label: string;
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category: "clothes" | "toiletries" | "documents" | "electronics" | "health" | "other";
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+        };
+        /**
+         * CreateTripRequest
+         * @description Add a trip. Dates are optional while it's still an idea, but come as a pair.
+         */
+        CreateTripRequest: {
+            /** Name */
+            name: string;
+            /** Start On */
+            start_on?: string | null;
+            /** End On */
+            end_on?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Reminders
+             * @description Remind 7 days, 1 day, and on the day before it starts, and the day before each booking.
+             * @default true
+             */
+            reminders: boolean;
+            /**
+             * Reminder Time
+             * @description When reminders fire; 09:00 if omitted.
+             */
+            reminder_time?: string | null;
+            /**
+             * Timezone
+             * @description Reminder time zone; the user's zone if omitted.
+             */
+            timezone?: string | null;
+            /**
+             * Budget
+             * @description Set with `budget_currency`.
+             */
+            budget?: number | null;
+            /** Budget Currency */
+            budget_currency?: ("INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY") | null;
+        };
         /** CreateVehicleFuelRequest */
         CreateVehicleFuelRequest: {
             /**
@@ -14002,7 +14626,7 @@ export interface components {
              * Id
              * @enum {string}
              */
-            id: "today" | "quick_actions" | "attention" | "workspace" | "tasks" | "focus" | "reminders" | "calendar" | "habits" | "notes" | "documents" | "shopping" | "watchlist" | "places" | "people" | "cash_flow" | "upcoming_payments" | "budget" | "net_worth" | "savings_goals" | "workouts" | "water" | "nutrition" | "weight" | "fitness_goals" | "activity";
+            id: "today" | "quick_actions" | "attention" | "workspace" | "tasks" | "focus" | "reminders" | "calendar" | "habits" | "notes" | "documents" | "shopping" | "watchlist" | "places" | "trips" | "people" | "cash_flow" | "upcoming_payments" | "budget" | "net_worth" | "savings_goals" | "workouts" | "water" | "nutrition" | "weight" | "fitness_goals" | "activity";
             /**
              * Size
              * @description `half` widgets sit side by side on wide screens.
@@ -15049,7 +15673,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage";
+            module: "tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips";
             /** Label */
             label: string;
             /** Formats */
@@ -15058,7 +15682,7 @@ export interface components {
         /** ExportModuleRequest */
         ExportModuleRequest: {
             /** Module */
-            module: ("tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage") | null;
+            module: ("tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips") | null;
             /**
              * Format
              * @enum {string}
@@ -19513,6 +20137,40 @@ export interface components {
             notes: string;
         };
         /**
+         * RecordTripExpenseRequest
+         * @description Record a new expense in Finance and count it towards the trip.
+         */
+        RecordTripExpenseRequest: {
+            /**
+             * Account Id
+             * Format: uuid
+             * @description An account in this workspace; sets the currency.
+             */
+            account_id: string;
+            /**
+             * Amount
+             * @description Minor units, always positive: ₹12.50 is 1250.
+             */
+            amount: number;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Description */
+            description: string;
+            /**
+             * Category Id
+             * @description An expense category.
+             */
+            category_id?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /**
          * RecordValuationRequest
          * @description What the asset was worth on a date. A value already on that date is replaced.
          */
@@ -19697,7 +20355,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+            kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
             /**
              * Id
              * Format: uuid
@@ -19744,7 +20402,7 @@ export interface components {
              * @description `loan`, `recurring_payment` for a subscription or bill, `deposit` for a fixed or recurring deposit's maturity, `calendar_alert` for one of a calendar event's alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder time (`id` is the reminder time's), `document` for a document's expiry, renewal, and review alerts (`id` is the document's), `person` for a person's birthday, anniversary, and other dates (`id` is the person's), or `vehicle` for a vehicle's paper renewals and next service (`id` is the vehicle's).
              * @enum {string}
              */
-            kind: "loan" | "recurring_payment" | "deposit" | "calendar_alert" | "habit_reminder" | "document" | "person" | "vehicle";
+            kind: "loan" | "recurring_payment" | "deposit" | "calendar_alert" | "habit_reminder" | "document" | "person" | "vehicle" | "trip";
             /**
              * Id
              * Format: uuid
@@ -19965,6 +20623,14 @@ export interface components {
         ReorderRequest: {
             /** Exercise Ids */
             exercise_ids: string[];
+        };
+        /** ReorderTripDestinationsRequest */
+        ReorderTripDestinationsRequest: {
+            /**
+             * Destination Ids
+             * @description Every destination on the trip, once each, in the new route order.
+             */
+            destination_ids: string[];
         };
         /**
          * RescheduleLoanRequest
@@ -20204,7 +20870,7 @@ export interface components {
              * Modules
              * @description The modules the provider was given; AI permissions left out the rest.
              */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips")[];
             /** Provider Name */
             provider_name: string;
             /** Model */
@@ -20487,12 +21153,12 @@ export interface components {
              * Module
              * @description Repeat to search only some modules.
              */
-            module?: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage")[];
+            module?: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips")[];
             /**
              * Type
              * @description Repeat to search only some record types.
              */
-            type?: ("task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle")[];
+            type?: ("task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle" | "trip")[];
             /**
              * Date From
              * @description The record's own date: due date, event, transaction, …
@@ -20648,7 +21314,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage";
+            module: "tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips";
             /**
              * Total
              * @description Matches under every filter except the module filter.
@@ -20989,6 +21655,14 @@ export interface components {
         SetTransactionCategoriesRequest: {
             /** Items */
             items: components["schemas"]["TransactionCategoryAssignment"][];
+        };
+        /** SetTripPackingRequest */
+        SetTripPackingRequest: {
+            /**
+             * Packed
+             * @description Tick off everything, or clear every tick.
+             */
+            packed: boolean;
         };
         /** SettledOccurrenceListResponse */
         SettledOccurrenceListResponse: {
@@ -22276,6 +22950,434 @@ export interface components {
              */
             months: components["schemas"]["MonthCashFlowResponse"][];
         };
+        /** TripBookingResponse */
+        TripBookingResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "flight" | "train" | "bus" | "ferry" | "stay" | "car" | "activity" | "other";
+            /** Title */
+            title: string;
+            /**
+             * Provider
+             * @description Who it's with, such as an airline or hotel.
+             */
+            provider: string;
+            /**
+             * Reference
+             * @description The confirmation code. Empty when not given.
+             */
+            reference: string;
+            /**
+             * Starts On
+             * Format: date
+             * @description Departure, check-in, or pick-up day.
+             */
+            starts_on: string;
+            /** Start Time */
+            start_time: string | null;
+            /**
+             * Ends On
+             * @description Arrival, check-out, or drop-off day, if known.
+             */
+            ends_on: string | null;
+            /**
+             * End Time
+             * @description Only with `ends_on`.
+             */
+            end_time: string | null;
+            /**
+             * Location
+             * @description Where, in the user's words. Empty when not given.
+             */
+            location: string;
+            /**
+             * Note
+             * @description Empty when not given.
+             */
+            note: string;
+            /**
+             * Document Id
+             * @description The ticket or voucher in Documents.
+             */
+            document_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** TripBookingsResponse */
+        TripBookingsResponse: {
+            /**
+             * Bookings
+             * @description By start day, untimed ones first, then by start time.
+             */
+            bookings: components["schemas"]["TripBookingResponse"][];
+        };
+        /**
+         * TripCalendarBookingResponse
+         * @description A booking with its trip's name, for the calendar.
+         */
+        TripCalendarBookingResponse: {
+            booking: components["schemas"]["TripBookingResponse"];
+            /** Trip Name */
+            trip_name: string;
+        };
+        /** TripCalendarBookingsResponse */
+        TripCalendarBookingsResponse: {
+            /**
+             * Bookings
+             * @description By start day.
+             */
+            bookings: components["schemas"]["TripCalendarBookingResponse"][];
+        };
+        /** TripCategoryTotalResponse */
+        TripCategoryTotalResponse: {
+            /** Category Id */
+            category_id: string | null;
+            /**
+             * Name
+             * @description Null for expenses without a category.
+             */
+            name: string | null;
+            /** Spent */
+            spent: number;
+        };
+        /** TripCurrencyTotalResponse */
+        TripCurrencyTotalResponse: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /**
+             * Spent
+             * @description Expenses less refunds, in minor units; may be negative.
+             */
+            spent: number;
+        };
+        /** TripDestinationResponse */
+        TripDestinationResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Place Id
+             * Format: uuid
+             */
+            place_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Locality
+             * @description The place's city or region. Empty when not given.
+             */
+            locality: string;
+            /**
+             * Country Code
+             * @description ISO 3166-1 alpha-2, upper case.
+             */
+            country_code: string;
+            /** @description The place's pin, when it has one. */
+            location: components["schemas"]["PlaceLocation"] | null;
+            /**
+             * Status
+             * @description Whether the place has been visited yet.
+             * @enum {string}
+             */
+            status: "visited" | "want_to_visit";
+        };
+        /**
+         * TripExpenseResponse
+         * @description A Finance expense or refund counted towards the trip.
+         */
+        TripExpenseResponse: {
+            /**
+             * Transaction Id
+             * Format: uuid
+             */
+            transaction_id: string;
+            /**
+             * Type
+             * @description `expense` or `refund` (a refund takes its amount back off).
+             */
+            type: string;
+            /**
+             * Amount
+             * @description Minor units, always positive.
+             */
+            amount: number;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Description */
+            description: string;
+            /** Category Id */
+            category_id: string | null;
+            /**
+             * Category Name
+             * @description Null without a category.
+             */
+            category_name: string | null;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Name */
+            account_name: string;
+        };
+        /** TripExpenseSuggestionsResponse */
+        TripExpenseSuggestionsResponse: {
+            /**
+             * Expenses
+             * @description Expenses and refunds from the day before the trip to the day after it that count towards no trip yet, newest first.
+             */
+            expenses: components["schemas"]["TripExpenseResponse"][];
+        };
+        /** TripItineraryItemResponse */
+        TripItineraryItemResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Start Time */
+            start_time: string | null;
+            /**
+             * End Time
+             * @description Only with a start time, and not before it.
+             */
+            end_time: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Location
+             * @description Where it happens. Empty when not given.
+             */
+            location: string;
+            /**
+             * Note
+             * @description Empty when not given.
+             */
+            note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** TripItineraryResponse */
+        TripItineraryResponse: {
+            /**
+             * Items
+             * @description By day, untimed items first, then by start time.
+             */
+            items: components["schemas"]["TripItineraryItemResponse"][];
+        };
+        /** TripPackingItemResponse */
+        TripPackingItemResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Label */
+            label: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "clothes" | "toiletries" | "documents" | "electronics" | "health" | "other";
+            /** Quantity */
+            quantity: number;
+            /** Packed */
+            packed: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** TripPackingResponse */
+        TripPackingResponse: {
+            /**
+             * Items
+             * @description In the order they were added.
+             */
+            items: components["schemas"]["TripPackingItemResponse"][];
+        };
+        /** TripResponse */
+        TripResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Start On
+             * @description Set together with `end_on`, or both null.
+             */
+            start_on: string | null;
+            /** End On */
+            end_on: string | null;
+            /**
+             * Note
+             * @description Empty when not given.
+             */
+            note: string;
+            /**
+             * Destinations
+             * @description In route order.
+             */
+            destinations: components["schemas"]["TripDestinationResponse"][];
+            /**
+             * Itinerary Count
+             * @description How many things are planned on the itinerary.
+             */
+            itinerary_count: number;
+            /**
+             * Packing Total
+             * @description How many things are on the packing list.
+             */
+            packing_total: number;
+            /**
+             * Packing Packed
+             * @description How many of those are packed.
+             */
+            packing_packed: number;
+            /**
+             * Booking Count
+             * @description How many bookings the trip has.
+             */
+            booking_count: number;
+            /**
+             * Reminders
+             * @description Whether the trip's reminder announces its start and each booking.
+             */
+            reminders: boolean;
+            /**
+             * Reminder Time
+             * Format: time
+             * @description When its reminders fire, in `timezone`.
+             */
+            reminder_time: string;
+            /**
+             * Timezone
+             * @description IANA time zone for its reminders.
+             */
+            timezone: string;
+            /**
+             * Budget
+             * @description What the trip should cost, in minor units of `budget_currency`.
+             */
+            budget: number | null;
+            /** Budget Currency */
+            budget_currency: ("INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY") | null;
+            /**
+             * Spent
+             * @description Expenses less refunds counted towards the trip in `budget_currency`; 0 without a budget.
+             */
+            spent: number;
+            /**
+             * Expense Count
+             * @description How many transactions count towards the trip.
+             */
+            expense_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** TripSpendingResponse */
+        TripSpendingResponse: {
+            /** Budget */
+            budget: number | null;
+            /** Budget Currency */
+            budget_currency: ("INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY") | null;
+            /**
+             * Totals
+             * @description Per currency, never converted: the budget's first, then by most spent.
+             */
+            totals: components["schemas"]["TripCurrencyTotalResponse"][];
+            /**
+             * Categories
+             * @description Per category in the first currency of `totals`, by most spent.
+             */
+            categories: components["schemas"]["TripCategoryTotalResponse"][];
+            /**
+             * Expenses
+             * @description Newest first.
+             */
+            expenses: components["schemas"]["TripExpenseResponse"][];
+        };
+        /** TripsResponse */
+        TripsResponse: {
+            /**
+             * Trips
+             * @description Dated trips by start date, then trips without dates, newest first.
+             */
+            trips: components["schemas"]["TripResponse"][];
+        };
         /** UndoStatementImportResponse */
         UndoStatementImportResponse: {
             /** Removed */
@@ -22300,12 +23402,12 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage";
+            module: "tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips";
             /**
              * Entity Type
              * @enum {string}
              */
-            entity_type: "task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle";
+            entity_type: "task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle" | "trip";
             /**
              * Id
              * Format: uuid
@@ -22397,7 +23499,7 @@ export interface components {
              * Unavailable
              * @description Modules that couldn't be searched.
              */
-            unavailable: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage")[];
+            unavailable: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips")[];
         };
         /** UnlockWithDeviceRequest */
         UnlockWithDeviceRequest: {
@@ -22455,7 +23557,7 @@ export interface components {
             /** Autonomy */
             autonomy?: ("read_only" | "suggest" | "approval" | "limited") | null;
             /** Modules */
-            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people")[] | null;
+            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips")[] | null;
             /** Tool Modes */
             tool_modes?: {
                 [key: string]: "off" | "ask" | "auto";
@@ -22507,7 +23609,7 @@ export interface components {
             /** Allow Cloud */
             allow_cloud?: boolean | null;
             /** Modules */
-            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people")[] | null;
+            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips")[] | null;
             /** Response Style */
             response_style?: ("concise" | "balanced" | "detailed") | null;
             /** Monthly Token Limit */
@@ -23358,6 +24460,93 @@ export interface components {
             category_id?: string | null;
             /** Notes */
             notes?: string | null;
+        };
+        /**
+         * UpdateTripBookingRequest
+         * @description Change some of a booking's fields. `ends_on: null` clears the end time too; `null`
+         *     clears `start_time`, `end_time`, or `document_id`.
+         */
+        UpdateTripBookingRequest: {
+            /** Kind */
+            kind?: ("flight" | "train" | "bus" | "ferry" | "stay" | "car" | "activity" | "other") | null;
+            /** Title */
+            title?: string | null;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Start Time */
+            start_time?: string | null;
+            /** Ends On */
+            ends_on?: string | null;
+            /** End Time */
+            end_time?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Document Id */
+            document_id?: string | null;
+        };
+        /**
+         * UpdateTripItineraryItemRequest
+         * @description Change some of an item's fields. `start_time: null` clears both times; `end_time: null`
+         *     clears the end time.
+         */
+        UpdateTripItineraryItemRequest: {
+            /** Day */
+            day?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Start Time */
+            start_time?: string | null;
+            /** End Time */
+            end_time?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** UpdateTripPackingItemRequest */
+        UpdateTripPackingItemRequest: {
+            /** Label */
+            label?: string | null;
+            /** Category */
+            category?: ("clothes" | "toiletries" | "documents" | "electronics" | "health" | "other") | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Packed */
+            packed?: boolean | null;
+        };
+        /**
+         * UpdateTripRequest
+         * @description Change some of a trip's fields. Dates change together: send both, or both null to
+         *     clear them.
+         */
+        UpdateTripRequest: {
+            /** Name */
+            name?: string | null;
+            /** Start On */
+            start_on?: string | null;
+            /** End On */
+            end_on?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Reminders */
+            reminders?: boolean | null;
+            /** Reminder Time */
+            reminder_time?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+            /**
+             * Budget
+             * @description Sent with `budget_currency`; both null clear the budget.
+             */
+            budget?: number | null;
+            /** Budget Currency */
+            budget_currency?: ("INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY") | null;
         };
         /** UpdateVehicleFuelRequest */
         UpdateVehicleFuelRequest: {
@@ -30715,13 +31904,1437 @@ export interface operations {
             };
         };
     };
+    list_trips_api_v1_workspaces__workspace_id__trips_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_trip_api_v1_workspaces__workspace_id__trips_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTripRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The dates are out of order or span over a year. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_all_bookings_api_v1_workspaces__workspace_id__trips_bookings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripCalendarBookingsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trip_api_v1_workspaces__workspace_id__trips__trip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_trip_api_v1_workspaces__workspace_id__trips__trip_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_trip_api_v1_workspaces__workspace_id__trips__trip_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTripRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_destination_api_v1_workspaces__workspace_id__trips__trip_id__destinations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTripDestinationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The place is already on the trip, or the trip is full. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_destinations_api_v1_workspaces__workspace_id__trips__trip_id__destinations_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderTripDestinationsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_destination_api_v1_workspaces__workspace_id__trips__trip_id__destinations__destination_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The destination's ID. */
+                destination_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_itinerary_api_v1_workspaces__workspace_id__trips__trip_id__itinerary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripItineraryResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_itinerary_item_api_v1_workspaces__workspace_id__trips__trip_id__itinerary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTripItineraryItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripItineraryItemResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip's itinerary is full. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_itinerary_item_api_v1_workspaces__workspace_id__trips__trip_id__itinerary__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The itinerary item's ID. */
+                item_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_itinerary_item_api_v1_workspaces__workspace_id__trips__trip_id__itinerary__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The itinerary item's ID. */
+                item_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTripItineraryItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripItineraryItemResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_packing_api_v1_workspaces__workspace_id__trips__trip_id__packing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPackingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTripPackingItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPackingItemResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It's already on the list, or the list is full. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_packing_items_api_v1_workspaces__workspace_id__trips__trip_id__packing_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTripPackingItemsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPackingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description They wouldn't fit on the list. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_packing_api_v1_workspaces__workspace_id__trips__trip_id__packing_packed_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTripPackingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPackingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The packing item's ID. */
+                item_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The packing item's ID. */
+                item_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTripPackingItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPackingItemResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Something with the new name is already on the list. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_bookings_api_v1_workspaces__workspace_id__trips__trip_id__bookings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripBookingsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTripBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripBookingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip has the most bookings allowed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The booking ends before it starts. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The booking's ID. */
+                booking_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The booking's ID. */
+                booking_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTripBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripBookingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_spending_api_v1_workspaces__workspace_id__trips__trip_id__spending_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripSpendingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_expense_api_v1_workspaces__workspace_id__trips__trip_id__spending_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordTripExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripSpendingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip has the most expenses allowed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account or category isn't usable for an expense. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_expense_suggestions_api_v1_workspaces__workspace_id__trips__trip_id__spending_suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripExpenseSuggestionsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_expenses_api_v1_workspaces__workspace_id__trips__trip_id__spending_expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTripExpensesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripSpendingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A transaction isn't an expense or refund in this workspace. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An expense counts towards another trip, or the trip is full. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_expense_api_v1_workspaces__workspace_id__trips__trip_id__spending__transaction_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The Finance transaction's ID. */
+                transaction_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripSpendingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_related_api_v1_workspaces__workspace_id__links__kind___record_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description The record's kind. */
-                kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
                 /** @description The record's ID. */
                 record_id: string;
                 workspace_id: string;
@@ -30770,11 +33383,11 @@ export interface operations {
             header?: never;
             path: {
                 /** @description The record's kind. */
-                kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
                 /** @description The record's ID. */
                 record_id: string;
                 /** @description The other record's kind. */
-                other_kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                other_kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
                 /** @description The other record's ID. */
                 other_id: string;
                 workspace_id: string;
@@ -30821,11 +33434,11 @@ export interface operations {
             header?: never;
             path: {
                 /** @description The record's kind. */
-                kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
                 /** @description The record's ID. */
                 record_id: string;
                 /** @description The other record's kind. */
-                other_kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                other_kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
                 /** @description The other record's ID. */
                 other_id: string;
                 workspace_id: string;
@@ -48940,9 +51553,9 @@ export interface operations {
         parameters: {
             query: {
                 /** @description Repeat to search only some modules. */
-                module?: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage")[];
+                module?: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips")[];
                 /** @description Repeat to search only some record types. */
-                type?: ("task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle")[];
+                type?: ("task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle" | "trip")[];
                 /** @description The record's own date: due date, event, transaction, … */
                 date_from?: string | null;
                 date_to?: string | null;
@@ -51468,6 +54081,59 @@ export interface operations {
             };
         };
     };
+    suggest_packing_api_v1_workspaces__workspace_id__ai_trips__trip_id__packing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiPackingIdeasResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     review_portfolio_api_v1_workspaces__workspace_id__ai_finance_portfolio_review_post: {
         parameters: {
             query?: never;
@@ -51527,7 +54193,7 @@ export interface operations {
             query: {
                 q: string;
                 /** @description Repeat to search some modules only. */
-                module?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people")[];
+                module?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips")[];
                 date_from?: string | null;
                 date_to?: string | null;
                 limit?: number;

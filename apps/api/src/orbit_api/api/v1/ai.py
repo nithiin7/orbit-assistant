@@ -21,6 +21,7 @@ from orbit_api.api.auth import CurrentUserDep, WorkspaceDep
 from orbit_api.api.dependencies import (
     AiServicesDep,
     InvestmentServiceDep,
+    TripServiceDep,
     WatchlistServiceDep,
     WorkspaceServiceDep,
     build_ai_for,
@@ -47,6 +48,7 @@ from orbit_api.schemas.ai import (
     AiInsightResponse,
     AiMessageResponse,
     AiModelListResponse,
+    AiPackingIdeasResponse,
     AiPortfolioReviewRequest,
     AiPortfolioReviewResponse,
     AiProposalResponse,
@@ -106,6 +108,7 @@ from orbit_api.services.ai.providers import (
     UnsupportedCapabilityError,
 )
 from orbit_api.services.finance.models import AccountNotFoundError
+from orbit_api.services.trips.models import TripNotFoundError
 from orbit_api.utils.changes import UNSET
 from orbit_api.utils.clock import utc_now
 
@@ -618,6 +621,41 @@ async def pick_watch_suggestions(
     with _errors():
         result = await ai.watchlist.pick(workspace.id, user.id, items, candidates)
     return AiWatchPicksResponse.of(result)
+
+
+# Trip helpers
+
+
+@router.post(
+    "/trips/{trip_id}/packing",
+    summary="Suggest things to pack with AI",
+    responses={
+        404: {"description": "The trip is not accessible."},
+        409: {"description": "AI is off or not set up."},
+    },
+)
+async def suggest_packing(
+    trip_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    trips: TripServiceDep,
+) -> AiPackingIdeasResponse:
+    """Things to pack that aren't on the trip's list yet. Sends the trip's months and length,
+    its destinations, the kinds of its bookings, and the packing list's labels (not the trip's
+    name, note, bookings' details, or budget) to the AI provider, so it needs permission to
+    read Trips. Nothing is saved."""
+    with _errors():
+        await ai.trips.require_permission(user.id)
+    try:
+        trip = await trips.get(workspace.id, trip_id)
+    except TripNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.") from None
+    packing = await trips.packing(workspace.id, trip_id)
+    bookings = await trips.bookings(workspace.id, trip_id)
+    with _errors():
+        result = await ai.trips.packing_ideas(workspace.id, user.id, trip, packing, bookings)
+    return AiPackingIdeasResponse.of(result)
 
 
 # Finance helpers

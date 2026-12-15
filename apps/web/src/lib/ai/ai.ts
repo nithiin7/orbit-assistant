@@ -17,6 +17,7 @@ import { fitnessHref } from "@/lib/fitness";
 import { habitsHref } from "@/lib/habits";
 import { notesHref } from "@/lib/notes";
 import { peopleHref } from "@/lib/people";
+import { tripsHref } from "@/lib/trips";
 import type { Option } from "@/utils/common";
 import { singleLineText, tooLongMessage } from "@/utils/validation";
 
@@ -31,6 +32,7 @@ export const AI_MODULES: readonly { value: AiModule; label: string; sensitive: b
   { value: "health", label: "Health and fitness", sensitive: true },
   { value: "watchlist", label: "Watchlist (for suggestions)", sensitive: false },
   { value: "people", label: "People", sensitive: true },
+  { value: "trips", label: "Trips", sensitive: true },
 ];
 
 export const PROVIDER_KINDS: readonly {
@@ -136,6 +138,8 @@ export function recordHref(ref: AiRecordRef): string | null {
       return peopleHref("everyone", id ?? undefined);
     case "person_money":
       return peopleHref("money");
+    case "trip":
+      return id ? tripsHref(id) : tripsHref();
     default:
       return null;
   }

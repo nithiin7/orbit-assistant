@@ -14,6 +14,7 @@ import type {
   AiIndexStatus,
   AiInsightList,
   AiModelList,
+  AiPackingIdeas,
   AiPortfolioReview,
   AiPortfolioReviewRequest,
   AiProposal,
@@ -218,6 +219,18 @@ export function reviewPortfolio(
   return request<AiPortfolioReview>(ai(workspaceId, "/finance/portfolio-review"), {
     method: "POST",
     body,
+    token,
+  });
+}
+
+/** Things to pack that aren't on the trip's list yet; nothing is saved. */
+export function suggestPacking(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+): Promise<AiPackingIdeas> {
+  return request<AiPackingIdeas>(ai(workspaceId, `/trips/${encodeURIComponent(tripId)}/packing`), {
+    method: "POST",
     token,
   });
 }

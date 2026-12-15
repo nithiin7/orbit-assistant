@@ -351,6 +351,37 @@ class BriefingPeople(_Snapshot):
     total: int
 
 
+class BriefingTripItem(_Snapshot):
+    ref: BriefingSourceRef
+    name: str
+    route: str = Field(description="Destinations in route order, such as `Tokyo -> Kyoto`.")
+    start_on: date
+    end_on: date
+    phase: str = Field(description="`ongoing` or `upcoming`.")
+    days_away: int | None = Field(description="Days until it starts, when upcoming.")
+    day_number: int | None = Field(description="Today's day of the trip from 1, when ongoing.")
+    length: int = Field(description="Days, counting both ends.")
+    packing_total: int
+    packing_packed: int
+
+
+class BriefingTripBookingItem(_Snapshot):
+    ref: BriefingSourceRef = Field(description="Points at the booking's trip.")
+    trip_name: str
+    kind: str
+    title: str
+    start_time: time | None
+
+
+class BriefingTrips(_Snapshot):
+    items: list[BriefingTripItem] = Field(
+        description="Trips under way, then those starting within the horizon, soonest first; "
+        "names, places, and dates only."
+    )
+    bookings_today: list[BriefingTripBookingItem]
+    total: int
+
+
 class BriefingSipItem(_Snapshot):
     ref: BriefingSourceRef
     holding_name: str
@@ -439,6 +470,10 @@ class BriefingContentResponse(_Snapshot):
     shopping: BriefingShopping | None
     investments: BriefingInvestments | None
     people: BriefingPeople | None = Field(
+        description="`null` when unavailable, left out, or in briefings prepared before it was "
+        "added."
+    )
+    trips: BriefingTrips | None = Field(
         description="`null` when unavailable, left out, or in briefings prepared before it was "
         "added."
     )

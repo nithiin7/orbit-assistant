@@ -107,6 +107,36 @@ export type PlaceMatch = Schemas["PlaceMatchResponse"];
 export type PlaceMatches = Schemas["PlaceMatchesResponse"];
 export type PlaceSettings = Schemas["PlaceSettingsResponse"];
 
+// Trips
+export type Trip = Schemas["TripResponse"];
+export type Trips = Schemas["TripsResponse"];
+export type TripDestination = Schemas["TripDestinationResponse"];
+export type CreateTripRequest = Schemas["CreateTripRequest"];
+export type UpdateTripRequest = Schemas["UpdateTripRequest"];
+export type TripItineraryItem = Schemas["TripItineraryItemResponse"];
+export type TripItinerary = Schemas["TripItineraryResponse"];
+export type CreateTripItineraryItemRequest = Schemas["CreateTripItineraryItemRequest"];
+export type UpdateTripItineraryItemRequest = Schemas["UpdateTripItineraryItemRequest"];
+export type TripPackingItem = Schemas["TripPackingItemResponse"];
+export type TripPackingCategory = TripPackingItem["category"];
+export type TripPacking = Schemas["TripPackingResponse"];
+export type CreateTripPackingItemRequest = Schemas["CreateTripPackingItemRequest"];
+export type UpdateTripPackingItemRequest = Schemas["UpdateTripPackingItemRequest"];
+export type TripBooking = Schemas["TripBookingResponse"];
+export type TripBookingKind = TripBooking["kind"];
+export type TripBookings = Schemas["TripBookingsResponse"];
+export type TripCalendarBooking = Schemas["TripCalendarBookingResponse"];
+export type TripCalendarBookings = Schemas["TripCalendarBookingsResponse"];
+export type CreateTripBookingRequest = Schemas["CreateTripBookingRequest"];
+export type UpdateTripBookingRequest = Schemas["UpdateTripBookingRequest"];
+export type TripExpense = Schemas["TripExpenseResponse"];
+export type TripSpending = Schemas["TripSpendingResponse"];
+export type AiPackingIdeas = Schemas["AiPackingIdeasResponse"];
+export type AiPackingIdea = Schemas["AiPackingIdeaResponse"];
+export type TripExpenseSuggestions = Schemas["TripExpenseSuggestionsResponse"];
+export type RecordTripExpenseRequest = Schemas["RecordTripExpenseRequest"];
+export type AddTripExpensesRequest = Schemas["AddTripExpensesRequest"];
+
 // Links between modules
 export type RelatedRecord = Schemas["RelatedRecordResponse"];
 export type RelatedRecords = Schemas["RelatedRecordsResponse"];
@@ -179,6 +209,8 @@ export type BriefingTaskItem = Schemas["BriefingTaskItem"];
 export type BriefingEventItem = Schemas["BriefingEventItem"];
 export type BriefingReminderItem = Schemas["BriefingReminderItem"];
 export type BriefingPaymentItem = Schemas["BriefingPaymentItem"];
+export type BriefingTrips = Schemas["BriefingTrips"];
+export type BriefingTripItem = Schemas["BriefingTripItem"];
 export type BriefingBudgetItem = Schemas["BriefingBudgetItem"];
 export type BriefingHabitItem = Schemas["BriefingHabitItem"];
 export type BriefingRoutineItem = Schemas["BriefingRoutineItem"];

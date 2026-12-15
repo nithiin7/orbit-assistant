@@ -32,6 +32,7 @@ import { useGarage } from "@/hooks/use-garage";
 import { useHabitCalendar } from "@/hooks/use-habits";
 import { usePeople } from "@/hooks/use-people";
 import { useTaskList } from "@/hooks/use-tasks";
+import { useAllBookings, useTrips } from "@/hooks/use-trips";
 import { ASSIST_ACTIONS } from "@/lib/ai";
 import {
   CALENDAR_VIEWS,
@@ -49,6 +50,7 @@ import {
   movedToDate,
   newEventValues,
   occurrenceKey,
+  opensElsewhere,
   parseCalendarLocation,
   personItem,
   rangeTitle,
@@ -61,6 +63,7 @@ import {
   todayIn,
   toEventFormValues,
   toEventRequest,
+  tripItem,
   vehicleItem,
   visibleRange,
   weekDates,
@@ -68,6 +71,7 @@ import {
 import { vehicleDatesBetween } from "@/lib/garage";
 import { notesHref } from "@/lib/notes";
 import { datesBetween, peopleHref } from "@/lib/people";
+import { tripDatesBetween } from "@/lib/trips";
 import { useAuth } from "@/providers/auth";
 import { useWorkspaces } from "@/providers/workspace";
 import { cn } from "@/utils/common";
@@ -251,6 +255,10 @@ function CalendarView({ workspaceId }: { workspaceId: string }) {
   // Papers running out and services falling due, from the Garage, the same way.
   const { vehicles } = useGarage(workspaceId);
   const garage = vehicles.status === "success" ? vehicles.data : [];
+  // Trips across their days and their bookings, from Trips, the same way.
+  const { trips: tripList } = useTrips(workspaceId);
+  const trips = tripList.status === "success" ? tripList.data : [];
+  const bookings = useAllBookings(workspaceId);
   const openTasks = useTaskList(workspaceId, { status: "open", sort: "due_date", limit: 200 });
   const openTaskList = openTasks.state.status === "success" ? openTasks.state.data.tasks : [];
 
@@ -270,6 +278,7 @@ function CalendarView({ workspaceId }: { workspaceId: string }) {
           ...habitEntries.map(habitItem),
           ...datesBetween(everyone, range.start, range.end).map(personItem),
           ...vehicleDatesBetween(garage, range.start, range.end).map(vehicleItem),
+          ...tripDatesBetween(trips, bookings, range.start, range.end).map(tripItem),
         ]
       : [];
 
@@ -283,7 +292,7 @@ function CalendarView({ workspaceId }: { workspaceId: string }) {
       router.push(peopleHref("upcoming", item.entry.personId));
       return;
     }
-    if (item.kind === "vehicle") {
+    if (item.kind === "vehicle" || item.kind === "trip") {
       router.push(item.entry.href);
       return;
     }
@@ -392,8 +401,8 @@ function CalendarView({ workspaceId }: { workspaceId: string }) {
   }
 
   const onMoveTimed = (item: CalendarItem, day: string, minutes: number, edge: "start" | "end") => {
-    // Habits, routines, people's dates, and the garage's are changed on their own page.
-    if (item.kind === "habit" || item.kind === "person" || item.kind === "vehicle") return;
+    // Habits, routines, people's dates, the garage's, and trips are changed on their own page.
+    if (opensElsewhere(item)) return;
     if (item.kind === "event") {
       const { start, end } = movedTimes(item.occurrence, { date: day, minutes, edge }, timeZone);
       void moveOccurrence(item.occurrence, start, end);
@@ -410,7 +419,7 @@ function CalendarView({ workspaceId }: { workspaceId: string }) {
   };
 
   const onMoveToDate = (item: CalendarItem, day: string) => {
-    if (item.kind === "habit" || item.kind === "person" || item.kind === "vehicle") return;
+    if (opensElsewhere(item)) return;
     if (item.kind === "event") {
       const moved = item.occurrence.all_day
         ? movedDates(item.occurrence, day)

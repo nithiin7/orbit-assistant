@@ -67,11 +67,13 @@ from orbit_api.services.ai.portfolio_review import (
     Verdict,
 )
 from orbit_api.services.ai.providers import KIND_CAPABILITIES, base_url_of, processing_of
+from orbit_api.services.ai.trips_assist import PackingIdeas
 from orbit_api.services.ai.watchlist_assist import WatchPicks
 from orbit_api.services.finance.money import MAX_AMOUNT, Currency
 from orbit_api.services.fitness.models import TemplateCategory
 from orbit_api.services.investments.models import HoldingKind
 from orbit_api.services.statements.parsing import Direction
+from orbit_api.services.trips.models import PackingCategory
 
 ModelName = Annotated[
     str,
@@ -805,6 +807,41 @@ class AiSuggestedExerciseResponse(BaseModel):
     target_distance_m: int | None
     rest_seconds: int | None
     notes: str
+
+
+class AiPackingIdeaResponse(BaseModel):
+    label: str
+    category: PackingCategory
+    quantity: int
+    reason: str = Field(description="Why to bring it, in a few words; may be empty.")
+
+
+class AiPackingIdeasResponse(BaseModel):
+    """Things to pack that aren't on the trip's list yet, most important first. Nothing is
+    saved: add the ones wanted with the packing list's bulk add."""
+
+    items: list[AiPackingIdeaResponse]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, result: PackingIdeas) -> "AiPackingIdeasResponse":
+        p = result.provenance
+        return cls(
+            items=[
+                AiPackingIdeaResponse(
+                    label=idea.label,
+                    category=idea.category,
+                    quantity=idea.quantity,
+                    reason=idea.reason,
+                )
+                for idea in result.ideas
+            ],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
 
 
 class AiWatchPickResponse(BaseModel):

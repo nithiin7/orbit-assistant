@@ -2127,8 +2127,144 @@ Module `places`: both tables, JSON/CSV. Universal search: name, city, note.
 
 ### Limitations
 
-No reverse geocoding, import, trips/repeat visits, or agent tool. Countries missing from the 1:50m
-shapes and pinless places count but don't show on the offline map.
+No reverse geocoding, import, repeat visits, or agent tool (a trip's destinations are the closest
+thing to visits; see Trips). Countries missing from the 1:50m shapes and pinless places count but
+don't show on the offline map.
+
+## Trips
+
+`/trips` (Collections): trips with dates, destinations taken from Places, a day-by-day
+itinerary, a packing list, bookings with their tickets in Documents, and a budget with its
+expenses in Finance, on the calendar and with a reminder. Workspace-wide, like Places.
+
+### Data
+
+Migration `0060`, three new tables (RLS on PostgreSQL); no existing table changes.
+
+- `trips`: name, note, `start_on`/`end_on` (both or neither; no dates means an idea; end on or
+  after start; at most 366 days). Unique `(id, workspace_id)` for the children's composite keys.
+- `trip_destinations`: `(trip_id, workspace_id)` and `(place_id, workspace_id)` composite foreign
+  keys (the latter through `uq_places_id_workspace`), both `CASCADE`, so deleting a place takes it
+  off its trips; one row per place per trip; `position` is the route order. At most 30 per trip.
+- `trip_itinerary_items`: day, optional start and end time (end only with a start, not before
+  it), title, location (free text), note. The day must fall within the trip's dates when set;
+  items left outside by a date change are kept and shown apart. At most 500 per trip.
+- `trip_packing_items` (migration `0061`): label, category (`clothes`, `toiletries`,
+  `documents`, `electronics`, `health`, `other`), quantity 1–99, packed, `position` in the order
+  added. Names are unique per trip ignoring case and spacing. At most 300 per trip.
+- `trip_bookings` (migration `0062`): kind (`flight`, `train`, `bus`, `ferry`, `stay`, `car`,
+  `activity`, `other`), title, provider, confirmation `reference`, `starts_on` with an optional
+  time, an optional end day and time (an end time needs an end day; not before the start),
+  location, note, and `document_id` (a ticket or voucher in Documents, `SET NULL`; the service
+  checks it's in the workspace). Bookings may fall outside the trip's dates (a flight the night
+  before). At most 100 per trip.
+- `0062` also adds `reminders`, `reminder_time`, and `timezone` to `trips` (plain `ADD COLUMN`
+  with defaults, no rebuild), `trip_id` to `reminders`, and `trip_id` to `record_links`. On
+  SQLite the last two rebuild `reminders` and `record_links` in batch mode, with foreign keys off.
+- `0063` adds a nullable `budget` (minor units) and `budget_currency` to `trips` (plain
+  `ADD COLUMN`, no rebuild; set together or not at all, checked by the API) and
+  `trip_transactions`: a link from a trip to a Finance expense or refund. Composite keys to
+  `trips` and to `finance_transactions(id, workspace_id)`, both `CASCADE`, so deleting either
+  side removes only the link; a transaction counts towards at most one trip (unique
+  `transaction_id`). No column on `finance_transactions`. At most 500 per trip.
+
+### API
+
+`/workspaces/{id}/trips`: list (dated by start, then ideas newest first), create, get, patch
+(dates change as a pair), delete. `…/{trip}/destinations` (POST a `place_id`; `PUT …/order` with
+every destination once; DELETE one) returns the trip. `…/{trip}/itinerary` CRUD.
+`…/{trip}/packing`: list, add one, `POST …/bulk` (starter lists and copies; names already on the
+list are skipped; returns the whole list), `PUT …/packed` (tick or clear everything), PATCH and
+DELETE one. `…/{trip}/bookings` CRUD (by start day, untimed first); `GET …/trips/bookings`
+lists every trip's bookings with the trip's name, for the calendar. A trip carries
+`itinerary_count`, `packing_total`, `packing_packed`, and `booking_count` for cards and the rail,
+and `reminders`, `reminder_time`, and `timezone` (the user's zone when not given), and `budget`,
+`budget_currency`, `spent` (expenses less refunds in the budget's currency; 0 without a budget),
+and `expense_count`.
+
+`…/{trip}/spending` returns the budget, totals per currency (never converted; the budget's
+first, then by most spent), totals per category in the first currency, and the expenses newest
+first. `POST …/spending` records a new expense in Finance (`FinanceService.create` in the same
+transaction as the link, so Finance's rules apply: an account in the workspace, an expense
+category) and links it; `POST …/spending/expenses` links existing expenses or refunds (idempotent
+for ones already on this trip); `GET …/spending/suggestions` lists unlinked expenses and refunds
+from the day before the trip to the day after it (none without dates); `DELETE
+…/spending/{transaction}` unlinks one and keeps the transaction. Each returns the new summary.
+
+Unknown or foreign trips, places, items, documents, and transactions are 404 (income and
+transfers too: they aren't spending); a place or packing name already on the trip, an expense
+already on another trip, or a full trip, 409.
+
+### Reminder
+
+One managed reminder per trip (`reminders.trip_id`, managed kind `trip`, "Managed in Trips"),
+pointed at the earliest alert still ahead (`services/trips/reminders.py`, pure): 7 days, 1 day,
+and 0 days before the trip starts, and the day before each booking, at the trip's reminder time
+in its zone. Re-pointed in the same transaction as every change to the trip or its bookings, and
+by `after_delivery` once it fires; turning reminders off, or a trip without dates or in the
+past, has none. Titles name the trip or the booking ("Japan starts in 7 days", "Check-in
+tomorrow: Ryokan"), never confirmation codes or providers. Deleting the trip cascades to it.
+
+### Web
+
+`components/trips/`: the list (a spotlight on the next trip with its countdown and itinerary and
+packing meters, Coming up as cover cards, and a side column with travel stats, Ideas, and Past
+trips) and `/trips/[tripId]`: a cover in the trip's colour (`tripTone`, stable per id) with dates,
+countdown, and route, then rail `?view=` Overview (route timeline with move up/down and remove;
+add from your places or a new place through the Places dialog; packing and itinerary summaries),
+Itinerary (a day strip, every day of the trip with untimed items first and that day's bookings
+above them, quick add per day), Bookings (`trip-bookings.tsx`: one-tap starts per kind, cards by
+start day marked with the trip's day or "Before the trip", confirmation codes, a link to the
+ticket in Documents; the form names start and end per kind, such as Check-in and Check-out), and
+Packing (progress ring, a card per category with quick add such as "3 t-shirts", starter lists in
+`lib/trips/packing.ts`, copy from another trip, tick all or clear every tick; ticking is
+optimistic), and Budget (`trip-budget.tsx`: a ring of spent against the budget with what's left
+or over, other currencies listed apart, expenses with Remove from trip, bars by category; Record
+expense opens a form that saves to Finance, paid from the default account unless another is
+chosen, and Add from Finance picks from the suggestions). The trip form sets the reminder (on or
+off, and its time) and the budget (amount and currency); the overview has Budget and Related
+cards (links to tasks, notes, and documents). Phase (`idea`, `upcoming`, `ongoing`, `past`) and the countdown come
+from the dates and today in `lib/trips`.
+
+### Backup and search
+
+Module `trips`: all six tables, JSON/CSV. Destinations need their places and expenses their
+transactions, so back up Places and Finance with Trips; a link whose transaction is missing is
+skipped on restore. Universal search: name and note (status `idea` or `planned`).
+
+### Across Orbit
+
+- **Calendar:** dated trips span their days and bookings sit on the day they start, as read-only
+  all-day items in every calendar view and the dashboard's Today list (`tripDatesBetween` in
+  `lib/trips`, from the trip list and `GET …/trips/bookings`; nothing stored). Bookings are all
+  day, their time in the title, because their times have no zone. They open the trip.
+- **Links:** a trip is a link subject like a person, place, or savings goal, so tasks, notes, and
+  documents (such as a visa) can be related to it.
+- **Map:** the overview's Destinations card draws the route on the Places map (`WorldMap` with
+  `route`: pins in order joined by a line, zoomed to them, not clustered) once a destination has a
+  position; online tiles only with Places' online maps on.
+- **Dashboard:** a Trips widget (`trips`, off by default): the trip under way or next with its
+  countdown, route, and packing, and the next two after it.
+- **Briefing:** source `trips` (`services/trips/outlook.py`, pure): trips under way and starting
+  within the horizon, and bookings starting today, as names, places, and dates (never codes,
+  notes, or money). The dashboard greeting shows a chip ("Day 2 of Japan", "Japan in 3 days") and
+  today's bookings. The trip reminder counts as shown by the section. An AI summary sees the
+  section only with the `trips` AI module.
+- **AI:** a `trips` AI module (off by default). The assistant routes trip questions ("trip",
+  "flight", "hotel", "packing", …) to a block of trips under way, coming up (with their bookings'
+  kind, title, day, time, and location), ideas, and recent past trips; budgets and spending only
+  when `finance` is readable too. The agent's `get_trips` reads the same block. `POST
+/workspaces/{id}/ai/trips/{trip}/packing` suggests up to 25 things to pack that aren't on the list
+  (`services/ai/trips_assist.py`): the model sees the trip's months and length, its destinations,
+  its booking kinds, and the list's labels, never its name, note, booking details, or budget.
+  Nothing is saved: Packing's "Suggest with AI" opens the ideas ticked, and the ones kept are added
+  through the bulk add.
+
+### Limitations
+
+The route map is straight lines between stops, not travel routes. No weather. Spending in other
+currencies isn't converted to the budget's.
+Expenses aren't linked to a trip automatically, and a split expense counts in full.
 
 ## People
 
@@ -2877,13 +3013,14 @@ semantic `RankingStrategy`, or a provider merging AI hits into `UniversalHit`, w
 
 ## Links between modules
 
-A task, note, or document can be related to a person, a place, or a savings goal. The link shows
+A task, note, or document can be related to a person, a place, a savings goal, or a trip. The link shows
 as a **Related** list on both records; nothing is copied or moved.
 
 ### Links data model
 
 Migration `0058_create_record_links`: `record_links` has one nullable column per kind on each
-side (`person_id`, `place_id`, `savings_goal_id`; `task_id`, `note_id`, `document_id`). Each
+side (`person_id`, `place_id`, `savings_goal_id`, and since `0062` `trip_id`; `task_id`,
+`note_id`, `document_id`). Each
 is a composite FK on `(id, workspace_id)` that cascades, so a link never crosses workspaces and
 disappears with either record. CHECKs require exactly one subject and one item; nine unique
 constraints (subject leading) allow each pair once and serve lookups by subject; three indexes
@@ -3562,6 +3699,7 @@ idempotency, always-asks, whether it sends record content to the AI provider, an
 | Documents        | `search_documents`, `get_document` (no reference numbers), `summarize_document`, `extract_document_details` (AI)                                      | `update_document_details` (medium; descriptive fields only)              |
 | Finance          | `get_accounts`, `get_transactions`, `get_finance_summary`, `get_spending` (any dates, categories, comparison), `get_budgets`, `get_upcoming_payments` | `add_transaction` (high; always asks; agent runs only)                   |
 | People           | `get_person_history` (parts gated by Calendar, Notes, Finance)                                                                                        | `add_person` (low; needs no AI permission)                               |
+| Trips            | `get_trips` (no confirmation codes; budgets only with Finance readable)                                                                               | none                                                                     |
 | Habits, health   | `get_habit_progress`, `get_workout_history`, `get_health_summary` (owner only)                                                                        | `create_habit`, `log_water`, `log_weight`, `log_activity` (low)          |
 | Shopping, places |                                                                                                                                                       | `add_shopping_item`, `add_place` (low)                                   |
 | Saved, watchlist |                                                                                                                                                       | `save_link`, `add_watch_item` (low)                                      |

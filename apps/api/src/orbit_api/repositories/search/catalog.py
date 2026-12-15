@@ -54,6 +54,7 @@ from orbit_api.db.models import (
     RoutineModel,
     RoutineStepModel,
     TaskModel,
+    TripModel,
     VehicleModel,
     WatchItemModel,
 )
@@ -976,6 +977,24 @@ VEHICLE = EntitySource(
 )
 
 
+# Trips
+
+TRIP = EntitySource(
+    module="trips",
+    entity_type="trip",
+    table=TripModel,
+    id=TripModel.id,
+    title=TripModel.name,
+    updated_at=TripModel.updated_at,
+    created_at=TripModel.created_at,
+    # Trips without dates are still ideas.
+    status=case((TripModel.start_on.is_(None), literal("idea")), else_=literal("planned")),
+    scope=_workspace(TripModel),
+    day=TripModel.start_on,
+    fields=(text_field("note", "description", TripModel.note),),
+)
+
+
 SOURCES: Final[dict[UniversalModule, tuple[EntitySource, ...]]] = {
     "tasks": (TASK,),
     "notes": (NOTE,),
@@ -1001,4 +1020,5 @@ SOURCES: Final[dict[UniversalModule, tuple[EntitySource, ...]]] = {
     "places": (PLACE,),
     "people": (PERSON,),
     "garage": (VEHICLE,),
+    "trips": (TRIP,),
 }

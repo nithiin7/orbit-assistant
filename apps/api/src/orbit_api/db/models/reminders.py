@@ -52,6 +52,13 @@ VEHICLE_MANAGER = (
     " AND habit_reminder_id IS NULL AND document_id IS NULL AND person_id IS NULL)"
 )
 
+TRIP_MANAGER = (
+    "trip_id IS NULL OR (finance_loan_id IS NULL AND finance_recurring_payment_id IS NULL"
+    " AND finance_deposit_id IS NULL AND calendar_event_alert_id IS NULL"
+    " AND habit_reminder_id IS NULL AND document_id IS NULL AND person_id IS NULL"
+    " AND vehicle_id IS NULL)"
+)
+
 
 class ReminderModel(Base):
     """A reminder in one workspace, optionally about one of its tasks or managed by one of its
@@ -154,6 +161,15 @@ class ReminderModel(Base):
         ),
         UniqueConstraint("vehicle_id", name="uq_reminders_vehicle_id"),
         CheckConstraint(VEHICLE_MANAGER, name="one_vehicle_manager"),
+        # A trip's start and its bookings, managed the same way.
+        ForeignKeyConstraint(
+            ["trip_id", "workspace_id"],
+            ["trips.id", "trips.workspace_id"],
+            ondelete="CASCADE",
+            name="fk_reminders_trip",
+        ),
+        UniqueConstraint("trip_id", name="uq_reminders_trip_id"),
+        CheckConstraint(TRIP_MANAGER, name="one_trip_manager"),
         Index("ix_reminders_workspace_created_at", "workspace_id", "created_at"),
         Index("ix_reminders_task_id", "task_id"),
     )
@@ -169,6 +185,7 @@ class ReminderModel(Base):
     document_id: Mapped[uuid.UUID | None]
     person_id: Mapped[uuid.UUID | None]
     vehicle_id: Mapped[uuid.UUID | None]
+    trip_id: Mapped[uuid.UUID | None]
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(Text)
     enabled: Mapped[bool]

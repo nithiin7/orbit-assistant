@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import { garageOptions } from "@/api/garage";
 import { peopleOptions } from "@/api/people";
 import { taskSummaryOptions } from "@/api/tasks";
+import { allBookingsOptions, tripsOptions } from "@/api/trips";
 import { WIDGET_CARD_CLASS } from "@/components/dashboard/widget-card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -39,10 +40,12 @@ import {
   taskItem,
   todayIn,
   toEventRequest,
+  tripItem,
   vehicleItem,
 } from "@/lib/calendar";
 import { vehicleDatesBetween } from "@/lib/garage";
 import { datesBetween, peopleHref } from "@/lib/people";
+import { tripDatesBetween } from "@/lib/trips";
 import { useAuth } from "@/providers/auth";
 import { cn } from "@/utils/common";
 import { addDays } from "@/utils/dates";
@@ -80,6 +83,10 @@ export function CalendarWidget() {
   const everyone = peopleData?.people ?? null;
   const { data: garageData } = useQuery(garageOptions(withToken, workspaceId));
   const garage = garageData?.vehicles ?? null;
+  const { data: tripsData } = useQuery(tripsOptions(withToken, workspaceId));
+  const trips = tripsData?.trips ?? null;
+  const { data: bookingsData } = useQuery(allBookingsOptions(withToken, workspaceId));
+  const bookings = bookingsData?.bookings ?? null;
   const todayItems = useMemo<CalendarItem[]>(() => {
     if (todayRange.state.status !== "success") return [];
     const { occurrences, scheduled_tasks, due_tasks } = todayRange.state.data;
@@ -90,11 +97,12 @@ export function CalendarWidget() {
         ...due_tasks.map((task) => taskItem(task, true)),
         ...datesBetween(everyone ?? [], today, addDays(today, 1)).map(personItem),
         ...vehicleDatesBetween(garage ?? [], today, addDays(today, 1)).map(vehicleItem),
+        ...tripDatesBetween(trips ?? [], bookings ?? [], today, addDays(today, 1)).map(tripItem),
       ],
       today,
       timeZone,
     );
-  }, [todayRange.state, today, timeZone, everyone, garage]);
+  }, [todayRange.state, today, timeZone, everyone, garage, trips, bookings]);
 
   const open = (item: CalendarItem) => {
     if (item.kind === "task") {
@@ -109,7 +117,7 @@ export function CalendarWidget() {
       router.push(peopleHref("upcoming", item.entry.personId));
       return;
     }
-    if (item.kind === "vehicle") {
+    if (item.kind === "vehicle" || item.kind === "trip") {
       router.push(item.entry.href);
       return;
     }

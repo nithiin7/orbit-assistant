@@ -1,13 +1,13 @@
-"""Link types: a task, note, or document related to a person, place, or savings goal."""
+"""Link types: a task, note, or document related to a person, place, savings goal, or trip."""
 
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Final, Literal, get_args
 
-SubjectKind = Literal["person", "place", "savings_goal"]
+SubjectKind = Literal["person", "place", "savings_goal", "trip"]
 ItemKind = Literal["task", "note", "document"]
-LinkKind = Literal["person", "place", "savings_goal", "task", "note", "document"]
+LinkKind = Literal["person", "place", "savings_goal", "trip", "task", "note", "document"]
 
 SUBJECT_KINDS: Final[tuple[SubjectKind, ...]] = get_args(SubjectKind)
 ITEM_KINDS: Final[tuple[ItemKind, ...]] = get_args(ItemKind)

@@ -54,6 +54,7 @@ from orbit_api.repositories.people import build_people_reminders
 from orbit_api.repositories.push import build_push_service
 from orbit_api.repositories.reminders import SqlOccurrenceRepository, SqlReminderRepository
 from orbit_api.repositories.transaction import SqlTransaction
+from orbit_api.repositories.trips import build_trip_reminders
 from orbit_api.repositories.voice import SqlVoiceHistoryRepository
 from orbit_api.services.agent.automation import AutomationService
 from orbit_api.services.agent.engine import LEASE
@@ -111,7 +112,7 @@ AGENT_PURGE_INTERVAL = timedelta(hours=1)
 
 class ManagedFollowUp:
     """Hands a delivered managed reminder to the record that manages it: a calendar event's
-    alert, a habit's or routine's reminder time, a document, a person, a vehicle, or a
+    alert, a habit's or routine's reminder time, a document, a person, a vehicle, a trip, or a
     financial commitment."""
 
     def __init__(
@@ -122,6 +123,7 @@ class ManagedFollowUp:
         documents: ReminderFollowUp,
         people: ReminderFollowUp,
         garage: ReminderFollowUp,
+        trips: ReminderFollowUp,
     ) -> None:
         self._calendar = calendar
         self._commitments = commitments
@@ -129,6 +131,7 @@ class ManagedFollowUp:
         self._documents = documents
         self._people = people
         self._garage = garage
+        self._trips = trips
 
     async def after_delivery(self, reminder: Reminder, now: datetime) -> None:
         link = reminder.commitment
@@ -142,6 +145,8 @@ class ManagedFollowUp:
             await self._people.after_delivery(reminder, now)
         elif link is not None and link.kind == "vehicle":
             await self._garage.after_delivery(reminder, now)
+        elif link is not None and link.kind == "trip":
+            await self._trips.after_delivery(reminder, now)
         else:
             await self._commitments.after_delivery(reminder, now)
 
@@ -884,5 +889,6 @@ class ReminderWorker:
                 build_document_reminders(session, self._clock),
                 build_people_reminders(session, self._clock),
                 build_garage_reminders(session, self._clock),
+                build_trip_reminders(session, self._clock),
             ),
         )

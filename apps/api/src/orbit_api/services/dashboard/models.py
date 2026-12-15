@@ -20,6 +20,7 @@ WidgetId = Literal[
     "shopping",
     "watchlist",
     "places",
+    "trips",
     "people",
     "cash_flow",
     "upcoming_payments",
