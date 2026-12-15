@@ -196,6 +196,22 @@ export type BriefingSettings = Schemas["BriefingSettingsBody"];
 export type BriefingHistoryQuery = NonNullable<
   paths["/api/v1/workspaces/{workspace_id}/briefings"]["get"]["parameters"]["query"]
 >;
+export type WeekPriority = Schemas["BriefingWeekPriority"];
+export type WeeklyReview = Schemas["WeeklyReviewResponse"];
+export type WeeklyReviewSource = WeeklyReview["unavailable"][number];
+export type ReviewTaskItem = Schemas["ReviewTaskItem"];
+export type ReviewTaskList = Schemas["ReviewTaskListResponse"];
+export type ReviewLookBack = Schemas["ReviewLookBack"];
+export type ReviewCleanUp = Schemas["ReviewCleanUp"];
+export type ReviewLookAhead = Schemas["ReviewLookAhead"];
+export type ReviewNarrative = Schemas["ReviewNarrativeResponse"];
+export type WeekPlan = Schemas["WeekPlanResponse"];
+export type WeekPlanRequest = Schemas["WeekPlanRequest"];
+export type WeekPriorityInput = Schemas["WeekPriorityInput"];
+export type PinnedPlan = Schemas["PinnedPlanResponse"];
+export type ReviewSummaryRequest = Schemas["ReviewSummaryRequest"];
+export type BriefingPersonDateItem = Schemas["BriefingPersonDateItem"];
+export type BriefingSipItem = Schemas["BriefingSipItem"];
 export type TodayOverview = Schemas["TodayOverviewResponse"];
 export type TodayOverviewSection = TodayOverview["unavailable"][number];
 export type TodayOverviewQuery = NonNullable<
