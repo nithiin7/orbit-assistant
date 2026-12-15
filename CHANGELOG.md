@@ -5,6 +5,19 @@ All notable changes to Orbit are recorded here. Orbit uses
 [Release workflow](.github/workflows/release.yml) from the Conventional Commit messages since
 the previous release.
 
+## [1.6.0](https://github.com/nithiin7/orbit-assistant/compare/v1.5.0...v1.6.0) (2026-12-15)
+
+
+### Features
+
+* answer spending comparisons and person history questions ([adac6ee](https://github.com/nithiin7/orbit-assistant/commit/adac6ee31f5ac0207351c93d5ebc83bbbbbc2474))
+* **api:** link tasks, notes, and documents to people, places, goals ([28cf050](https://github.com/nithiin7/orbit-assistant/commit/28cf050ac41c3997636c28ca631a67325b9c4d50))
+* ask your data — spending comparisons and person history ([ed54cc5](https://github.com/nithiin7/orbit-assistant/commit/ed54cc578c6de567ad856a70cf0b16c854d95bf7))
+* ask your data — spending comparisons and person history ([bd3c158](https://github.com/nithiin7/orbit-assistant/commit/bd3c158c453ab6bb7fcad2ee4b7835fb4c94b795))
+* links between modules (Related panel) ([885f4b7](https://github.com/nithiin7/orbit-assistant/commit/885f4b73e02817c20e0684faf66a10c071c6c120))
+* links between modules (Related panel) ([24f12ec](https://github.com/nithiin7/orbit-assistant/commit/24f12ece2d8dd76c47b8d0bdcad1bca1104c4aba))
+* **web:** add a Related panel for links between modules ([7c18a87](https://github.com/nithiin7/orbit-assistant/commit/7c18a87798995b0c0bebe44a282e4613c2950e6b))
+
 ## [1.5.0](https://github.com/nithiin7/orbit-assistant/compare/v1.4.0...v1.5.0) (2026-12-14)
 
 
