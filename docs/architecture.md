@@ -2696,8 +2696,8 @@ day as of when it was prepared, as its footer says.
 
 ## Weekly review
 
-A guided look at one person's week, at `/review` (sidebar: Today → Weekly review) and
-`/api/v1/workspaces/{workspace_id}/reviews`. Code: `services/reviews/`, `repositories/reviews.py`
+A guided look at one person's week, opened inside the dashboard greeting (no page or sidebar
+entry of its own) and served by `/api/v1/workspaces/{workspace_id}/reviews`. Code: `services/reviews/`, `repositories/reviews.py`
 and `review_plans.py`, `api/v1/reviews.py`; web `components/review/`, `hooks/use-weekly-review.ts`,
 `lib/review/`.
 
@@ -2721,7 +2721,10 @@ in `unavailable`.
   a seven-day horizon (`build_briefing_aggregator`, with notes, shopping, health, routines, and
   goals left out) reminders, payments, SIP installments and deposits, and people's dates.
 
-The web shows one step at a time (`?step=back|clean|ahead|plan|done`). Clean-up rows offer
+The greeting's "Open weekly review" button (or its "Plan next week" prompt) swaps the
+greeting's details for the review panel (`WeeklyReviewPanel`), which shows one step at a time
+(`back`, `clean`, `ahead`, `plan`, then `done`, held in component state). A finished review
+reopens on its finished screen; **Done** or the close button folds it away. Clean-up rows offer
 **Done** (complete), **Reschedule** (a new due date), **Snooze** (the shared snooze menu), and
 **Drop** (delete with Undo); each takes the row away at once and puts it back on failure.
 
@@ -2740,7 +2743,7 @@ backups (a person's short-lived plan).
 any for today's week or, from Saturday, the coming week. The dashboard greeting
 (`components/review/week-priorities.tsx`) lists them with checkboxes (a task priority
 completes or reopens its task; another is ticked on the plan) and, until the week being planned
-has a plan, links to the review ("Plan next week" at the weekend, "Pick this week's priorities"
+has a plan, prompts the review ("Plan next week" at the weekend, "Pick this week's priorities"
 on weekdays). Briefings copy them into `content.week_priorities` when prepared (through
 `BriefingPriorities`), so a plan saved later shows from the next preparation or a refresh; the
 briefing's AI summary sees them as a record block when Tasks is allowed.
@@ -2760,6 +2763,7 @@ offers it only with AI ready.
 ### Weekly review limitations
 
 - No scheduled nudge or notification: the review is prompted only on the dashboard.
+- It lives in the dashboard's Today greeting, so hiding that widget hides the review too.
 - Reminders that were snoozed, and tasks snoozed from their own menu, aren't listed as snoozed.
 - Lists hold at most 25 items (events, overdue, upcoming), and completed tasks are counted from
   the newest 500.
