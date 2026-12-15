@@ -5,6 +5,23 @@ All notable changes to Orbit are recorded here. Orbit uses
 [Release workflow](.github/workflows/release.yml) from the Conventional Commit messages since
 the previous release.
 
+## [1.7.0](https://github.com/nithiin7/orbit-assistant/compare/v1.6.0...v1.7.0) (2026-12-15)
+
+
+### Features
+
+* add a weekly review ([0ca5bf8](https://github.com/nithiin7/orbit-assistant/commit/0ca5bf8e779bc8e0202298ea6b03027867248902))
+* add a weekly review ([e2e6511](https://github.com/nithiin7/orbit-assistant/commit/e2e65111695c37b8b5e9c9cb0552da825cc1cbf9))
+* **api:** add the weekly review and week plans ([c444f7c](https://github.com/nithiin7/orbit-assistant/commit/c444f7c2598c4401c77bb9e84cc3225617cb41c0))
+* **contracts:** add weekly review types ([c2c28c9](https://github.com/nithiin7/orbit-assistant/commit/c2c28c9c9fecf13587abfadbd2fabd4ebaa30f68))
+* **web:** add the weekly review page and pinned priorities ([4763e16](https://github.com/nithiin7/orbit-assistant/commit/4763e16dd16acc7607edde16d10003d5d8e44941))
+* **web:** open the weekly review inside the dashboard greeting ([2a925f1](https://github.com/nithiin7/orbit-assistant/commit/2a925f12d43afd4c25af14a75b6c0b3e1ae27b16))
+
+
+### Bug Fixes
+
+* **web:** tidy the garage page layout on wide screens ([bef65c8](https://github.com/nithiin7/orbit-assistant/commit/bef65c8ff0570f9eda092bfd9bb0e542802994f6))
+
 ## [1.6.0](https://github.com/nithiin7/orbit-assistant/compare/v1.5.0...v1.6.0) (2026-12-15)
 
 

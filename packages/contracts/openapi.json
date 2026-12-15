@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Orbit API",
-    "version": "1.6.0"
+    "version": "1.7.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -34778,14 +34778,14 @@
           "401": {
             "description": "Not signed in."
           },
+          "403": {
+            "description": "AI may not read any of the review's modules."
+          },
           "404": {
             "description": "The workspace does not exist or is not accessible."
           },
           "409": {
             "description": "AI is off or not set up, or the plan was saved at that moment."
-          },
-          "403": {
-            "description": "AI may not read any of the review's modules."
           },
           "422": {
             "description": "Validation Error",
