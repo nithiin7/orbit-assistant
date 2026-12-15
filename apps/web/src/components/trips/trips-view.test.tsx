@@ -62,6 +62,8 @@ describe("TripsPanel", () => {
         note: "",
         reminders: true,
         reminder_time: "09:00:00",
+        budget: null,
+        budget_currency: null,
       },
     ]);
   });

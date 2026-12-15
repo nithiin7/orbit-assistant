@@ -1,9 +1,11 @@
 "use client";
 
 import type {
+  RecordTripExpenseRequest,
   TripBooking,
   TripBookingKind,
   TripDestination,
+  TripExpense,
   TripItineraryItem,
   TripPackingItem,
 } from "@orbit/contracts";
@@ -33,9 +35,11 @@ import { usePlaceMutations, usePlaces, usePlaceSettings } from "@/hooks/use-plac
 import {
   useBookingMutations,
   useBookings,
+  useExpenseMutations,
   useItinerary,
   usePacking,
   usePackingMutations,
+  useSpending,
   useTrip,
   useTripMutations,
   useTrips,
@@ -54,6 +58,7 @@ import {
   type ItemValues,
   itemValues,
   newBookingValues,
+  newExpenseValues,
   newItemValues,
   type PackingValues,
   packingValues,
@@ -75,6 +80,7 @@ import { cn } from "@/utils/common";
 import { localDateString } from "@/utils/dates";
 
 import { type BookingActions, BookingsView } from "./trip-bookings";
+import { type BudgetActions, BudgetView } from "./trip-budget";
 import {
   BookingDialog,
   DestinationDialog,
@@ -82,6 +88,7 @@ import {
   PackingItemDialog,
   TripDialog,
 } from "./trip-dialogs";
+import { AddExpensesDialog, ExpenseDialog } from "./trip-expense-dialogs";
 import { TripNav, VIEW_ICONS } from "./trip-nav";
 import { type PackingActions, PackingView } from "./trip-packing";
 import { LoadError, RouteStrip, TONE_STYLES } from "./trip-parts";
@@ -115,7 +122,9 @@ type Dialog =
   | { kind: "place" }
   | { kind: "item"; initial: ItemValues; editing: TripItineraryItem | null }
   | { kind: "packing"; item: TripPackingItem }
-  | { kind: "booking"; initial: BookingValues; editing: TripBooking | null };
+  | { kind: "booking"; initial: BookingValues; editing: TripBooking | null }
+  | { kind: "expense" }
+  | { kind: "add-expenses" };
 
 function TripPage({
   workspaceId,
@@ -132,6 +141,8 @@ function TripPage({
   const { items: packing, reload: reloadPacking } = usePacking(workspaceId, tripId);
   const { bookings, reload: reloadBookings } = useBookings(workspaceId, tripId);
   const bookingMutations = useBookingMutations(workspaceId, tripId);
+  const { spending, reload: reloadSpending } = useSpending(workspaceId, tripId);
+  const expenseMutations = useExpenseMutations(workspaceId, tripId);
   const { trips } = useTrips(workspaceId);
   const { places } = usePlaces(workspaceId);
   const { settings } = usePlaceSettings(workspaceId);
@@ -355,6 +366,30 @@ function TripPage({
     },
   };
 
+  async function recordExpense(body: RecordTripExpenseRequest) {
+    await expenseMutations.record.mutateAsync(body);
+    setAnnouncement(`Recorded ${body.description}.`);
+  }
+
+  async function addExpenses(transactionIds: string[]) {
+    await expenseMutations.add.mutateAsync(transactionIds);
+    const count = transactionIds.length;
+    setAnnouncement(`Added ${count} ${count === 1 ? "expense" : "expenses"}.`);
+  }
+
+  const budgetActions: BudgetActions = {
+    record: () => setDialog({ kind: "expense" }),
+    addFromFinance: () => setDialog({ kind: "add-expenses" }),
+    editBudget: () => setDialog({ kind: "trip" }),
+    remove: (expense: TripExpense) => {
+      setError(null);
+      expenseMutations.remove
+        .mutateAsync(expense.transaction_id)
+        .then(() => setAnnouncement(`Removed ${expense.description} from the trip.`))
+        .catch((reason: unknown) => report(reason, "Couldn’t remove that expense. Try again."));
+    },
+  };
+
   async function savePacking(values: PackingValues, item: TripPackingItem) {
     await packingMutations.update.mutateAsync({
       itemId: item.id,
@@ -371,7 +406,7 @@ function TripPage({
     void confirm({
       title: `Delete ${trip.name}?`,
       description:
-        "Its itinerary, bookings, and packing list are deleted too. The places stay in Places, and tickets in Documents.",
+        "Its itinerary, bookings, and packing list are deleted too. The places stay in Places, tickets in Documents, and expenses in Finance.",
       confirmLabel: "Delete",
       destructive: true,
     }).then(async (ok) => {
@@ -403,6 +438,12 @@ function TripPage({
       <Button onClick={() => addBooking("flight")}>
         <Plus aria-hidden="true" />
         Add booking
+      </Button>
+    ),
+    budget: (
+      <Button onClick={() => setDialog({ kind: "expense" })}>
+        <Plus aria-hidden="true" />
+        Record expense
       </Button>
     ),
     packing: null,
@@ -437,6 +478,15 @@ function TripPage({
         <ListSkeleton label="Loading the bookings…" />
       ) : (
         <BookingsView trip={trip} bookings={bookings.data} actions={bookingActions} />
+      );
+  } else if (view === "budget") {
+    content =
+      spending.status === "error" ? (
+        <LoadError message={spending.message} onRetry={() => void reloadSpending()} />
+      ) : spending.status === "loading" ? (
+        <BudgetSkeleton />
+      ) : (
+        <BudgetView spending={spending.data} actions={budgetActions} />
       );
   } else if (view === "packing") {
     content =
@@ -477,6 +527,7 @@ function TripPage({
         overview: trip.destinations.length,
         itinerary: trip.itinerary_count,
         bookings: trip.booking_count,
+        budget: trip.expense_count,
         packing: trip.packing_total,
       }}
       cover={
@@ -548,6 +599,22 @@ function TripPage({
           workspaceId={workspaceId}
           initial={dialog.initial}
           onSave={(values) => saveBooking(values, dialog.editing)}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "expense" ? (
+        <ExpenseDialog
+          workspaceId={workspaceId}
+          initial={newExpenseValues(trip, today)}
+          onSave={recordExpense}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "add-expenses" ? (
+        <AddExpensesDialog
+          workspaceId={workspaceId}
+          tripId={tripId}
+          onSave={addExpenses}
           onClose={() => setDialog(null)}
         />
       ) : null}
@@ -679,6 +746,20 @@ function ListSkeleton({ label }: { label: string }) {
   );
 }
 
+/** Mirrors the Budget view: the summary card, then expenses beside the category bars. */
+function BudgetSkeleton({ label = "Loading the budget…" }: { label?: string }) {
+  return (
+    <div className="space-y-6">
+      {label ? <span className="sr-only">{label}</span> : null}
+      <Skeleton className="h-36 rounded-2xl" />
+      <div className="grid gap-6 @4xl/trip:grid-cols-[minmax(0,1fr)_18rem]">
+        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="h-40 rounded-2xl" />
+      </div>
+    </div>
+  );
+}
+
 function TripSkeleton({ tripId, view }: { tripId: string; view: TripView }) {
   return (
     <Shell
@@ -696,9 +777,12 @@ function TripSkeleton({ tripId, view }: { tripId: string; view: TripView }) {
           <div className="grid gap-6">
             <Skeleton className="h-28 rounded-2xl" />
             <Skeleton className="h-32 rounded-2xl" />
+            <Skeleton className="h-32 rounded-2xl" />
             <Skeleton className="h-36 rounded-2xl" />
           </div>
         </div>
+      ) : view === "budget" ? (
+        <BudgetSkeleton label="" />
       ) : (
         <ListSkeleton label="" />
       )}

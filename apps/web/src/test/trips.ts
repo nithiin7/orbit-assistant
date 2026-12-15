@@ -2,8 +2,10 @@ import type {
   Trip,
   TripBooking,
   TripDestination,
+  TripExpense,
   TripItineraryItem,
   TripPackingItem,
+  TripSpending,
 } from "@orbit/contracts";
 
 /** Test data for the Trips views. */
@@ -22,6 +24,10 @@ export function trip(overrides: Partial<Trip> = {}): Trip {
     reminders: true,
     reminder_time: "09:00:00",
     timezone: "UTC",
+    budget: null,
+    budget_currency: null,
+    spent: 0,
+    expense_count: 0,
     created_at: "2026-12-01T00:00:00Z",
     updated_at: "2026-12-01T00:00:00Z",
     ...overrides,
@@ -88,6 +94,33 @@ export function booking(overrides: Partial<TripBooking> = {}): TripBooking {
     document_id: null,
     created_at: "2026-12-01T00:00:00Z",
     updated_at: "2026-12-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+export function expense(overrides: Partial<TripExpense> = {}): TripExpense {
+  return {
+    transaction_id: "x1",
+    type: "expense",
+    amount: 4_500_00,
+    currency: "INR",
+    occurred_on: "2099-04-02",
+    description: "Ramen",
+    category_id: null,
+    category_name: null,
+    account_id: "a1",
+    account_name: "HDFC Savings",
+    ...overrides,
+  };
+}
+
+export function spending(overrides: Partial<TripSpending> = {}): TripSpending {
+  return {
+    budget: null,
+    budget_currency: null,
+    totals: [],
+    categories: [],
+    expenses: [],
     ...overrides,
   };
 }

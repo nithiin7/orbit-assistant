@@ -1,4 +1,11 @@
-import type { Place, Trip, TripBooking } from "@orbit/contracts";
+import type {
+  FinanceAccount,
+  Place,
+  Trip,
+  TripBooking,
+  TripExpense,
+  TripSpending,
+} from "@orbit/contracts";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +13,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
 import { chooseOption } from "@/test/controls";
 import { renderSignedIn } from "@/test/session";
-import { booking, destination, itineraryItem, packingItem, trip } from "@/test/trips";
+import {
+  booking,
+  destination,
+  expense,
+  itineraryItem,
+  packingItem,
+  spending,
+  trip,
+} from "@/test/trips";
 
 import { TripPanel } from "./trip-view";
 
@@ -42,6 +57,22 @@ const kyoto: Place = {
   updated_at: "2026-11-01T09:00:00Z",
 };
 const tokyo: Place = { ...kyoto, id: "p1", name: "Tokyo" };
+const bank: FinanceAccount = {
+  id: "a1",
+  workspace_id: personal.id,
+  name: "HDFC Savings",
+  type: "bank",
+  account_class: "asset",
+  currency: "INR",
+  opening_balance: 0,
+  balance: 0,
+  notes: "",
+  is_default: true,
+  archived: false,
+  archived_at: null,
+  created_at: "2026-11-01T09:00:00Z",
+  updated_at: "2026-11-01T09:00:00Z",
+};
 const ticketDocument = {
   id: "doc1",
   title: "Gracery voucher",
@@ -66,6 +97,9 @@ function mockTrip(current: () => Trip, extra: Record<string, unknown> = {}) {
       map_style_url: null,
     }),
     [`GET ${WS}/trips`]: json({ trips: [current()] }),
+    [`GET ${TRIP}/spending`]: json(spending()),
+    [`GET ${WS}/finance/accounts`]: json({ accounts: [bank], totals: [] }),
+    [`GET ${WS}/finance/categories`]: json({ categories: [] }),
     ...extra,
   });
 }
@@ -400,5 +434,101 @@ describe("TripPanel", () => {
     const card = await screen.findByRole("region", { name: "Bookings" });
     expect(await within(card).findByText("AI 302 to Tokyo")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Bookings/ })).toHaveTextContent("1");
+  });
+
+  it("records an expense against the budget", async () => {
+    search = new URLSearchParams("view=budget");
+    const user = userEvent.setup();
+    let current = spending({ budget: 50_000_00, budget_currency: "INR" });
+    const sent: unknown[] = [];
+    mockTrip(() => trip({ budget: 50_000_00, budget_currency: "INR" }), {
+      [`GET ${TRIP}/spending`]: () => Response.json(current),
+      [`POST ${TRIP}/spending`]: (request: MockRequest) => {
+        sent.push(request.body);
+        current = {
+          ...current,
+          totals: [{ currency: "INR", spent: 4_500_00 }],
+          categories: [{ category_id: null, name: null, spent: 4_500_00 }],
+          expenses: [expense()],
+        };
+        return Response.json(current, { status: 201 });
+      },
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    expect(await screen.findByText("Track what the trip costs")).toBeInTheDocument();
+    expect(screen.getByText(/₹50,000\.00 left/)).toBeInTheDocument();
+    await user.click(screen.getAllByRole("button", { name: "Record expense" })[0]!);
+    const dialog = await screen.findByRole("dialog", { name: "Record an expense" });
+    await user.type(within(dialog).getByRole("textbox", { name: "Description" }), "Ramen");
+    await user.type(within(dialog).getByRole("textbox", { name: /Amount/ }), "4500");
+    await user.click(within(dialog).getByRole("button", { name: "Record" }));
+
+    await vi.waitFor(() =>
+      expect(sent).toEqual([
+        {
+          account_id: "a1",
+          amount: 4_500_00,
+          occurred_on: "2099-04-01",
+          description: "Ramen",
+          category_id: null,
+          notes: "",
+        },
+      ]),
+    );
+    expect(await screen.findByText(/₹45,500\.00 left/)).toBeInTheDocument();
+    const list = screen.getByRole("region", { name: "Expenses" });
+    expect(within(list).getByText("Ramen")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Budget spent" })).toHaveAttribute(
+      "aria-valuenow",
+      "9",
+    );
+  });
+
+  it("adds expenses from Finance and removes one", async () => {
+    search = new URLSearchParams("view=budget");
+    const user = userEvent.setup();
+    const taxi = expense({ transaction_id: "x2", description: "Airport taxi", amount: 1_000_00 });
+    const ramen = expense();
+    let linked: TripExpense[] = [];
+    const summary = (): TripSpending =>
+      spending({
+        totals: linked.length
+          ? [{ currency: "INR", spent: linked.reduce((sum, item) => sum + item.amount, 0) }]
+          : [],
+        expenses: linked,
+      });
+    const added: unknown[] = [];
+    mockTrip(() => trip(), {
+      [`GET ${TRIP}/spending`]: () => Response.json(summary()),
+      [`GET ${TRIP}/spending/suggestions`]: () =>
+        Response.json({ expenses: [ramen, taxi].filter((item) => !linked.includes(item)) }),
+      [`POST ${TRIP}/spending/expenses`]: (request: MockRequest) => {
+        added.push(request.body);
+        linked = [ramen];
+        return Response.json(summary());
+      },
+      [`DELETE ${TRIP}/spending/x1`]: () => {
+        linked = [];
+        return Response.json(summary());
+      },
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    await user.click(await screen.findByRole("button", { name: "Add from Finance" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add from Finance" });
+    await user.click(await within(dialog).findByRole("checkbox", { name: /Ramen/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Add 1" }));
+
+    await vi.waitFor(() => expect(added).toEqual([{ transaction_ids: ["x1"] }]));
+    const list = await screen.findByRole("region", { name: "Expenses" });
+    expect(within(list).getByText("Ramen")).toBeInTheDocument();
+    expect(screen.getByText("₹4,500.00 spent")).toBeInTheDocument();
+
+    await user.click(within(list).getByRole("button", { name: "More for Ramen" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Remove from trip" }));
+    expect(await screen.findByText("Track what the trip costs")).toBeInTheDocument();
   });
 });

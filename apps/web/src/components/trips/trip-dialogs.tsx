@@ -9,11 +9,12 @@ import { object, string } from "yup";
 
 import { describeApiError } from "@/api/client";
 import { DialogShell } from "@/components/dialog-shell";
-import { DateField, FormAlert, FormField, SelectField } from "@/components/form-field";
+import { AmountField, DateField, FormAlert, FormField, SelectField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { useDocumentList } from "@/hooks/use-documents";
+import { CURRENCY_OPTIONS } from "@/lib/finance";
 import { countryName } from "@/lib/places";
 import {
   BOOKING_KINDS,
@@ -89,6 +90,7 @@ export function TripDialog({ title, initial, onSave, onClose }: DialogProps<Trip
     setError,
     formState: { errors, isSubmitting: saving },
   } = useForm({ resolver: yupResolver(tripSchema), defaultValues: initial });
+  const budgetCurrency = useWatch({ control, name: "budgetCurrency" });
 
   async function save(values: TripValues, close: () => void) {
     try {
@@ -118,6 +120,21 @@ export function TripDialog({ title, initial, onSave, onClose }: DialogProps<Trip
       <div className="grid gap-4 sm:grid-cols-2">
         <DateField control={control} name="startOn" label="From" hint="Optional" clearable />
         <DateField control={control} name="endOn" label="To" clearable />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]">
+        <AmountField
+          control={control}
+          name="budget"
+          label="Budget"
+          hint="Optional"
+          currency={budgetCurrency}
+        />
+        <SelectField
+          control={control}
+          name="budgetCurrency"
+          label="Currency"
+          options={CURRENCY_OPTIONS}
+        />
       </div>
       <NoteField label="Note" {...register("note")} error={errors.note?.message} />
       <div className="grid items-end gap-4 sm:grid-cols-2">

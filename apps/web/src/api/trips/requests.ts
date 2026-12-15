@@ -1,17 +1,21 @@
 import type {
+  AddTripExpensesRequest,
   CreateTripBookingRequest,
   CreateTripItineraryItemRequest,
   CreateTripPackingItemRequest,
   CreateTripRequest,
+  RecordTripExpenseRequest,
   Trip,
   TripBooking,
   TripBookings,
   TripCalendarBookings,
+  TripExpenseSuggestions,
   TripItinerary,
   TripItineraryItem,
   TripPacking,
   TripPackingItem,
   Trips,
+  TripSpending,
   UpdateTripBookingRequest,
   UpdateTripItineraryItemRequest,
   UpdateTripPackingItemRequest,
@@ -292,4 +296,70 @@ export function deleteBooking(
   bookingId: string,
 ) {
   return request<void>(bookingPath(workspaceId, tripId, bookingId), { method: "DELETE", token });
+}
+
+// Spending
+
+/** The trip's budget, what counts towards it per currency and category, and its expenses. */
+export function getSpending(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  { signal }: Signal = {},
+): Promise<TripSpending> {
+  return request<TripSpending>(tripPath(workspaceId, tripId, "/spending"), { token, signal });
+}
+
+/** Finance expenses and refunds from around the trip's dates that count towards no trip yet. */
+export function listExpenseSuggestions(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  { signal }: Signal = {},
+): Promise<TripExpenseSuggestions> {
+  return request<TripExpenseSuggestions>(tripPath(workspaceId, tripId, "/spending/suggestions"), {
+    token,
+    signal,
+  });
+}
+
+/** Record a new expense in Finance and count it towards the trip. */
+export function recordExpense(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: RecordTripExpenseRequest,
+): Promise<TripSpending> {
+  return request<TripSpending>(tripPath(workspaceId, tripId, "/spending"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Count existing Finance expenses towards the trip. */
+export function addExpenses(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: AddTripExpensesRequest,
+): Promise<TripSpending> {
+  return request<TripSpending>(tripPath(workspaceId, tripId, "/spending/expenses"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Stop counting an expense towards the trip; the transaction stays in Finance. */
+export function removeExpense(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  transactionId: string,
+): Promise<TripSpending> {
+  return request<TripSpending>(
+    tripPath(workspaceId, tripId, `/spending/${encodeURIComponent(transactionId)}`),
+    { method: "DELETE", token },
+  );
 }

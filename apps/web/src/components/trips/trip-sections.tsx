@@ -16,6 +16,7 @@ import {
   Route,
   Ticket,
   Trash2,
+  Wallet,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -26,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { IconChip } from "@/components/ui/icon-chip";
 import { Input } from "@/components/ui/input";
 import { Menu } from "@/components/ui/menu";
+import { formatMoney } from "@/lib/finance";
 import { countryName, STATUS_LABELS } from "@/lib/places";
 import {
   bookingKind,
@@ -113,6 +115,7 @@ export function OverviewView({
       <div className="grid gap-6">
         <BookingsCard trip={trip} bookings={bookings} today={today} />
         <PackingCard trip={trip} />
+        <BudgetCard trip={trip} />
         <PlanCard trip={trip} plan={plan} />
         {trip.note ? (
           <section
@@ -254,6 +257,41 @@ function PackingCard({ trip }: { trip: Trip }) {
             : done
               ? "Everything’s packed."
               : `${packed} of ${total} packed, ${total - packed} to go.`}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** Spent against the budget, from the trip's own totals: in the budget's currency only. */
+function BudgetCard({ trip }: { trip: Trip }) {
+  const { budget, budget_currency: currency, spent } = trip;
+  const share = budget && currency ? Math.max(spent, 0) / budget : 0;
+  const over = budget !== null && spent > budget;
+  return (
+    <section
+      aria-labelledby="trip-budget-summary"
+      className="space-y-3 rounded-2xl border bg-card p-4 shadow-elevation-1"
+    >
+      <CardHeader
+        id="trip-budget-summary"
+        title="Budget"
+        icon={Wallet}
+        tone="teal"
+        action={<OpenLink href={tripsHref(trip.id, "budget")} label="Open the budget" />}
+      />
+      <div className="flex items-center gap-4">
+        <ProgressRing value={share} label="Budget spent" size="sm">
+          <span className="text-sm font-semibold tabular-nums">{Math.round(share * 100)}%</span>
+        </ProgressRing>
+        <p className={cn("text-sm", over ? "text-destructive" : "text-muted-foreground")}>
+          {budget === null || currency === null
+            ? trip.expense_count > 0
+              ? `${trip.expense_count} ${trip.expense_count === 1 ? "expense" : "expenses"}, no budget yet.`
+              : "No budget yet. Set one to see what’s left as you spend."
+            : over
+              ? `${formatMoney(spent - budget, currency)} over a ${formatMoney(budget, currency)} budget.`
+              : `${formatMoney(spent, currency)} of ${formatMoney(budget, currency)} spent, ${formatMoney(budget - spent, currency)} left.`}
         </p>
       </div>
     </section>

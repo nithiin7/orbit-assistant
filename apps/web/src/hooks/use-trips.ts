@@ -5,12 +5,15 @@ import type {
   CreateTripItineraryItemRequest,
   CreateTripPackingItemRequest,
   CreateTripRequest,
+  RecordTripExpenseRequest,
   Trip,
   TripBookings,
   TripCalendarBookings,
+  TripExpenseSuggestions,
   TripItinerary,
   TripPacking,
   TripPackingItem,
+  TripSpending,
   UpdateTripBookingRequest,
   UpdateTripItineraryItemRequest,
   UpdateTripPackingItemRequest,
@@ -18,8 +21,10 @@ import type {
 } from "@orbit/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { financeKeys } from "@/api/finance";
 import { reminderKeys } from "@/api/reminders";
 import {
+  addExpenses,
   addPackingItems,
   addTripDestination,
   allBookingsOptions,
@@ -32,12 +37,16 @@ import {
   deleteItineraryItem,
   deletePackingItem,
   deleteTrip,
+  expenseSuggestionsOptions,
   itineraryOptions,
   listPacking,
   packingOptions,
+  recordExpense,
+  removeExpense,
   removeTripDestination,
   reorderTripDestinations,
   setAllPacked,
+  spendingOptions,
   tripKeys,
   tripOptions,
   tripsOptions,
@@ -97,6 +106,8 @@ export function useTripMutations(workspaceId: string) {
   };
   const storeTrip = (trip: Trip) => {
     queryClient.setQueryData(tripKeys.trip(workspaceId, trip.id), trip);
+    // The spending summary carries the budget.
+    void queryClient.invalidateQueries({ queryKey: tripKeys.spending(workspaceId, trip.id) });
     refreshList();
   };
   // The trip's key covers its itinerary and packing list, and the trip holds their counts.
@@ -341,4 +352,69 @@ export function useAllBookings(workspaceId: string) {
     select: selectAllBookings,
   });
   return query.data ?? [];
+}
+
+/** A trip's budget, what counts towards it per currency and category, and its expenses. */
+export function useSpending(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  const query = useQuery(spendingOptions(withToken, workspaceId, tripId));
+  return {
+    spending: queryResource(query, "Couldn’t load the trip’s spending."),
+    reload: query.refetch,
+  };
+}
+
+const selectSuggestions = (data: TripExpenseSuggestions) => data.expenses;
+
+/** Finance expenses from around the trip's dates, for "Add from Finance". Only while `enabled`. */
+export function useExpenseSuggestions(workspaceId: string, tripId: string, enabled: boolean) {
+  const { withToken } = useAuth();
+  const query = useQuery({
+    ...expenseSuggestionsOptions(withToken, workspaceId, tripId),
+    select: selectSuggestions,
+    enabled,
+  });
+  return {
+    suggestions: queryResource(query, "Couldn’t load expenses from Finance."),
+    reload: query.refetch,
+  };
+}
+
+/**
+ * Record, add, and remove a trip's expenses. The answer is the new spending summary; the trip
+ * (its spent total), the list, and Finance (a recorded expense) are refreshed behind it.
+ */
+export function useExpenseMutations(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  const store = (spending: TripSpending) => {
+    queryClient.setQueryData(tripKeys.spending(workspaceId, tripId), spending);
+    void queryClient.invalidateQueries({
+      queryKey: tripKeys.trip(workspaceId, tripId),
+      predicate: (query) => query.queryKey.at(-1) !== "spending",
+    });
+    void queryClient.invalidateQueries({ queryKey: tripKeys.list(workspaceId) });
+  };
+
+  const record = useMutation({
+    mutationFn: (body: RecordTripExpenseRequest) =>
+      withToken((token) => recordExpense(token, workspaceId, tripId, body)),
+    onSuccess: (spending) => {
+      store(spending);
+      void queryClient.invalidateQueries({ queryKey: financeKeys.all(workspaceId) });
+    },
+  });
+  const add = useMutation({
+    mutationFn: (transactionIds: string[]) =>
+      withToken((token) =>
+        addExpenses(token, workspaceId, tripId, { transaction_ids: transactionIds }),
+      ),
+    onSuccess: store,
+  });
+  const remove = useMutation({
+    mutationFn: (transactionId: string) =>
+      withToken((token) => removeExpense(token, workspaceId, tripId, transactionId)),
+    onSuccess: store,
+  });
+  return { record, add, remove };
 }
