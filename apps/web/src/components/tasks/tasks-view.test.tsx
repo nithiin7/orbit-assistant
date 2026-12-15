@@ -37,6 +37,13 @@ const session = {
   }),
   // The task dialog lists the task's linked documents.
   [`GET /api/v1/workspaces/${personal.id}/documents`]: json({ documents: [], total: 0 }),
+  // And its related people, places, and goals.
+  ...Object.fromEntries(
+    ["t-rent", "t-plants", "t-report"].map((id) => [
+      `GET /api/v1/workspaces/${personal.id}/links/task/${id}`,
+      json({ records: [] }),
+    ]),
+  ),
 };
 
 function daysFromToday(days: number): string {

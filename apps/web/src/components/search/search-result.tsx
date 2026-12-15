@@ -28,7 +28,8 @@ import { Highlighted } from "@/components/notes/note-list";
 import { describeHit, hitTitle, matchedIn, moduleLabel } from "@/lib/search";
 import { cn } from "@/utils/common";
 
-const ICONS: Readonly<Record<SearchEntityType, LucideIcon>> = {
+/** One icon per record type, shared with other lists of records from any module. */
+export const ENTITY_ICONS: Readonly<Record<SearchEntityType, LucideIcon>> = {
   task: CheckSquare,
   note: NotebookPen,
   event: CalendarDays,
@@ -89,7 +90,7 @@ export function SearchResult({
   onOpen,
   onPoint,
 }: SearchResultProps) {
-  const Icon = ICONS[hit.entity_type] ?? HeartPulse;
+  const Icon = ENTITY_ICONS[hit.entity_type] ?? HeartPulse;
   const facts = describeHit(hit);
   const where = matchedIn(hit.matched_fields);
   return (

@@ -37,6 +37,7 @@ import { describeApiError } from "@/api/client";
 import { AssistMenu } from "@/components/ai/assist-menu";
 import { AmountField, DateField, FormAlert, FormField, SelectField } from "@/components/form-field";
 import { ExternalOrigin } from "@/components/integrations/external-origin";
+import { RelatedRecords } from "@/components/links/related-records";
 import { Button } from "@/components/ui/button";
 import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
 import { Input } from "@/components/ui/input";
@@ -488,7 +489,7 @@ function DocumentDetailView({
                 }}
               />
               {tab === "links" ? (
-                <div className="scrollbar-thin overflow-y-auto p-4">
+                <div className="scrollbar-thin space-y-6 overflow-y-auto p-4">
                   <Links
                     detail={detail}
                     readOnly={trashed}
@@ -500,6 +501,12 @@ function DocumentDetailView({
                         "Couldn’t unlink it.",
                       )
                     }
+                  />
+                  <RelatedRecords
+                    workspaceId={workspaceId}
+                    kind="document"
+                    recordId={document.id}
+                    readOnly={trashed}
                   />
                 </div>
               ) : null}

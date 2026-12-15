@@ -18,6 +18,7 @@ import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "rea
 import { describeApiError } from "@/api/client";
 import { LinkedDocuments } from "@/components/documents/linked-documents";
 import { FormAlert } from "@/components/form-field";
+import { RelatedRecords } from "@/components/links/related-records";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -130,6 +131,13 @@ export function NoteDetails({
       <Attachments workspaceId={workspaceId} noteId={note.id} readOnly={readOnly} />
 
       <LinkedDocuments
+        workspaceId={workspaceId}
+        kind="note"
+        recordId={note.id}
+        readOnly={readOnly}
+      />
+
+      <RelatedRecords
         workspaceId={workspaceId}
         kind="note"
         recordId={note.id}

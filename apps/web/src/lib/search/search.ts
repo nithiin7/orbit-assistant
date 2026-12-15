@@ -179,7 +179,9 @@ const INACTIVE_LABELS: Readonly<Partial<Record<string, string>>> = {
 };
 
 /** The short facts shown under a hit: its kind, date, and details, never amounts. */
-export function describeHit(hit: UniversalSearchHit): string[] {
+export function describeHit(
+  hit: Pick<UniversalSearchHit, "entity_type" | "status" | "active" | "day" | "details">,
+): string[] {
   const facts: string[] = [ENTITY_LABELS[hit.entity_type]];
   if (hit.entity_type === "transaction") facts.push(humanize(hit.status));
   if (!hit.active) facts.push(INACTIVE_LABELS[hit.status] ?? humanize(hit.status));
