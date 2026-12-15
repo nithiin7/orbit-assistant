@@ -1,21 +1,13 @@
 "use client";
 
 import type { WeeklyReview } from "@orbit/contracts";
-import { ArrowLeft, ArrowRight, CalendarCheck2, Check } from "lucide-react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { useWeeklyReview } from "@/hooks/use-weekly-review";
-import {
-  parseStep,
-  REVIEW_STEPS,
-  type ReviewStep,
-  type ReviewStepId,
-  shortDay,
-} from "@/lib/review";
+import { REVIEW_STEPS, type ReviewStep, shortDay } from "@/lib/review";
 import { cn } from "@/utils/common";
 
 import { CleanUpStep } from "./clean-up-step";
@@ -43,136 +35,148 @@ const STEP_TEXT: Record<ReviewStep, { title: string; detail: string }> = {
   },
   done: {
     title: "Your week is planned",
-    detail: "Your priorities are pinned to the dashboard and your daily briefing.",
+    detail: "Your priorities are pinned here and to your daily briefing.",
   },
 };
 
-export function stepHref(step: ReviewStep): string {
-  return `/review?step=${step}`;
-}
-
-/** The weekly review: a guided flow through four steps, with the step in `?step=`. */
-export function WeeklyReviewView() {
-  return (
-    <Suspense fallback={<ReviewSkeleton />}>
-      <ReviewFlow />
-    </Suspense>
-  );
-}
-
-function ReviewFlow() {
-  const params = useSearchParams();
-  const step = parseStep(params.get("step"));
+/**
+ * The weekly review, inside the dashboard greeting: a guided flow through four steps, then a
+ * finished screen (where a finished review reopens). `onClose` folds it away again.
+ */
+export function WeeklyReviewPanel({ onClose }: { onClose: () => void }) {
+  const [chosen, setStep] = useState<ReviewStep | null>(null);
   const { resource, reload, timeZone } = useWeeklyReview();
 
-  if (resource.status === "loading") return <ReviewSkeleton />;
-  if (resource.status === "error") {
-    return <LoadError message={resource.message} onRetry={reload} />;
-  }
-  const review = resource.data;
-  const index = REVIEW_STEPS.findIndex((s) => s.id === step);
-  const previous = index > 0 ? REVIEW_STEPS[index - 1] : undefined;
-  const next = index >= 0 ? REVIEW_STEPS[index + 1] : undefined;
+  let body: ReactNode;
+  if (resource.status === "loading") body = <ReviewSkeleton />;
+  else if (resource.status === "error") {
+    body = <LoadError message={resource.message} onRetry={reload} />;
+  } else {
+    const review = resource.data;
+    // A finished review reopens on its finished screen; otherwise it starts at the beginning.
+    const step = chosen ?? (review.plan?.completed_at ? "done" : "back");
+    const index = REVIEW_STEPS.findIndex((s) => s.id === step);
+    const previous = index > 0 ? REVIEW_STEPS[index - 1] : undefined;
+    const next = index >= 0 ? REVIEW_STEPS[index + 1] : undefined;
+    body = (
+      <>
+        <ReviewHeading review={review} step={step} onStep={setStep} />
+        {review.unavailable.length > 0 ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Some parts couldn’t be read right now: {review.unavailable.join(", ")}.
+          </p>
+        ) : null}
 
-  return (
-    <div className="@container/review space-y-6">
-      <ReviewHero review={review} step={step} />
-      {review.unavailable.length > 0 ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          Some parts couldn’t be read right now: {review.unavailable.join(", ")}.
-        </p>
-      ) : null}
-
-      <div key={step}>
-        {step === "back" ? <LookBackStep review={review} /> : null}
-        {step === "clean" ? <CleanUpStep review={review} timeZone={timeZone} /> : null}
-        {step === "ahead" ? <LookAheadStep review={review} timeZone={timeZone} /> : null}
-        {step === "plan" ? <PlanStep review={review} /> : null}
-        {step === "done" ? <ReviewDone review={review} /> : null}
-      </div>
-
-      {step !== "done" ? (
-        <div className="flex items-center justify-between gap-3 border-t pt-4">
-          {previous ? (
-            <Link href={stepHref(previous.id)} className={buttonVariants({ variant: "ghost" })}>
-              <ArrowLeft aria-hidden="true" />
-              {previous.label}
-            </Link>
-          ) : (
-            <span />
-          )}
-          {next ? (
-            <Link href={stepHref(next.id)} className={buttonVariants()}>
-              Next: {next.label}
-              <ArrowRight aria-hidden="true" />
-            </Link>
+        <div key={step} className="animate-page-in">
+          {step === "back" ? <LookBackStep review={review} /> : null}
+          {step === "clean" ? <CleanUpStep review={review} timeZone={timeZone} /> : null}
+          {step === "ahead" ? <LookAheadStep review={review} timeZone={timeZone} /> : null}
+          {step === "plan" ? <PlanStep review={review} onFinished={() => setStep("done")} /> : null}
+          {step === "done" ? (
+            <ReviewDone review={review} onEdit={() => setStep("plan")} onClose={onClose} />
           ) : null}
         </div>
-      ) : null}
-    </div>
+
+        {step !== "done" ? (
+          <div className="flex items-center justify-between gap-3 border-t pt-4">
+            {previous ? (
+              <Button variant="ghost" onClick={() => setStep(previous.id)}>
+                <ArrowLeft aria-hidden="true" />
+                {previous.label}
+              </Button>
+            ) : (
+              <span />
+            )}
+            {next ? (
+              <Button onClick={() => setStep(next.id)}>
+                Next: {next.label}
+                <ArrowRight aria-hidden="true" />
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </>
+    );
+  }
+
+  return (
+    <section
+      aria-label="Weekly review"
+      className="@container/review relative mt-5 animate-page-in space-y-5 rounded-2xl border bg-card/90 p-4 shadow-elevation-1 backdrop-blur-sm @3xl/review:p-5"
+    >
+      <Button
+        variant="ghost"
+        size="icon"
+        className="absolute top-3 right-3 size-8"
+        aria-label="Close the weekly review"
+        onClick={onClose}
+      >
+        <X aria-hidden="true" />
+      </Button>
+      {body}
+    </section>
   );
 }
 
-function ReviewHero({ review, step }: { review: WeeklyReview; step: ReviewStep }) {
+function ReviewHeading({
+  review,
+  step,
+  onStep,
+}: {
+  review: WeeklyReview;
+  step: ReviewStep;
+  onStep: (step: ReviewStep) => void;
+}) {
   const text = STEP_TEXT[step];
   const current = REVIEW_STEPS.findIndex((s) => s.id === step);
   return (
-    <section
-      aria-labelledby="review-step-heading"
-      className="relative overflow-hidden rounded-2xl border bg-linear-to-br from-brand-subtle/80 via-card to-card p-5 shadow-elevation-1 @3xl/review:p-6"
-    >
-      <CalendarCheck2
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-6 -right-6 size-40 -rotate-12 text-brand opacity-[0.06]"
-      />
+    <div className="pr-10">
       <p className="text-xs font-semibold tracking-wider text-brand uppercase">
-        Planning the week of {shortDay(review.week_start)}
+        Weekly review · the week of {shortDay(review.week_start)}
       </p>
-      <h2
-        id="review-step-heading"
-        className="mt-1.5 text-xl font-semibold tracking-tight @3xl/review:text-2xl"
-      >
+      <h3 className="mt-1.5 text-lg font-semibold tracking-tight @3xl/review:text-xl">
         {text.title}
-      </h2>
+      </h3>
       <p className="mt-1 text-sm text-muted-foreground">{text.detail}</p>
-      <nav aria-label="Review steps" className="relative mt-5">
+      <nav aria-label="Review steps" className="mt-4">
         <ol className="flex flex-wrap gap-2">
           {REVIEW_STEPS.map((s, i) => (
             <li key={s.id}>
-              <StepLink
-                id={s.id}
+              <StepButton
                 label={s.label}
                 number={i + 1}
                 active={s.id === step}
                 passed={step === "done" || i < current}
+                onClick={() => onStep(s.id)}
               />
             </li>
           ))}
         </ol>
       </nav>
-    </section>
+    </div>
   );
 }
 
-function StepLink({
-  id,
+function StepButton({
   label,
   number,
   active,
   passed,
+  onClick,
 }: {
-  id: ReviewStepId;
   label: string;
   number: number;
   active: boolean;
   passed: boolean;
+  onClick: () => void;
 }) {
   return (
-    <Link
-      href={stepHref(id)}
+    <button
+      type="button"
       aria-current={active ? "step" : undefined}
+      onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border bg-card/80 py-1 pr-3 pl-1 text-sm font-medium backdrop-blur-sm transition-colors hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "inline-flex items-center gap-2 rounded-full border bg-card/80 py-1 pr-3 pl-1 text-sm font-medium transition-colors hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         active && "border-brand bg-brand-subtle text-brand",
       )}
     >
@@ -187,16 +191,16 @@ function StepLink({
         {passed && !active ? <Check className="size-3.5" /> : number}
       </span>
       {label}
-    </Link>
+    </button>
   );
 }
 
-/** Mirrors the loaded page: the hero with its steps, two rows of cards, and the step buttons. */
-export function ReviewSkeleton() {
+/** Mirrors the loaded panel: the heading with its steps, two rows of cards, and the step buttons. */
+function ReviewSkeleton() {
   return (
-    <div className="@container/review space-y-6" aria-busy="true">
+    <div className="space-y-5" aria-busy="true">
       <span className="sr-only">Loading your weekly review…</span>
-      <div className="space-y-3 rounded-2xl border p-5 @3xl/review:p-6">
+      <div className="space-y-3 pr-10">
         <SkeletonText className="w-48 text-xs" />
         <SkeletonText className="w-64 text-xl font-semibold" />
         <SkeletonText className="w-80 max-w-full text-sm" />

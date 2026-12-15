@@ -8,15 +8,12 @@ import { aiSettings } from "@/test/briefing";
 import { reviewTask, taskList, weeklyReview, weekPlan } from "@/test/review";
 import { renderSignedIn } from "@/test/session";
 
-import { WeeklyReviewView } from "./weekly-review-view";
-
-let search = new URLSearchParams();
-const push = vi.fn();
+import { WeeklyReviewPanel } from "./weekly-review-view";
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: vi.fn() }),
-  usePathname: () => "/review",
-  useSearchParams: () => search,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const session = {
@@ -27,8 +24,16 @@ const session = {
 };
 const WS = `/api/v1/workspaces/${personal.id}`;
 
-function atStep(step: string) {
-  search = new URLSearchParams({ step });
+const onClose = vi.fn();
+
+function renderPanel() {
+  return renderSignedIn(<WeeklyReviewPanel onClose={onClose} />);
+}
+
+/** Jumps to a step from the step list (the Back button reuses the step names). */
+async function goTo(user: ReturnType<typeof userEvent.setup>, label: string) {
+  const steps = await screen.findByRole("navigation", { name: "Review steps" });
+  await user.click(within(steps).getByRole("button", { name: label }));
 }
 
 /** The review as a stateful route, so changes that refetch see what they did. */
@@ -43,11 +48,10 @@ function reviewRoute(initial: WeeklyReview) {
 }
 
 afterEach(() => {
-  search = new URLSearchParams();
-  push.mockReset();
+  onClose.mockReset();
 });
 
-describe("WeeklyReviewView", () => {
+describe("WeeklyReviewPanel", () => {
   it("looks back on the week", async () => {
     const base = weeklyReview();
     mockApi({
@@ -77,7 +81,8 @@ describe("WeeklyReviewView", () => {
       ).route,
     });
 
-    renderSignedIn(<WeeklyReviewView />);
+    const user = userEvent.setup();
+    renderPanel();
 
     expect(
       await screen.findByRole("heading", { name: "Look back on your week" }),
@@ -86,25 +91,27 @@ describe("WeeklyReviewView", () => {
     expect(within(numbers).getByText("1h 30m")).toBeInTheDocument();
     expect(within(numbers).getByText("75%")).toBeInTheDocument();
     expect(screen.getByText("Ship the release")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Look back" })).toHaveAttribute("aria-current", "step");
-    expect(screen.getByRole("link", { name: /Next: Clean up/ })).toHaveAttribute(
-      "href",
-      "/review?step=clean",
+    const steps = screen.getByRole("navigation", { name: "Review steps" });
+    expect(within(steps).getByRole("button", { name: "Look back" })).toHaveAttribute(
+      "aria-current",
+      "step",
     );
+    await user.click(screen.getByRole("button", { name: /Next: Clean up/ }));
+    expect(screen.getByRole("heading", { name: "Clean up what slipped" })).toBeInTheDocument();
   });
 
   it("says when there's nothing to clean up", async () => {
-    atStep("clean");
+    const user = userEvent.setup();
     mockApi({ ...session, ...reviewRoute(weeklyReview()).route });
 
-    renderSignedIn(<WeeklyReviewView />);
+    renderPanel();
+    await goTo(user, "Clean up");
 
     expect(await screen.findByText("Nothing to clean up")).toBeInTheDocument();
   });
 
   it("completes an overdue task in one tap", async () => {
     const user = userEvent.setup();
-    atStep("clean");
     const late = reviewTask("t1", { title: "File taxes", due_date: "2030-06-12" });
     const store = reviewRoute(
       weeklyReview({ clean_up: { overdue: taskList(late), snoozed: taskList() } }),
@@ -120,7 +127,8 @@ describe("WeeklyReviewView", () => {
       },
     });
 
-    renderSignedIn(<WeeklyReviewView />);
+    renderPanel();
+    await goTo(user, "Clean up");
     await user.click(await screen.findByRole("button", { name: "Done: “File taxes”" }));
 
     await waitFor(() => expect(completed).toEqual(["t1"]));
@@ -129,7 +137,6 @@ describe("WeeklyReviewView", () => {
 
   it("brings a task back when completing it fails", async () => {
     const user = userEvent.setup();
-    atStep("clean");
     const late = reviewTask("t1", { title: "File taxes" });
     mockApi({
       ...session,
@@ -139,7 +146,8 @@ describe("WeeklyReviewView", () => {
         Response.json({ detail: "Task not found." }, { status: 404 }),
     });
 
-    renderSignedIn(<WeeklyReviewView />);
+    renderPanel();
+    await goTo(user, "Clean up");
     await user.click(await screen.findByRole("button", { name: "Done: “File taxes”" }));
 
     expect(await screen.findByText("Task not found.")).toBeInTheDocument();
@@ -148,7 +156,6 @@ describe("WeeklyReviewView", () => {
 
   it("plans the week from tasks and your own words, then finishes", async () => {
     const user = userEvent.setup();
-    atStep("plan");
     const base = weeklyReview();
     const sent: MockRequest["body"][] = [];
     mockApi({
@@ -167,7 +174,8 @@ describe("WeeklyReviewView", () => {
       },
     });
 
-    renderSignedIn(<WeeklyReviewView />);
+    renderPanel();
+    await goTo(user, "Plan");
     await user.click(await screen.findByRole("button", { name: "Make “Book flights” a priority" }));
     await user.click(screen.getByRole("button", { name: "Add" }));
     expect(await screen.findByText("Name the priority.")).toBeInTheDocument();
@@ -175,7 +183,9 @@ describe("WeeklyReviewView", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: "Finish review" }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/review?step=done"));
+    expect(
+      await screen.findByRole("heading", { name: "Your week is planned" }),
+    ).toBeInTheDocument();
     expect(sent).toEqual([
       {
         week_start: "2030-06-17",
@@ -191,7 +201,6 @@ describe("WeeklyReviewView", () => {
 
   it("stops at three priorities", async () => {
     const user = userEvent.setup();
-    atStep("plan");
     const priorities = ["One", "Two", "Three"].map((title) => ({
       title,
       task_id: null,
@@ -202,7 +211,8 @@ describe("WeeklyReviewView", () => {
       ...reviewRoute(weeklyReview({ plan: weekPlan({ priorities }) })).route,
     });
 
-    renderSignedIn(<WeeklyReviewView />);
+    renderPanel();
+    await goTo(user, "Plan");
 
     expect(await screen.findByLabelText("Your own")).toBeDisabled();
     expect(screen.getByText(/Three is plenty/)).toBeInTheDocument();
@@ -212,7 +222,6 @@ describe("WeeklyReviewView", () => {
 
   it("writes an AI summary when asked, once AI is on", async () => {
     const user = userEvent.setup();
-    atStep("done");
     const plan = weekPlan({
       priorities: [{ title: "Rest", task_id: null, done: false }],
       completed_at: "2030-06-16T19:00:00Z",
@@ -240,7 +249,7 @@ describe("WeeklyReviewView", () => {
       },
     });
 
-    renderSignedIn(<WeeklyReviewView />);
+    renderPanel();
     expect(
       await screen.findByRole("heading", { name: "Your week is planned" }),
     ).toBeInTheDocument();
@@ -251,20 +260,23 @@ describe("WeeklyReviewView", () => {
     expect(screen.getByRole("button", { name: "Write it again" })).toBeInTheDocument();
   });
 
-  it("offers no summary with AI off", async () => {
-    atStep("done");
+  it("offers no summary with AI off, and closes when done", async () => {
+    const user = userEvent.setup();
     mockApi({
       ...session,
-      ...reviewRoute(weeklyReview()).route,
+      ...reviewRoute(weeklyReview({ plan: weekPlan({ completed_at: "2030-06-16T19:00:00Z" }) }))
+        .route,
       "GET /api/v1/me/ai/settings": json(aiSettings(false)),
     });
 
-    renderSignedIn(<WeeklyReviewView />);
+    renderPanel();
 
     expect(
       await screen.findByRole("heading", { name: "Your week is planned" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Summarize my week" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("shows an error with a way to try again", async () => {
@@ -280,7 +292,7 @@ describe("WeeklyReviewView", () => {
     });
     const user = userEvent.setup();
 
-    renderSignedIn(<WeeklyReviewView />);
+    renderPanel();
     await user.click(await screen.findByRole("button", { name: "Try again" }));
 
     expect(

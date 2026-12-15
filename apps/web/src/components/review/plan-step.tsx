@@ -2,15 +2,13 @@
 
 import { yupResolver } from "@hookform/resolvers/yup";
 import type { WeeklyReview, WeekPlan, WeekPriority } from "@orbit/contracts";
-import { CheckCircle2, LayoutDashboard, Pencil, Plus, Sparkles, Target, X } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Check, CheckCircle2, Pencil, Plus, Sparkles, Target, X } from "lucide-react";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { describeApiError } from "@/api/client";
 import { FormAlert } from "@/components/form-field";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAiReady } from "@/hooks/use-ai";
 import { priorityInputs, useWeekPlanMutations } from "@/hooks/use-weekly-review";
@@ -20,8 +18,7 @@ import { cn } from "@/utils/common";
 import { EmptyBox, ReviewCard } from "./review-parts";
 
 /** Step four: choose up to three priorities, then finish the review. */
-export function PlanStep({ review }: { review: WeeklyReview }) {
-  const router = useRouter();
+export function PlanStep({ review, onFinished }: { review: WeeklyReview; onFinished: () => void }) {
   const { save } = useWeekPlanMutations();
   const [priorities, setPriorities] = useState<WeekPriority[]>(review.plan?.priorities ?? []);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +40,7 @@ export function PlanStep({ review }: { review: WeeklyReview }) {
         priorities: priorityInputs(priorities),
         completed: true,
       });
-      router.push("/review?step=done");
+      onFinished();
     } catch (reason) {
       setError(describeApiError(reason, "Couldn’t save your plan. Try again."));
     }
@@ -182,7 +179,15 @@ function OwnPriority({ disabled, onAdd }: { disabled: boolean; onAdd: (title: st
 }
 
 /** After the last step: the plan, the optional AI summary, and where to go next. */
-export function ReviewDone({ review }: { review: WeeklyReview }) {
+export function ReviewDone({
+  review,
+  onEdit,
+  onClose,
+}: {
+  review: WeeklyReview;
+  onEdit: () => void;
+  onClose: () => void;
+}) {
   const plan = review.plan;
   return (
     <div className="grid gap-4 @3xl/review:grid-cols-2">
@@ -208,14 +213,14 @@ export function ReviewDone({ review }: { review: WeeklyReview }) {
           </ol>
         )}
         <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-          <Link href="/" className={buttonVariants()}>
-            <LayoutDashboard aria-hidden="true" />
-            Go to the dashboard
-          </Link>
-          <Link href="/review?step=plan" className={buttonVariants({ variant: "ghost" })}>
+          <Button onClick={onClose}>
+            <Check aria-hidden="true" />
+            Done
+          </Button>
+          <Button variant="ghost" onClick={onEdit}>
             <Pencil aria-hidden="true" />
             Change the plan
-          </Link>
+          </Button>
         </div>
       </ReviewCard>
       <ReviewSummary plan={plan} />

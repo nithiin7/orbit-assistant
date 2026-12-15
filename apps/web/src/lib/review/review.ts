@@ -19,12 +19,6 @@ export const REVIEW_STEPS = [
 export type ReviewStepId = (typeof REVIEW_STEPS)[number]["id"];
 export type ReviewStep = ReviewStepId | "done";
 
-/** The step named in `?step=`, else the first. */
-export function parseStep(value: string | null): ReviewStep {
-  if (value === "done") return "done";
-  return REVIEW_STEPS.find((step) => step.id === value)?.id ?? "back";
-}
-
 /** The Monday of the week `day` (`YYYY-MM-DD`) is in. */
 export function weekStartOf(day: string): string {
   return addDays(day, -((dayOfWeek(day) + 6) % 7));

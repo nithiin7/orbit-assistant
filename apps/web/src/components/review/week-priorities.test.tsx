@@ -53,7 +53,7 @@ describe("WeekPriorities", () => {
       },
     });
 
-    renderSignedIn(<WeekPriorities today={REVIEW_TODAY} />);
+    renderSignedIn(<WeekPriorities today={REVIEW_TODAY} onReview={vi.fn()} />);
     await user.click(await screen.findByRole("checkbox", { name: "Rest more" }));
 
     await waitFor(() => expect(screen.getByRole("checkbox", { name: "Rest more" })).toBeChecked());
@@ -66,7 +66,7 @@ describe("WeekPriorities", () => {
       },
     ]);
     // The coming week is planned, so there's no nudge.
-    expect(screen.queryByRole("link", { name: /Plan next week/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Plan next week/ })).not.toBeInTheDocument();
   });
 
   it("completes a task priority's task", async () => {
@@ -85,21 +85,32 @@ describe("WeekPriorities", () => {
       },
     });
 
-    renderSignedIn(<WeekPriorities today={REVIEW_TODAY} />);
+    renderSignedIn(<WeekPriorities today={REVIEW_TODAY} onReview={vi.fn()} />);
     await user.click(await screen.findByRole("checkbox", { name: "Write the proposal" }));
 
     await waitFor(() => expect(completed).toEqual(["t1"]));
   });
 
+  it("holds its place with a skeleton while the priorities load", async () => {
+    mockApi({
+      ...session,
+      [`GET ${WS}/reviews/pinned`]: () => new Promise<Response>(() => undefined),
+    });
+
+    renderSignedIn(<WeekPriorities today={REVIEW_TODAY} onReview={vi.fn()} />);
+
+    expect(await screen.findByText("Loading this week’s priorities…")).toBeInTheDocument();
+  });
+
   it("nudges to plan when the coming week has no plan", async () => {
+    const user = userEvent.setup();
+    const onReview = vi.fn();
     mockApi({ ...session, ...pinnedRoute({ plan: null }).route });
 
-    renderSignedIn(<WeekPriorities today={REVIEW_TODAY} />);
+    renderSignedIn(<WeekPriorities today={REVIEW_TODAY} onReview={onReview} />);
 
-    expect(await screen.findByRole("link", { name: /Plan next week/ })).toHaveAttribute(
-      "href",
-      "/review",
-    );
+    await user.click(await screen.findByRole("button", { name: /Plan next week/ }));
+    expect(onReview).toHaveBeenCalledOnce();
     expect(
       screen.queryByRole("heading", { name: "This week’s priorities" }),
     ).not.toBeInTheDocument();

@@ -2,14 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { reviewTask as task, taskList, weeklyReview, weekPlan } from "@/test/review";
 
-import {
-  parseStep,
-  percent,
-  planningWeek,
-  prioritySuggestions,
-  reviewPrompt,
-  weekStartOf,
-} from "./review";
+import { percent, planningWeek, prioritySuggestions, reviewPrompt, weekStartOf } from "./review";
 
 // 2030-06-10 is a Monday.
 const MONDAY = "2030-06-10";
@@ -36,15 +29,6 @@ describe("weeks", () => {
     expect(reviewPrompt("2030-06-12", plan(MONDAY))).toBeNull();
     expect(reviewPrompt("2030-06-16", plan(MONDAY))).toBe("Plan next week");
     expect(reviewPrompt("2030-06-16", plan("2030-06-17"))).toBeNull();
-  });
-});
-
-describe("parseStep", () => {
-  it("falls back to the first step", () => {
-    expect(parseStep(null)).toBe("back");
-    expect(parseStep("nope")).toBe("back");
-    expect(parseStep("plan")).toBe("plan");
-    expect(parseStep("done")).toBe("done");
   });
 });
 
