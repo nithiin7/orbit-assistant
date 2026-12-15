@@ -1,4 +1,4 @@
-import type { AiSettings } from "@orbit/contracts";
+import type { AiProposal, AiSettings } from "@orbit/contracts";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -60,44 +60,60 @@ describe("AssistMenu", () => {
     expect(screen.queryByRole("button", { name: "AI actions" })).not.toBeInTheDocument();
   });
 
-  it("extracts tasks from a note as drafts to approve", async () => {
+  it("summarizes a note and approves its actions only when asked", async () => {
     const user = userEvent.setup();
+    const proposal = (id: string, kind: AiProposal["kind"], title: string, summary: string) =>
+      ({
+        id,
+        kind,
+        payload: { title },
+        summary,
+        status: "pending",
+        from_untrusted_context: true,
+        result_kind: null,
+        result_id: null,
+        error: null,
+        message_id: null,
+        created_at: "2026-11-02T10:00:00Z",
+      }) satisfies AiProposal;
+    const task = proposal("pr1", "create_task", "Send the deck", "Create task “Send the deck”");
+    const event = proposal("pr2", "create_event", "Dentist", "Add event “Dentist” on Fri 18 Dec");
+    const approved = (p: AiProposal): AiProposal => ({
+      ...p,
+      status: "executed",
+      result_kind: p.kind === "create_task" ? "task" : "event",
+      result_id: `r-${p.id}`,
+    });
     const api = mockApi({
       ...session,
       "GET /api/v1/me/ai/settings": json(settings),
       [`POST ${WS}/ai/assist`]: json({
         kind: "note_action_items",
-        text: "",
-        items: [{ label: "Create task “Send the deck”", detail: "", confidence: null, ref: null }],
+        text: "A quick standup about the launch.",
+        items: [],
         facts: [],
         citations: [],
-        proposals: [
-          {
-            id: "pr1",
-            kind: "create_task",
-            payload: { title: "Send the deck" },
-            summary: "Create task “Send the deck”",
-            status: "pending",
-            from_untrusted_context: true,
-            result_kind: null,
-            result_id: null,
-            error: null,
-            message_id: null,
-            created_at: "2026-11-02T10:00:00Z",
-          },
-        ],
+        proposals: [task, event],
         provider_name: "Ollama",
         model: "llama3",
         processing: "local",
       }),
+      [`POST ${WS}/ai/proposals/pr1/approve`]: json(approved(task)),
+      [`POST ${WS}/ai/proposals/pr2/approve`]: json(approved(event)),
     });
     await renderSignedIn(<AssistMenu module="notes" actions={ASSIST_ACTIONS.note} targetId="n1" />);
     await user.click(await screen.findByRole("button", { name: "AI actions" }));
-    await user.click(screen.getByRole("menuitem", { name: /Extract tasks/ }));
+    await user.click(screen.getByRole("menuitem", { name: /Summary and actions/ }));
 
-    const dialog = await screen.findByRole("dialog", { name: "Extract tasks" });
+    const dialog = await screen.findByRole("dialog", { name: "Summary and actions" });
     expect(
-      await within(dialog).findByRole("region", { name: "Proposed: Create task “Send the deck”" }),
+      await within(dialog).findByText("A quick standup about the launch."),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("region", { name: "Proposed: Create task “Send the deck”" }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("region", { name: "Proposed: Add event “Dentist” on Fri 18 Dec" }),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText(/Ollama · llama3 · On this device or network/),
@@ -110,5 +126,14 @@ describe("AssistMenu", () => {
       end: null,
       timezone: "UTC",
     });
+    // Nothing is approved until the person says so.
+    const approvals = () =>
+      api.mock.calls.filter(([url]) => String(url).endsWith("/approve")).length;
+    expect(approvals()).toBe(0);
+
+    await user.click(within(dialog).getByRole("button", { name: "Approve all" }));
+    expect(await within(dialog).findAllByRole("link", { name: "Open it" })).toHaveLength(2);
+    expect(approvals()).toBe(2);
+    expect(within(dialog).queryByRole("button", { name: "Approve all" })).not.toBeInTheDocument();
   });
 });

@@ -3190,8 +3190,11 @@ safe reason. The stream opens its own DB session.
 
 ### Contextual features and insights
 
-`POST …/ai/assist` checks module permission, then: note summary, takeaways, action items and tag
-suggestions (→ proposals), rewrite (→ new note, never overwrite), related notes (no model);
+`POST …/ai/assist` checks module permission, then: note summary, takeaways, and tag suggestions
+(→ proposals); note actions (`note_action_items`, "Summary and actions": one call returns a
+summary plus task, reminder, and event proposals; Orbit builds the times from plain dates and
+drops past ones; reminders default to 9:00, events without a time are all day; at most 4 dated
+items and 8 in all; "Approve all" approves the waiting ones one by one); rewrite (→ new note, never overwrite), related notes (no model);
 document summary and extraction (→ proposal filling only empty fields; files never modified; no
 OCR); task drafts and breakdowns; schedule summary and event drafts; spending summary, budget
 explanation, upcoming payments, category suggestions (review only: AI never changes financial

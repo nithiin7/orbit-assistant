@@ -94,10 +94,13 @@ function fields(payload: AiProposal["payload"]): [string, string][] {
 export function ProposalCard({
   proposal: initial,
   offerAlways = false,
+  onDecided,
 }: {
   proposal: AiProposal;
   /** Offer to stop asking for simple items like this one. */
   offerAlways?: boolean;
+  /** Told when the person approves or rejects it here. */
+  onDecided?: (proposal: AiProposal) => void;
 }) {
   const [proposal, setProposal] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -109,7 +112,10 @@ export function ProposalCard({
     decide.mutate(
       { id: proposal.id, decision },
       {
-        onSuccess: setProposal,
+        onSuccess: (decided) => {
+          setProposal(decided);
+          onDecided?.(decided);
+        },
         onError: (cause) => setError(describeApiError(cause, "That didn’t work. Try again.")),
       },
     );
