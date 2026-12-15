@@ -1,25 +1,34 @@
 "use client";
 
 import type {
+  CreateTripBookingRequest,
   CreateTripItineraryItemRequest,
   CreateTripPackingItemRequest,
   CreateTripRequest,
   Trip,
+  TripBookings,
+  TripCalendarBookings,
   TripItinerary,
   TripPacking,
   TripPackingItem,
+  UpdateTripBookingRequest,
   UpdateTripItineraryItemRequest,
   UpdateTripPackingItemRequest,
   UpdateTripRequest,
 } from "@orbit/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { reminderKeys } from "@/api/reminders";
 import {
   addPackingItems,
   addTripDestination,
+  allBookingsOptions,
+  bookingsOptions,
+  createBooking,
   createItineraryItem,
   createPackingItem,
   createTrip,
+  deleteBooking,
   deleteItineraryItem,
   deletePackingItem,
   deleteTrip,
@@ -32,6 +41,7 @@ import {
   tripKeys,
   tripOptions,
   tripsOptions,
+  updateBooking,
   updateItineraryItem,
   updatePackingItem,
   updateTrip,
@@ -79,8 +89,12 @@ export function useItinerary(workspaceId: string, tripId: string) {
 export function useTripMutations(workspaceId: string) {
   const { withToken } = useAuth();
   const queryClient = useQueryClient();
-  const refreshList = () =>
+  // A trip's name and dates show in the list and the calendar, and its reminder follows them.
+  const refreshList = () => {
     void queryClient.invalidateQueries({ queryKey: tripKeys.list(workspaceId) });
+    void queryClient.invalidateQueries({ queryKey: tripKeys.allBookings(workspaceId) });
+    void queryClient.invalidateQueries({ queryKey: reminderKeys.all(workspaceId) });
+  };
   const storeTrip = (trip: Trip) => {
     queryClient.setQueryData(tripKeys.trip(workspaceId, trip.id), trip);
     refreshList();
@@ -263,4 +277,68 @@ export function usePackingMutations(workspaceId: string, tripId: string) {
   });
 
   return { add, addMany, copyFrom, toggle, update, remove, setAll };
+}
+
+const selectBookings = (data: TripBookings) => data.bookings;
+
+/** A trip's bookings. */
+export function useBookings(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  const query = useQuery({
+    ...bookingsOptions(withToken, workspaceId, tripId),
+    select: selectBookings,
+  });
+  return {
+    bookings: queryResource(query, "Couldn’t load the bookings."),
+    reload: query.refetch,
+  };
+}
+
+/**
+ * Add, change, and delete a trip's bookings. Each change also moves the trip's managed
+ * reminder and the calendar, so those are refreshed too.
+ */
+export function useBookingMutations(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: tripKeys.trip(workspaceId, tripId) });
+    void queryClient.invalidateQueries({ queryKey: tripKeys.list(workspaceId) });
+    void queryClient.invalidateQueries({ queryKey: tripKeys.allBookings(workspaceId) });
+    void queryClient.invalidateQueries({ queryKey: reminderKeys.all(workspaceId) });
+  };
+
+  const add = useMutation({
+    mutationFn: (body: CreateTripBookingRequest) =>
+      withToken((token) => createBooking(token, workspaceId, tripId, body)),
+    onSuccess: refresh,
+  });
+  const update = useMutation({
+    mutationFn: ({
+      bookingId,
+      changes,
+    }: {
+      bookingId: string;
+      changes: UpdateTripBookingRequest;
+    }) => withToken((token) => updateBooking(token, workspaceId, tripId, bookingId, changes)),
+    onSuccess: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: (bookingId: string) =>
+      withToken((token) => deleteBooking(token, workspaceId, tripId, bookingId)),
+    onSuccess: refresh,
+  });
+  return { add, update, remove };
+}
+
+const selectAllBookings = (data: TripCalendarBookings) => data.bookings;
+
+/** Every trip's bookings with the trip's name, for the calendar. Empty until loaded. */
+export function useAllBookings(workspaceId: string) {
+  const { withToken } = useAuth();
+  const query = useQuery({
+    ...allBookingsOptions(withToken, workspaceId),
+    select: selectAllBookings,
+  });
+  return query.data ?? [];
 }

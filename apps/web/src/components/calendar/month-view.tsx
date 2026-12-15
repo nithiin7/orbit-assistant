@@ -156,11 +156,13 @@ export function MonthView({
                                 ? "bg-brand"
                                 : item.kind === "vehicle"
                                   ? "bg-warning"
-                                  : CATEGORY_STYLES[
-                                      (item.occurrence.category_id
-                                        ? categories.get(item.occurrence.category_id)?.color
-                                        : undefined) ?? "slate"
-                                    ].dot,
+                                  : item.kind === "trip"
+                                    ? "bg-event-blue"
+                                    : CATEGORY_STYLES[
+                                        (item.occurrence.category_id
+                                          ? categories.get(item.occurrence.category_id)?.color
+                                          : undefined) ?? "slate"
+                                      ].dot,
                         )}
                       />
                     ))}

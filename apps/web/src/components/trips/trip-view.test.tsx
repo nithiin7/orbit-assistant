@@ -1,4 +1,4 @@
-import type { Place, Trip } from "@orbit/contracts";
+import type { Place, Trip, TripBooking } from "@orbit/contracts";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
 import { chooseOption } from "@/test/controls";
 import { renderSignedIn } from "@/test/session";
-import { destination, itineraryItem, packingItem, trip } from "@/test/trips";
+import { booking, destination, itineraryItem, packingItem, trip } from "@/test/trips";
 
 import { TripPanel } from "./trip-view";
 
@@ -42,6 +42,10 @@ const kyoto: Place = {
   updated_at: "2026-11-01T09:00:00Z",
 };
 const tokyo: Place = { ...kyoto, id: "p1", name: "Tokyo" };
+const ticketDocument = {
+  id: "doc1",
+  title: "Gracery voucher",
+};
 
 function mockTrip(current: () => Trip, extra: Record<string, unknown> = {}) {
   mockApi({
@@ -49,6 +53,12 @@ function mockTrip(current: () => Trip, extra: Record<string, unknown> = {}) {
     [`GET ${TRIP}`]: () => Response.json(current()),
     [`GET ${TRIP}/itinerary`]: json({ items: [] }),
     [`GET ${TRIP}/packing`]: json({ items: [] }),
+    [`GET ${TRIP}/bookings`]: json({ bookings: [] }),
+    [`GET ${WS}/links/trip/t1`]: json({ records: [] }),
+    [`GET ${WS}/documents`]: json({
+      documents: [{ ...ticketDocument }],
+      total: 1,
+    }),
     [`GET ${WS}/places/items`]: json({ places: [tokyo, kyoto] }),
     [`GET ${WS}/places/settings`]: json({
       online_maps: false,
@@ -292,5 +302,103 @@ describe("TripPanel", () => {
     await user.click(screen.getByRole("checkbox", { name: /Socks/ }));
     await vi.waitFor(() => expect(changes).toEqual([{ packed: true }]));
     expect(screen.getByRole("checkbox", { name: /Socks/ })).toBeChecked();
+  });
+  it("adds a booking with its confirmation and ticket", async () => {
+    search = new URLSearchParams("view=bookings");
+    const user = userEvent.setup();
+    let bookings: TripBooking[] = [];
+    const sent: unknown[] = [];
+    mockTrip(() => trip(), {
+      [`GET ${TRIP}/bookings`]: () => Response.json({ bookings }),
+      [`POST ${TRIP}/bookings`]: (request: MockRequest) => {
+        sent.push(request.body);
+        const created = booking({
+          id: "b1",
+          kind: "stay",
+          title: "Hotel Gracery",
+          start_time: "15:00:00",
+          reference: "ABC123",
+          document_id: "doc1",
+        });
+        bookings = [created];
+        return Response.json(created, { status: 201 });
+      },
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    expect(await screen.findByText("Keep every booking in one place")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add a booking: Stay" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add a booking" });
+    await user.type(within(dialog).getByRole("textbox", { name: "What it is" }), "Hotel Gracery");
+    await user.type(within(dialog).getByLabelText(/^Check-in at/), "15:00");
+    await user.type(within(dialog).getByRole("textbox", { name: /Confirmation code/ }), "ABC123");
+    await chooseOption(
+      user,
+      within(dialog).getByRole("combobox", { name: "Ticket or voucher in Documents" }),
+      "Gracery voucher",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    await vi.waitFor(() =>
+      expect(sent).toEqual([
+        {
+          kind: "stay",
+          title: "Hotel Gracery",
+          starts_on: "2099-04-01",
+          start_time: "15:00",
+          ends_on: null,
+          end_time: null,
+          provider: "",
+          reference: "ABC123",
+          location: "",
+          note: "",
+          document_id: "doc1",
+        },
+      ]),
+    );
+    const day = await screen.findByRole("region", { name: /Day 1/ });
+    expect(within(day).getByText("Hotel Gracery")).toBeInTheDocument();
+    expect(within(day).getByText("ABC123")).toBeInTheDocument();
+    expect(within(day).getByRole("link", { name: /Open the ticket/ })).toHaveAttribute(
+      "href",
+      "/documents?document=doc1",
+    );
+  });
+
+  it("deletes a booking after confirming", async () => {
+    search = new URLSearchParams("view=bookings");
+    const user = userEvent.setup();
+    const deleted: string[] = [];
+    mockTrip(() => trip(), {
+      [`GET ${TRIP}/bookings`]: json({ bookings: [booking({ starts_on: "2099-03-31" })] }),
+      [`DELETE ${TRIP}/bookings/b1`]: () => {
+        deleted.push("b1");
+        return new Response(null, { status: 204 });
+      },
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    // The night before the trip.
+    expect(await screen.findByText("Before the trip")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More for AI 302 to Tokyo" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Delete AI 302 to Tokyo?" });
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+    await vi.waitFor(() => expect(deleted).toEqual(["b1"]));
+  });
+
+  it("shows the next booking on the overview and bookings on their itinerary day", async () => {
+    const list = [booking({ start_time: "09:00:00" })];
+    mockTrip(() => trip({ booking_count: 1 }), {
+      [`GET ${TRIP}/bookings`]: json({ bookings: list }),
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    const card = await screen.findByRole("region", { name: "Bookings" });
+    expect(await within(card).findByText("AI 302 to Tokyo")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Bookings/ })).toHaveTextContent("1");
   });
 });

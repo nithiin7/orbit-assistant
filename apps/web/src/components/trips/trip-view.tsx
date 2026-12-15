@@ -1,6 +1,12 @@
 "use client";
 
-import type { TripDestination, TripItineraryItem, TripPackingItem } from "@orbit/contracts";
+import type {
+  TripBooking,
+  TripBookingKind,
+  TripDestination,
+  TripItineraryItem,
+  TripPackingItem,
+} from "@orbit/contracts";
 import {
   ArrowLeft,
   CalendarDays,
@@ -18,12 +24,15 @@ import { type ReactNode, useState } from "react";
 import { describeApiError } from "@/api/client";
 import { useConfirm } from "@/components/confirm-dialog";
 import { FormAlert } from "@/components/form-field";
+import { RelatedRecords } from "@/components/links/related-records";
 import { PlaceDialog } from "@/components/places/place-dialog";
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItem } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlaceMutations, usePlaces, usePlaceSettings } from "@/hooks/use-places";
 import {
+  useBookingMutations,
+  useBookings,
   useItinerary,
   usePacking,
   usePackingMutations,
@@ -33,6 +42,10 @@ import {
 } from "@/hooks/use-trips";
 import { createRequestOf, newPlaceValues, type PlaceValues } from "@/lib/places";
 import {
+  bookingRequestOf,
+  bookingsOnDays,
+  type BookingValues,
+  bookingValues,
   countdownText,
   defaultItemDay,
   formatDayHeading,
@@ -40,6 +53,7 @@ import {
   itemRequestOf,
   type ItemValues,
   itemValues,
+  newBookingValues,
   newItemValues,
   type PackingValues,
   packingValues,
@@ -60,7 +74,9 @@ import { useWorkspaces } from "@/providers/workspace";
 import { cn } from "@/utils/common";
 import { localDateString } from "@/utils/dates";
 
+import { type BookingActions, BookingsView } from "./trip-bookings";
 import {
+  BookingDialog,
   DestinationDialog,
   ItineraryItemDialog,
   PackingItemDialog,
@@ -98,7 +114,8 @@ type Dialog =
   | { kind: "destination" }
   | { kind: "place" }
   | { kind: "item"; initial: ItemValues; editing: TripItineraryItem | null }
-  | { kind: "packing"; item: TripPackingItem };
+  | { kind: "packing"; item: TripPackingItem }
+  | { kind: "booking"; initial: BookingValues; editing: TripBooking | null };
 
 function TripPage({
   workspaceId,
@@ -113,6 +130,8 @@ function TripPage({
   const { trip: tripResource, reload } = useTrip(workspaceId, tripId);
   const { items, reload: reloadItems } = useItinerary(workspaceId, tripId);
   const { items: packing, reload: reloadPacking } = usePacking(workspaceId, tripId);
+  const { bookings, reload: reloadBookings } = useBookings(workspaceId, tripId);
+  const bookingMutations = useBookingMutations(workspaceId, tripId);
   const { trips } = useTrips(workspaceId);
   const { places } = usePlaces(workspaceId);
   const { settings } = usePlaceSettings(workspaceId);
@@ -137,6 +156,7 @@ function TripPage({
   const trip = tripResource.data;
   const itinerary = items.status === "success" ? items.data : null;
   const plan = itinerary ? planDays(trip, itinerary) : null;
+  const bookingList = bookings.status === "success" ? bookings.data : null;
   const dayOptions = (plan?.days ?? planDays(trip, []).days).map((entry) => ({
     value: entry.day,
     label: `Day ${entry.number} · ${formatDayHeading(entry.day)}`,
@@ -294,6 +314,47 @@ function TripPage({
     },
   };
 
+  function addBooking(kind: TripBookingKind, day?: string) {
+    setDialog({
+      kind: "booking",
+      initial: newBookingValues(kind, day ?? trip.start_on ?? today),
+      editing: null,
+    });
+  }
+
+  async function saveBooking(values: BookingValues, editing: TripBooking | null) {
+    const body = bookingRequestOf(values);
+    if (editing) {
+      await bookingMutations.update.mutateAsync({ bookingId: editing.id, changes: body });
+    } else {
+      await bookingMutations.add.mutateAsync(body);
+    }
+    setAnnouncement(`Saved ${body.title}.`);
+  }
+
+  const bookingActions: BookingActions = {
+    add: addBooking,
+    edit: (booking) =>
+      setDialog({ kind: "booking", initial: bookingValues(booking), editing: booking }),
+    remove: (booking) => {
+      void confirm({
+        title: `Delete ${booking.title}?`,
+        description: "It’s removed from this trip. A ticket kept in Documents stays there.",
+        confirmLabel: "Delete",
+        destructive: true,
+      }).then(async (ok) => {
+        if (!ok) return;
+        setError(null);
+        try {
+          await bookingMutations.remove.mutateAsync(booking.id);
+          setAnnouncement(`Deleted ${booking.title}.`);
+        } catch (reason) {
+          report(reason, "Couldn’t delete that booking. Try again.");
+        }
+      });
+    },
+  };
+
   async function savePacking(values: PackingValues, item: TripPackingItem) {
     await packingMutations.update.mutateAsync({
       itemId: item.id,
@@ -309,7 +370,8 @@ function TripPage({
   function remove() {
     void confirm({
       title: `Delete ${trip.name}?`,
-      description: "Its itinerary and packing list are deleted too. The places stay in Places.",
+      description:
+        "Its itinerary, bookings, and packing list are deleted too. The places stay in Places, and tickets in Documents.",
       confirmLabel: "Delete",
       destructive: true,
     }).then(async (ok) => {
@@ -337,6 +399,12 @@ function TripPage({
         Add to itinerary
       </Button>
     ) : null,
+    bookings: (
+      <Button onClick={() => addBooking("flight")}>
+        <Plus aria-hidden="true" />
+        Add booking
+      </Button>
+    ),
     packing: null,
   };
   const more: MenuItem[] = [
@@ -355,10 +423,20 @@ function TripPage({
         <ItineraryView
           trip={trip}
           plan={plan}
+          bookings={bookingsOnDays(bookingList ?? [])}
           today={today}
           actions={itemActions}
           onEditTrip={() => setDialog({ kind: "trip" })}
         />
+      );
+  } else if (view === "bookings") {
+    content =
+      bookings.status === "error" ? (
+        <LoadError message={bookings.message} onRetry={() => void reloadBookings()} />
+      ) : bookings.status === "loading" ? (
+        <ListSkeleton label="Loading the bookings…" />
+      ) : (
+        <BookingsView trip={trip} bookings={bookings.data} actions={bookingActions} />
       );
   } else if (view === "packing") {
     content =
@@ -370,7 +448,25 @@ function TripPage({
         <PackingView items={packing.data} otherTrips={otherTrips} actions={packingActions} />
       );
   } else {
-    content = <OverviewView trip={trip} plan={plan} actions={destinationActions} />;
+    content = (
+      <OverviewView
+        trip={trip}
+        plan={plan}
+        bookings={bookingList}
+        today={today}
+        actions={destinationActions}
+        related={
+          <section className="rounded-2xl border bg-card p-4 shadow-elevation-1">
+            <RelatedRecords
+              workspaceId={workspaceId}
+              kind="trip"
+              recordId={trip.id}
+              heading="Related"
+            />
+          </section>
+        }
+      />
+    );
   }
 
   return (
@@ -380,6 +476,7 @@ function TripPage({
       counts={{
         overview: trip.destinations.length,
         itinerary: trip.itinerary_count,
+        bookings: trip.booking_count,
         packing: trip.packing_total,
       }}
       cover={
@@ -442,6 +539,15 @@ function TripPage({
           initial={dialog.initial}
           days={dayOptions}
           onSave={(values) => saveItem(values, dialog.editing)}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "booking" ? (
+        <BookingDialog
+          title={dialog.editing ? `Edit ${dialog.editing.title}` : "Add a booking"}
+          workspaceId={workspaceId}
+          initial={dialog.initial}
+          onSave={(values) => saveBooking(values, dialog.editing)}
           onClose={() => setDialog(null)}
         />
       ) : null}
@@ -583,8 +689,12 @@ function TripSkeleton({ tripId, view }: { tripId: string; view: TripView }) {
       <span className="sr-only">Loading this trip…</span>
       {view === "overview" ? (
         <div className="grid items-start gap-6 @4xl/trip:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Skeleton className="h-72 rounded-2xl" />
           <div className="grid gap-6">
+            <Skeleton className="h-72 rounded-2xl" />
+            <Skeleton className="h-28 rounded-2xl" />
+          </div>
+          <div className="grid gap-6">
+            <Skeleton className="h-28 rounded-2xl" />
             <Skeleton className="h-32 rounded-2xl" />
             <Skeleton className="h-36 rounded-2xl" />
           </div>

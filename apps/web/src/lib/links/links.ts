@@ -7,18 +7,20 @@ export const SUBJECT_KINDS = [
   "person",
   "place",
   "savings_goal",
+  "trip",
 ] as const satisfies readonly RecordLinkKind[];
 
-/** The records that relate to people, places, and goals. */
+/** The records that relate to people, places, goals, and trips. */
 export const ITEM_KINDS = ["task", "note", "document"] as const satisfies readonly RecordLinkKind[];
 
-/** Display order: people, places, and goals first, then tasks, notes, documents. */
+/** Display order: people, places, goals, and trips first, then tasks, notes, documents. */
 export const LINK_KIND_ORDER: readonly RecordLinkKind[] = [...SUBJECT_KINDS, ...ITEM_KINDS];
 
 export const LINK_KIND_LABELS: Record<RecordLinkKind, { one: string; many: string }> = {
   person: { one: "Person", many: "People" },
   place: { one: "Place", many: "Places" },
   savings_goal: { one: "Savings goal", many: "Savings goals" },
+  trip: { one: "Trip", many: "Trips" },
   task: { one: "Task", many: "Tasks" },
   note: { one: "Note", many: "Notes" },
   document: { one: "Document", many: "Documents" },

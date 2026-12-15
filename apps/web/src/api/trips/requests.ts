@@ -1,13 +1,18 @@
 import type {
+  CreateTripBookingRequest,
   CreateTripItineraryItemRequest,
   CreateTripPackingItemRequest,
   CreateTripRequest,
   Trip,
+  TripBooking,
+  TripBookings,
+  TripCalendarBookings,
   TripItinerary,
   TripItineraryItem,
   TripPacking,
   TripPackingItem,
   Trips,
+  UpdateTripBookingRequest,
   UpdateTripItineraryItemRequest,
   UpdateTripPackingItemRequest,
   UpdateTripRequest,
@@ -227,4 +232,64 @@ export function deletePackingItem(
   itemId: string,
 ) {
   return request<void>(packingPath(workspaceId, tripId, itemId), { method: "DELETE", token });
+}
+
+// Bookings
+
+/** Every trip's bookings with the trip's name, for the calendar. */
+export function listAllBookings(
+  token: string,
+  workspaceId: string,
+  { signal }: Signal = {},
+): Promise<TripCalendarBookings> {
+  return request<TripCalendarBookings>(tripsPath(workspaceId, "/bookings"), { token, signal });
+}
+
+export function listBookings(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  { signal }: Signal = {},
+): Promise<TripBookings> {
+  return request<TripBookings>(tripPath(workspaceId, tripId, "/bookings"), { token, signal });
+}
+
+export function createBooking(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: CreateTripBookingRequest,
+): Promise<TripBooking> {
+  return request<TripBooking>(tripPath(workspaceId, tripId, "/bookings"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+function bookingPath(workspaceId: string, tripId: string, bookingId: string): string {
+  return tripPath(workspaceId, tripId, `/bookings/${encodeURIComponent(bookingId)}`);
+}
+
+export function updateBooking(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  bookingId: string,
+  body: UpdateTripBookingRequest,
+): Promise<TripBooking> {
+  return request<TripBooking>(bookingPath(workspaceId, tripId, bookingId), {
+    method: "PATCH",
+    body,
+    token,
+  });
+}
+
+export function deleteBooking(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  bookingId: string,
+) {
+  return request<void>(bookingPath(workspaceId, tripId, bookingId), { method: "DELETE", token });
 }

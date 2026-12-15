@@ -54,7 +54,16 @@ describe("TripsPanel", () => {
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/trips/new"));
-    expect(sent).toEqual([{ name: "Lisbon someday", start_on: null, end_on: null, note: "" }]);
+    expect(sent).toEqual([
+      {
+        name: "Lisbon someday",
+        start_on: null,
+        end_on: null,
+        note: "",
+        reminders: true,
+        reminder_time: "09:00:00",
+      },
+    ]);
   });
 
   it("spotlights the next trip and groups the rest", async () => {

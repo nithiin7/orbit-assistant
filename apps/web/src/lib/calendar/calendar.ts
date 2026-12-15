@@ -24,6 +24,7 @@ import { array, boolean, mixed, number, object, string } from "yup";
 
 import type { CalendarVehicleDate } from "@/lib/garage";
 import type { CalendarPersonDate } from "@/lib/people";
+import type { CalendarTripDate } from "@/lib/trips";
 import type { Option } from "@/utils/common";
 import {
   addDays,
@@ -192,7 +193,8 @@ export type CalendarItem =
   | { kind: "task"; id: string; task: Task; due: boolean }
   | { kind: "habit"; id: string; entry: HabitCalendarEntry }
   | { kind: "person"; id: string; entry: CalendarPersonDate }
-  | { kind: "vehicle"; id: string; entry: CalendarVehicleDate };
+  | { kind: "vehicle"; id: string; entry: CalendarVehicleDate }
+  | { kind: "trip"; id: string; entry: CalendarTripDate };
 
 export function eventItem(occurrence: CalendarOccurrence): CalendarItem {
   return { kind: "event", id: occurrence.id, occurrence };
@@ -203,7 +205,17 @@ export function taskItem(task: Task, due = false): CalendarItem {
 }
 
 /** An item that opens the calendar's details dialog: an event or a task. */
-export type DetailItem = Exclude<CalendarItem, { kind: "habit" | "person" | "vehicle" }>;
+export type DetailItem = Exclude<CalendarItem, { kind: "habit" | "person" | "vehicle" | "trip" }>;
+
+/** Items that open their own page rather than the calendar's details: read only here. */
+export function opensElsewhere(item: CalendarItem): item is Exclude<CalendarItem, DetailItem> {
+  return (
+    item.kind === "habit" ||
+    item.kind === "person" ||
+    item.kind === "vehicle" ||
+    item.kind === "trip"
+  );
+}
 
 /** A birthday, anniversary, or other date from People: all day, read only. */
 export function personItem(entry: CalendarPersonDate): CalendarItem {
@@ -222,6 +234,15 @@ export function vehicleItem(entry: CalendarVehicleDate): CalendarItem {
   };
 }
 
+/** A trip across its days, or one of its bookings: all day, read only. */
+export function tripItem(entry: CalendarTripDate): CalendarItem {
+  return {
+    kind: "trip",
+    id: `trip:${entry.tripId}:${entry.kind}:${entry.start}:${entry.title}`,
+    entry,
+  };
+}
+
 export function habitItem(entry: HabitCalendarEntry): CalendarItem {
   return { kind: "habit", id: `${entry.kind}:${entry.id}:${entry.day}`, entry };
 }
@@ -234,7 +255,7 @@ export function habitEntryHref(entry: HabitCalendarEntry): string {
 /** Whether an item belongs in the all-day row: all-day events and due (unscheduled) tasks. */
 export function isAllDay(item: CalendarItem): boolean {
   if (item.kind === "habit") return false;
-  if (item.kind === "person" || item.kind === "vehicle") return true;
+  if (item.kind === "person" || item.kind === "vehicle" || item.kind === "trip") return true;
   return item.kind === "event" ? item.occurrence.all_day : item.due;
 }
 
@@ -246,6 +267,7 @@ export function allDayDates(item: CalendarItem): { start: string; end: string } 
     const after = end.slice(0, 10);
     return { start: first, end: after > first ? after : addDays(first, 1) };
   }
+  if (item.kind === "trip") return { start: item.entry.start, end: item.entry.end };
   if (item.kind === "habit" || item.kind === "person" || item.kind === "vehicle") {
     return { start: item.entry.day, end: addDays(item.entry.day, 1) };
   }
@@ -259,6 +281,7 @@ export function itemInstants(item: CalendarItem): { start: string; end: string }
     return { start: item.occurrence.start_at, end: item.occurrence.end_at };
   if (item.kind === "habit") return { start: item.entry.start_at, end: item.entry.end_at };
   // All day: never placed on the time grid.
+  if (item.kind === "trip") return { start: item.entry.start, end: item.entry.end };
   if (item.kind === "person" || item.kind === "vehicle") {
     return { start: item.entry.day, end: addDays(item.entry.day, 1) };
   }
@@ -370,7 +393,12 @@ export function itemsOnDay(
 }
 
 export function itemTitle(item: CalendarItem): string {
-  if (item.kind === "habit" || item.kind === "person" || item.kind === "vehicle") {
+  if (
+    item.kind === "habit" ||
+    item.kind === "person" ||
+    item.kind === "vehicle" ||
+    item.kind === "trip"
+  ) {
     return item.entry.title;
   }
   return item.kind === "event" ? item.occurrence.title : item.task.title;
@@ -391,7 +419,7 @@ export function formatTimeRange(start: string, end: string, timeZone: string): s
 /** A one-line "when" for an item: "All day", "Due", or a time range on the viewer's clock. */
 export function describeWhen(item: CalendarItem, timeZone: string): string {
   if (item.kind === "task" && item.due) return "Due";
-  if (item.kind === "event" && item.occurrence.all_day) {
+  if ((item.kind === "event" && item.occurrence.all_day) || item.kind === "trip") {
     const { start, end } = allDayDates(item);
     const days = daysBetween(start, end);
     return days > 1

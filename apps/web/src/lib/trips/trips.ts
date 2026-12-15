@@ -6,7 +6,7 @@ import type {
   UpdateTripItineraryItemRequest,
   UpdateTripRequest,
 } from "@orbit/contracts";
-import { type InferType, object, string } from "yup";
+import { boolean, type InferType, object, string } from "yup";
 
 import { type Option } from "@/utils/common";
 import { addDays, daysBetween, formatCalendarDate, parseCalendarDate } from "@/utils/dates";
@@ -21,11 +21,12 @@ export const MAX_TRIP_DAYS = 366;
 
 // Views of one trip, in the side rail.
 
-export type TripView = "overview" | "itinerary" | "packing";
+export type TripView = "overview" | "itinerary" | "bookings" | "packing";
 
 export const TRIP_VIEWS: readonly Option<TripView>[] = [
   { value: "overview", label: "Overview" },
   { value: "itinerary", label: "Itinerary" },
+  { value: "bookings", label: "Bookings" },
   { value: "packing", label: "Packing" },
 ];
 
@@ -229,6 +230,9 @@ export function defaultItemDay(trip: Pick<Trip, "start_on" | "end_on">, today: s
 
 // Trip form
 
+/** `HH:MM`, as a time input gives it, or empty. */
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export const tripSchema = object({
   name: singleLineText(NAME_MAX_LENGTH).required("Name the trip."),
   startOn: string().defined(),
@@ -247,12 +251,16 @@ export const tripSchema = object({
       return !startOn || !value || daysBetween(startOn, value) < MAX_TRIP_DAYS;
     }),
   note: multiLineText(NOTE_MAX_LENGTH),
+  reminders: boolean().defined(),
+  reminderTime: string()
+    .defined()
+    .test("time", "Enter a time.", (value) => TIME.test(value)),
 });
 
 export type TripValues = InferType<typeof tripSchema>;
 
 export function newTripValues(): TripValues {
-  return { name: "", startOn: "", endOn: "", note: "" };
+  return { name: "", startOn: "", endOn: "", note: "", reminders: true, reminderTime: "09:00" };
 }
 
 export function tripValues(trip: Trip): TripValues {
@@ -261,22 +269,25 @@ export function tripValues(trip: Trip): TripValues {
     startOn: trip.start_on ?? "",
     endOn: trip.end_on ?? "",
     note: trip.note,
+    reminders: trip.reminders,
+    reminderTime: trip.reminder_time.slice(0, 5),
   };
 }
 
+/** The trip's fields; the reminder zone is left to the server (the user's zone) on create and
+ * kept as it is on update. */
 export function tripRequestOf(values: TripValues): CreateTripRequest & UpdateTripRequest {
   return {
     name: values.name.trim(),
     start_on: values.startOn || null,
     end_on: values.endOn || null,
     note: values.note.trim(),
+    reminders: values.reminders,
+    reminder_time: `${values.reminderTime}:00`,
   };
 }
 
 // Itinerary item form
-
-/** `HH:MM`, as a time input gives it, or empty. */
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export const itemSchema = object({
   day: string().defined().required("Pick a day."),

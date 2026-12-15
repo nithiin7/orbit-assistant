@@ -4,16 +4,24 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import type { Place } from "@orbit/contracts";
 import { MapPinPlus } from "lucide-react";
 import { type ComponentProps, useId } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { object, string } from "yup";
 
 import { describeApiError } from "@/api/client";
 import { DialogShell } from "@/components/dialog-shell";
 import { DateField, FormAlert, FormField, SelectField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+import { useDocumentList } from "@/hooks/use-documents";
 import { countryName } from "@/lib/places";
 import {
+  BOOKING_KINDS,
+  BOOKING_LOCATION_MAX_LENGTH,
+  BOOKING_TITLE_MAX_LENGTH,
+  bookingKind,
+  bookingSchema,
+  type BookingValues,
   itemSchema,
   type ItemValues,
   LABEL_MAX_LENGTH,
@@ -23,6 +31,8 @@ import {
   PACKING_CATEGORIES,
   packingSchema,
   type PackingValues,
+  PROVIDER_MAX_LENGTH,
+  REFERENCE_MAX_LENGTH,
   TITLE_MAX_LENGTH,
   tripSchema,
   type TripValues,
@@ -69,7 +79,8 @@ function NoteField({
   );
 }
 
-/** Add or edit a trip: its name, dates (optional while it's an idea), and a note. */
+/** Add or edit a trip: its name, dates (optional while it's an idea), a note, and when to be
+ * reminded. */
 export function TripDialog({ title, initial, onSave, onClose }: DialogProps<TripValues>) {
   const {
     register,
@@ -109,6 +120,23 @@ export function TripDialog({ title, initial, onSave, onClose }: DialogProps<Trip
         <DateField control={control} name="endOn" label="To" clearable />
       </div>
       <NoteField label="Note" {...register("note")} error={errors.note?.message} />
+      <div className="grid items-end gap-4 sm:grid-cols-2">
+        <label className="flex items-start gap-2.5 pb-2 text-sm">
+          <Checkbox className="mt-0.5" {...register("reminders")} />
+          <span>
+            Remind me
+            <span className="block text-xs text-muted-foreground">
+              A week and a day before, on the day, and the day before each booking
+            </span>
+          </span>
+        </label>
+        <FormField
+          label="At"
+          type="time"
+          {...register("reminderTime")}
+          error={errors.reminderTime?.message}
+        />
+      </div>
       <FormAlert message={errors.root?.server?.message ?? null} />
     </DialogShell>
   );
@@ -311,6 +339,122 @@ export function PackingItemDialog({ title, initial, onSave, onClose }: DialogPro
           error={errors.quantity?.message}
         />
       </div>
+      <FormAlert message={errors.root?.server?.message ?? null} />
+    </DialogShell>
+  );
+}
+
+const KIND_OPTIONS = BOOKING_KINDS.map(({ value, label }) => ({ value, label }));
+
+/** Add or edit a booking: what it is, when it starts and ends, the confirmation, and the ticket
+ * kept in Documents. */
+export function BookingDialog({
+  title,
+  workspaceId,
+  initial,
+  onSave,
+  onClose,
+}: DialogProps<BookingValues> & { workspaceId: string }) {
+  const documents = useDocumentList(workspaceId, { sort: "title", order: "asc", limit: 100 });
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting: saving },
+  } = useForm({ resolver: yupResolver(bookingSchema), defaultValues: initial });
+  const kind = bookingKind(useWatch({ control, name: "kind" }));
+  const documentOptions =
+    documents.state.status === "success"
+      ? documents.state.data.documents.map((document) => ({
+          value: document.id,
+          label: document.title,
+        }))
+      : [];
+
+  async function save(values: BookingValues, close: () => void) {
+    try {
+      await onSave(values);
+      close();
+    } catch (reason) {
+      setError("root.server", { message: serverMessage(reason) });
+    }
+  }
+
+  return (
+    <DialogShell
+      title={title}
+      busy={saving}
+      onClose={onClose}
+      onSubmit={(event, close) => void handleSubmit((values) => save(values, close))(event)}
+      submitLabel="Save"
+      wide
+    >
+      <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
+        <SelectField control={control} name="kind" label="Type" options={KIND_OPTIONS} />
+        <FormField
+          label="What it is"
+          placeholder={kind.example}
+          autoComplete="off"
+          maxLength={BOOKING_TITLE_MAX_LENGTH}
+          {...register("title")}
+          error={errors.title?.message}
+        />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <DateField control={control} name="startsOn" label={kind.start} />
+        <FormField
+          label={`${kind.start} at`}
+          hint="Optional"
+          type="time"
+          {...register("startTime")}
+          error={errors.startTime?.message}
+        />
+        <DateField control={control} name="endsOn" label={kind.end} hint="Optional" clearable />
+        <FormField
+          label={`${kind.end} at`}
+          hint="Optional"
+          type="time"
+          {...register("endTime")}
+          error={errors.endTime?.message}
+        />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField
+          label={kind.provider}
+          hint="Optional"
+          autoComplete="off"
+          maxLength={PROVIDER_MAX_LENGTH}
+          {...register("provider")}
+          error={errors.provider?.message}
+        />
+        <FormField
+          label="Confirmation code"
+          hint="Optional"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={REFERENCE_MAX_LENGTH}
+          {...register("reference")}
+          error={errors.reference?.message}
+        />
+      </div>
+      <FormField
+        label="Where"
+        hint="Optional"
+        placeholder="Terminal 3, or the address"
+        autoComplete="off"
+        maxLength={BOOKING_LOCATION_MAX_LENGTH}
+        {...register("location")}
+        error={errors.location?.message}
+      />
+      <SelectField
+        control={control}
+        name="documentId"
+        label="Ticket or voucher in Documents"
+        placeholder={documents.state.status === "loading" ? "Loading documents…" : "None"}
+        options={[{ value: "", label: "None" }, ...documentOptions]}
+      />
+      <NoteField label="Note" {...register("note")} error={errors.note?.message} />
       <FormAlert message={errors.root?.server?.message ?? null} />
     </DialogShell>
   );

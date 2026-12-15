@@ -30,6 +30,10 @@ function trip(overrides: Partial<Trip> = {}): Trip {
     itinerary_count: 0,
     packing_total: 0,
     packing_packed: 0,
+    booking_count: 0,
+    reminders: true,
+    reminder_time: "09:00:00",
+    timezone: "UTC",
     created_at: "2026-12-01T00:00:00Z",
     updated_at: "2026-12-01T00:00:00Z",
     ...overrides,
@@ -117,7 +121,7 @@ describe("defaultItemDay", () => {
 
 describe("trip form", () => {
   it("needs both dates or neither, in order", () => {
-    const base = { name: "Japan", note: "" };
+    const base = { name: "Japan", note: "", reminders: true, reminderTime: "09:00" };
     expect(tripSchema.isValidSync({ ...base, startOn: "", endOn: "" })).toBe(true);
     expect(tripSchema.isValidSync({ ...base, startOn: "2027-04-01", endOn: "" })).toBe(false);
     expect(tripSchema.isValidSync({ ...base, startOn: "2027-04-02", endOn: "2027-04-01" })).toBe(
@@ -128,12 +132,23 @@ describe("trip form", () => {
     );
   });
 
-  it("sends empty dates as null", () => {
-    expect(tripRequestOf({ name: " Japan ", startOn: "", endOn: "", note: "" })).toEqual({
+  it("sends empty dates as null, and the reminder time with seconds", () => {
+    expect(
+      tripRequestOf({
+        name: " Japan ",
+        startOn: "",
+        endOn: "",
+        note: "",
+        reminders: false,
+        reminderTime: "07:30",
+      }),
+    ).toEqual({
       name: "Japan",
       start_on: null,
       end_on: null,
       note: "",
+      reminders: false,
+      reminder_time: "07:30:00",
     });
   });
 });
