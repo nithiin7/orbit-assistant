@@ -1,8 +1,9 @@
-"""Trip types: a journey, the places it goes to, and its itinerary."""
+"""Trip types: a journey, the places it goes to, its itinerary, and its packing list."""
 
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, time
+from typing import Literal
 
 from orbit_api.services.places.models import Location, PlaceStatus
 from orbit_api.utils.changes import UNSET, Change
@@ -11,11 +12,16 @@ MAX_NAME_LENGTH = 120
 MAX_NOTE_LENGTH = 2000
 MAX_TITLE_LENGTH = 200
 MAX_LOCATION_LENGTH = 200
-# The most destinations and itinerary items one trip holds.
+MAX_LABEL_LENGTH = 120
+MAX_QUANTITY = 99
+# The most destinations, itinerary items, and packing items one trip holds.
 MAX_DESTINATIONS = 30
 MAX_ITINERARY_ITEMS = 500
+MAX_PACKING_ITEMS = 300
 # The longest trip, in days, so an itinerary stays a list a person can read.
 MAX_TRIP_DAYS = 366
+
+PackingCategory = Literal["clothes", "toiletries", "documents", "electronics", "health", "other"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +51,10 @@ class Trip:
     destinations: tuple[Destination, ...]
     created_at: datetime
     updated_at: datetime
+    # Counts for showing progress without loading the lists.
+    itinerary_count: int = 0
+    packing_total: int = 0
+    packing_packed: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,6 +111,35 @@ class ItineraryChanges:
     note: Change[str] = UNSET
 
 
+@dataclass(frozen=True, slots=True)
+class PackingItem:
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    trip_id: uuid.UUID
+    label: str
+    category: PackingCategory
+    quantity: int
+    packed: bool
+    position: int
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class PackingDraft:
+    label: str
+    category: PackingCategory = "other"
+    quantity: int = 1
+
+
+@dataclass(frozen=True, slots=True)
+class PackingChanges:
+    label: Change[str] = UNSET
+    category: Change[PackingCategory] = UNSET
+    quantity: Change[int] = UNSET
+    packed: Change[bool] = UNSET
+
+
 class TripNotFoundError(Exception):
     """The trip does not exist in this workspace."""
 
@@ -133,5 +172,13 @@ class DestinationOrderError(Exception):
     """A new destination order didn't name each of the trip's destinations exactly once."""
 
 
+class PackingItemNotFoundError(Exception):
+    """The packing item is not on this trip's list."""
+
+
+class DuplicatePackingItemError(Exception):
+    """Something with that name is already on the list."""
+
+
 class TripLimitError(Exception):
-    """The trip already holds the most destinations or itinerary items allowed."""
+    """The trip already holds the most destinations, itinerary items, or packing items allowed."""

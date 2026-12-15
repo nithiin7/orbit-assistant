@@ -18,14 +18,21 @@ from orbit_api.schemas.places import PlaceLocation
 from orbit_api.services.places.models import PlaceStatus
 from orbit_api.services.trips.models import (
     MAX_DESTINATIONS,
+    MAX_LABEL_LENGTH,
     MAX_LOCATION_LENGTH,
     MAX_NAME_LENGTH,
     MAX_NOTE_LENGTH,
+    MAX_PACKING_ITEMS,
+    MAX_QUANTITY,
     MAX_TITLE_LENGTH,
     Destination,
     ItineraryChanges,
     ItineraryDraft,
     ItineraryItem,
+    PackingCategory,
+    PackingChanges,
+    PackingDraft,
+    PackingItem,
     Trip,
     TripChanges,
     TripDraft,
@@ -92,6 +99,9 @@ class TripResponse(BaseModel):
     end_on: date | None
     note: str = Field(description="Empty when not given.")
     destinations: list[TripDestinationResponse] = Field(description="In route order.")
+    itinerary_count: int = Field(description="How many things are planned on the itinerary.")
+    packing_total: int = Field(description="How many things are on the packing list.")
+    packing_packed: int = Field(description="How many of those are packed.")
     created_at: datetime
     updated_at: datetime
 
@@ -104,6 +114,9 @@ class TripResponse(BaseModel):
             end_on=trip.end_on,
             note=trip.note,
             destinations=[TripDestinationResponse.of(d) for d in trip.destinations],
+            itinerary_count=trip.itinerary_count,
+            packing_total=trip.packing_total,
+            packing_packed=trip.packing_packed,
             created_at=trip.created_at,
             updated_at=trip.updated_at,
         )
@@ -263,3 +276,90 @@ class UpdateTripItineraryItemRequest(BaseModel):
             location=self.location if self.location is not None else UNSET,
             note=self.note if self.note is not None else UNSET,
         )
+
+
+PackingLabel = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_LABEL_LENGTH),
+    AfterValidator(single_line),
+]
+Quantity = Annotated[int, Field(ge=1, le=MAX_QUANTITY)]
+
+
+class TripPackingItemResponse(BaseModel):
+    id: uuid.UUID
+    trip_id: uuid.UUID
+    label: str
+    category: PackingCategory
+    quantity: int
+    packed: bool
+    created_at: datetime
+    updated_at: datetime
+
+    @classmethod
+    def of(cls, item: PackingItem) -> "TripPackingItemResponse":
+        return cls(
+            id=item.id,
+            trip_id=item.trip_id,
+            label=item.label,
+            category=item.category,
+            quantity=item.quantity,
+            packed=item.packed,
+            created_at=item.created_at,
+            updated_at=item.updated_at,
+        )
+
+
+class TripPackingResponse(BaseModel):
+    items: list[TripPackingItemResponse] = Field(description="In the order they were added.")
+
+    @classmethod
+    def of(cls, items: list[PackingItem]) -> "TripPackingResponse":
+        return cls(items=[TripPackingItemResponse.of(item) for item in items])
+
+
+class CreateTripPackingItemRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: PackingLabel
+    category: PackingCategory = "other"
+    quantity: Quantity = 1
+
+    def to_draft(self) -> PackingDraft:
+        return PackingDraft(label=self.label, category=self.category, quantity=self.quantity)
+
+
+class AddTripPackingItemsRequest(BaseModel):
+    """Add several things at once. Names already on the list are skipped."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[CreateTripPackingItemRequest] = Field(min_length=1, max_length=MAX_PACKING_ITEMS)
+
+
+class UpdateTripPackingItemRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: PackingLabel | None = None
+    category: PackingCategory | None = None
+    quantity: Quantity | None = None
+    packed: bool | None = None
+
+    @model_validator(mode="after")
+    def _check_fields(self) -> Self:
+        _require_values(self, set())
+        return self
+
+    def to_changes(self) -> PackingChanges:
+        return PackingChanges(
+            label=self.label if self.label is not None else UNSET,
+            category=self.category if self.category is not None else UNSET,
+            quantity=self.quantity if self.quantity is not None else UNSET,
+            packed=self.packed if self.packed is not None else UNSET,
+        )
+
+
+class SetTripPackingRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    packed: bool = Field(description="Tick off everything, or clear every tick.")

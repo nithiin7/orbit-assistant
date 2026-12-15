@@ -173,6 +173,7 @@ from orbit_api.db.models.trips import (
     TripDestinationModel,
     TripItineraryItemModel,
     TripModel,
+    TripPackingItemModel,
 )
 from orbit_api.db.models.users import LocalCredentialModel, LocalSessionModel, UserModel
 from orbit_api.db.models.voice import VoiceSettingsModel
@@ -320,6 +321,7 @@ __all__ = [
     "TripDestinationModel",
     "TripItineraryItemModel",
     "TripModel",
+    "TripPackingItemModel",
     "UserAvatarModel",
     "UserCoverModel",
     "UserModel",

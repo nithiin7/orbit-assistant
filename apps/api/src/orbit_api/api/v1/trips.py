@@ -12,14 +12,20 @@ from orbit_api.api.auth import WorkspaceDep
 from orbit_api.api.dependencies import TripServiceDep
 from orbit_api.schemas.trips import (
     AddTripDestinationRequest,
+    AddTripPackingItemsRequest,
     CreateTripItineraryItemRequest,
+    CreateTripPackingItemRequest,
     CreateTripRequest,
     ReorderTripDestinationsRequest,
+    SetTripPackingRequest,
     TripItineraryItemResponse,
     TripItineraryResponse,
+    TripPackingItemResponse,
+    TripPackingResponse,
     TripResponse,
     TripsResponse,
     UpdateTripItineraryItemRequest,
+    UpdateTripPackingItemRequest,
     UpdateTripRequest,
 )
 from orbit_api.services.places.models import PlaceNotFoundError
@@ -28,9 +34,11 @@ from orbit_api.services.trips.models import (
     DestinationNotFoundError,
     DestinationOrderError,
     DuplicateDestinationError,
+    DuplicatePackingItemError,
     ItineraryDayError,
     ItineraryItemNotFoundError,
     ItineraryTimesError,
+    PackingItemNotFoundError,
     TripDatesError,
     TripLimitError,
     TripNotFoundError,
@@ -48,6 +56,7 @@ router = APIRouter(
 TripId = Annotated[uuid.UUID, Path(description="The trip's ID.")]
 DestinationId = Annotated[uuid.UUID, Path(description="The destination's ID.")]
 ItemId = Annotated[uuid.UUID, Path(description="The itinerary item's ID.")]
+PackingItemId = Annotated[uuid.UUID, Path(description="The packing item's ID.")]
 
 
 @contextmanager
@@ -61,6 +70,10 @@ def _trip_errors() -> Generator[None]:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Place not found.") from None
     except DestinationNotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Destination not found.") from None
+    except PackingItemNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Packing item not found.") from None
+    except DuplicatePackingItemError:
+        raise HTTPException(status.HTTP_409_CONFLICT, "That's already on the list.") from None
     except ItineraryItemNotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Itinerary item not found.") from None
     except TripDatesError:
@@ -233,4 +246,91 @@ async def delete_itinerary_item(
 ) -> Response:
     with _trip_errors():
         await trips.delete_item(workspace.id, trip_id, item_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# Packing
+
+
+@router.get("/{trip_id}/packing", summary="List a trip's packing list")
+async def list_packing(
+    trip_id: TripId, workspace: WorkspaceDep, trips: TripServiceDep
+) -> TripPackingResponse:
+    with _trip_errors():
+        return TripPackingResponse.of(await trips.packing(workspace.id, trip_id))
+
+
+@router.post(
+    "/{trip_id}/packing",
+    status_code=status.HTTP_201_CREATED,
+    summary="Add something to pack",
+    responses={409: {"description": "It's already on the list, or the list is full."}},
+)
+async def create_packing_item(
+    trip_id: TripId,
+    body: CreateTripPackingItemRequest,
+    workspace: WorkspaceDep,
+    trips: TripServiceDep,
+) -> TripPackingItemResponse:
+    with _trip_errors():
+        return TripPackingItemResponse.of(
+            await trips.add_packing_item(workspace.id, trip_id, body.to_draft())
+        )
+
+
+@router.post(
+    "/{trip_id}/packing/bulk",
+    summary="Add several things to pack",
+    responses={409: {"description": "They wouldn't fit on the list."}},
+)
+async def add_packing_items(
+    trip_id: TripId,
+    body: AddTripPackingItemsRequest,
+    workspace: WorkspaceDep,
+    trips: TripServiceDep,
+) -> TripPackingResponse:
+    """For a starter list or another trip's list. Names already on the list are skipped."""
+    drafts = [item.to_draft() for item in body.items]
+    with _trip_errors():
+        return TripPackingResponse.of(await trips.add_packing_items(workspace.id, trip_id, drafts))
+
+
+@router.put("/{trip_id}/packing/packed", summary="Tick off or clear the whole list")
+async def set_packing(
+    trip_id: TripId, body: SetTripPackingRequest, workspace: WorkspaceDep, trips: TripServiceDep
+) -> TripPackingResponse:
+    with _trip_errors():
+        return TripPackingResponse.of(
+            await trips.set_all_packed(workspace.id, trip_id, body.packed)
+        )
+
+
+@router.patch(
+    "/{trip_id}/packing/{item_id}",
+    summary="Update something to pack",
+    responses={409: {"description": "Something with the new name is already on the list."}},
+)
+async def update_packing_item(
+    trip_id: TripId,
+    item_id: PackingItemId,
+    body: UpdateTripPackingItemRequest,
+    workspace: WorkspaceDep,
+    trips: TripServiceDep,
+) -> TripPackingItemResponse:
+    with _trip_errors():
+        return TripPackingItemResponse.of(
+            await trips.update_packing_item(workspace.id, trip_id, item_id, body.to_changes())
+        )
+
+
+@router.delete(
+    "/{trip_id}/packing/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove something to pack",
+)
+async def delete_packing_item(
+    trip_id: TripId, item_id: PackingItemId, workspace: WorkspaceDep, trips: TripServiceDep
+) -> Response:
+    with _trip_errors():
+        await trips.delete_packing_item(workspace.id, trip_id, item_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

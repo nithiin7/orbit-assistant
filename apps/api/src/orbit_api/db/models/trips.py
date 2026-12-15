@@ -1,4 +1,4 @@
-"""Trips: a journey's dates, the places it goes to, and its day-by-day itinerary.
+"""Trips: a journey's dates, the places it goes to, its day-by-day itinerary, and what to pack.
 
 Trips belong to the workspace, like places. Child rows carry `workspace_id`, and composite
 foreign keys keep them in their trip's (and place's) workspace.
@@ -107,5 +107,34 @@ class TripItineraryItemModel(Base):
     # Where it happens, in the user's words. Empty when not given.
     location: Mapped[str] = mapped_column(String(200))
     note: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+
+
+class TripPackingItemModel(Base):
+    """Something to pack for a trip, in a category, ticked off once it's packed."""
+
+    __tablename__ = "trip_packing_items"
+    __table_args__ = (
+        CheckConstraint("length(label) BETWEEN 1 AND 120", name="label_length"),
+        CheckConstraint(
+            "category IN ('clothes', 'toiletries', 'documents', 'electronics', 'health', 'other')",
+            name="category",
+        ),
+        CheckConstraint("quantity BETWEEN 1 AND 99", name="quantity_range"),
+        CheckConstraint("position >= 0", name="position_range"),
+        _trip_fk(),
+        Index("ix_trip_packing_items_trip", "trip_id", "position"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    trip_id: Mapped[uuid.UUID]
+    label: Mapped[str] = mapped_column(String(120))
+    category: Mapped[str] = mapped_column(String(16))
+    quantity: Mapped[int] = mapped_column(Integer)
+    packed: Mapped[bool]
+    # Order within the list; new items go last.
+    position: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)

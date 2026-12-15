@@ -324,3 +324,111 @@ class TestIsolation:
             {"place_id": graces_place["id"]},
             status=404,
         )
+
+
+class TestPacking:
+    def test_adds_ticks_off_updates_and_removes_items(
+        self, client: TestClient, ws: str, ada: Headers
+    ) -> None:
+        trip = add_trip(client, ws, ada)
+        url = f"{ws}/trips/{trip['id']}/packing"
+        socks = post(client, url, ada, {"label": "Socks", "category": "clothes", "quantity": 5})
+        post(client, url, ada, {"label": "Passport", "category": "documents"})
+        assert socks["packed"] is False
+
+        ticked = client.patch(f"{url}/{socks['id']}", json={"packed": True}, headers=ada)
+        assert ticked.status_code == 200
+        assert ticked.json()["packed"] is True
+
+        items = client.get(url, headers=ada).json()["items"]
+        assert [(i["label"], i["quantity"]) for i in items] == [("Socks", 5), ("Passport", 1)]
+
+        summary = client.get(f"{ws}/trips/{trip['id']}", headers=ada).json()
+        assert (summary["packing_total"], summary["packing_packed"]) == (2, 1)
+
+        assert client.delete(f"{url}/{socks['id']}", headers=ada).status_code == 204
+        assert (
+            client.patch(f"{url}/{socks['id']}", json={"packed": False}, headers=ada).status_code
+            == 404
+        )
+
+    def test_rejects_duplicates_and_bad_values(
+        self, client: TestClient, ws: str, ada: Headers
+    ) -> None:
+        trip = add_trip(client, ws, ada)
+        url = f"{ws}/trips/{trip['id']}/packing"
+        charger = post(client, url, ada, {"label": "Phone charger"})
+        post(client, url, ada, {"label": "Sunscreen"})
+
+        post(client, url, ada, {"label": "  phone   CHARGER "}, status=409)
+        rename = client.patch(f"{url}/{charger['id']}", json={"label": "sunscreen"}, headers=ada)
+        assert rename.status_code == 409
+        post(client, url, ada, {"label": "Hat", "quantity": 0}, status=422)
+        post(client, url, ada, {"label": "Hat", "category": "snacks"}, status=422)
+        assert client.patch(f"{url}/{charger['id']}", json={}, headers=ada).status_code == 422
+
+    def test_bulk_add_skips_what_is_already_there(
+        self, client: TestClient, ws: str, ada: Headers
+    ) -> None:
+        trip = add_trip(client, ws, ada)
+        url = f"{ws}/trips/{trip['id']}/packing"
+        post(client, url, ada, {"label": "Passport", "category": "documents"})
+        starter = {
+            "items": [
+                {"label": "passport", "category": "documents"},
+                {"label": "Toothbrush", "category": "toiletries"},
+                {"label": "Toothbrush", "category": "toiletries"},
+                {"label": "Charger", "category": "electronics"},
+            ]
+        }
+
+        first = client.post(f"{url}/bulk", json=starter, headers=ada)
+        assert first.status_code == 200
+        assert [i["label"] for i in first.json()["items"]] == ["Passport", "Toothbrush", "Charger"]
+        again = client.post(f"{url}/bulk", json=starter, headers=ada)
+        assert len(again.json()["items"]) == 3
+
+    def test_ticks_off_or_clears_everything(
+        self, client: TestClient, ws: str, ada: Headers
+    ) -> None:
+        trip = add_trip(client, ws, ada)
+        url = f"{ws}/trips/{trip['id']}/packing"
+        for label in ("Socks", "Hat"):
+            post(client, url, ada, {"label": label})
+
+        packed = client.put(f"{url}/packed", json={"packed": True}, headers=ada)
+        assert [i["packed"] for i in packed.json()["items"]] == [True, True]
+        cleared = client.put(f"{url}/packed", json={"packed": False}, headers=ada)
+        assert [i["packed"] for i in cleared.json()["items"]] == [False, False]
+
+    def test_counts_appear_in_the_list_and_go_with_the_trip(
+        self, client: TestClient, ws: str, ada: Headers
+    ) -> None:
+        trip = add_trip(client, ws, ada)
+        post(client, f"{ws}/trips/{trip['id']}/packing", ada, {"label": "Socks"})
+        post(
+            client,
+            f"{ws}/trips/{trip['id']}/itinerary",
+            ada,
+            {"day": "2027-04-02", "title": "Temple"},
+        )
+        listed = client.get(f"{ws}/trips", headers=ada).json()["trips"][0]
+        assert (listed["itinerary_count"], listed["packing_total"]) == (1, 1)
+
+        client.delete(f"{ws}/trips/{trip['id']}", headers=ada)
+        assert client.get(f"{ws}/trips/{trip['id']}/packing", headers=ada).status_code == 404
+
+    def test_other_workspaces_cannot_reach_the_list(
+        self, client: TestClient, ws: str, ada: Headers, grace: Headers
+    ) -> None:
+        trip = add_trip(client, ws, ada)
+        item = post(client, f"{ws}/trips/{trip['id']}/packing", ada, {"label": "Socks"})
+        grace_ws = workspace_url(client, grace)
+        base = f"{grace_ws}/trips/{trip['id']}/packing"
+
+        assert client.get(base, headers=grace).status_code == 404
+        assert (
+            client.patch(f"{base}/{item['id']}", json={"packed": True}, headers=grace).status_code
+            == 404
+        )
+        assert client.put(f"{base}/packed", json={"packed": True}, headers=grace).status_code == 404

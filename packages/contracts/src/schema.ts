@@ -2061,6 +2061,79 @@ export interface paths {
         patch: operations["update_itinerary_item_api_v1_workspaces__workspace_id__trips__trip_id__itinerary__item_id__patch"];
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/packing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a trip's packing list */
+        get: operations["list_packing_api_v1_workspaces__workspace_id__trips__trip_id__packing_get"];
+        put?: never;
+        /** Add something to pack */
+        post: operations["create_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/packing/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add several things to pack
+         * @description For a starter list or another trip's list. Names already on the list are skipped.
+         */
+        post: operations["add_packing_items_api_v1_workspaces__workspace_id__trips__trip_id__packing_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/packing/packed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Tick off or clear the whole list */
+        put: operations["set_packing_api_v1_workspaces__workspace_id__trips__trip_id__packing_packed_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/packing/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove something to pack */
+        delete: operations["delete_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing__item_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update something to pack */
+        patch: operations["update_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing__item_id__patch"];
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
         parameters: {
             query?: never;
@@ -8755,6 +8828,14 @@ export interface components {
              */
             place_id: string;
         };
+        /**
+         * AddTripPackingItemsRequest
+         * @description Add several things at once. Names already on the list are skipped.
+         */
+        AddTripPackingItemsRequest: {
+            /** Items */
+            items: components["schemas"]["CreateTripPackingItemRequest"][];
+        };
         /** AgendaItemResponse */
         AgendaItemResponse: {
             /**
@@ -13858,6 +13939,22 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** CreateTripPackingItemRequest */
+        CreateTripPackingItemRequest: {
+            /** Label */
+            label: string;
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category: "clothes" | "toiletries" | "documents" | "electronics" | "health" | "other";
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
         };
         /**
          * CreateTripRequest
@@ -21187,6 +21284,14 @@ export interface components {
             /** Items */
             items: components["schemas"]["TransactionCategoryAssignment"][];
         };
+        /** SetTripPackingRequest */
+        SetTripPackingRequest: {
+            /**
+             * Packed
+             * @description Tick off everything, or clear every tick.
+             */
+            packed: boolean;
+        };
         /** SettledOccurrenceListResponse */
         SettledOccurrenceListResponse: {
             /**
@@ -22561,6 +22666,48 @@ export interface components {
              */
             items: components["schemas"]["TripItineraryItemResponse"][];
         };
+        /** TripPackingItemResponse */
+        TripPackingItemResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Label */
+            label: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "clothes" | "toiletries" | "documents" | "electronics" | "health" | "other";
+            /** Quantity */
+            quantity: number;
+            /** Packed */
+            packed: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** TripPackingResponse */
+        TripPackingResponse: {
+            /**
+             * Items
+             * @description In the order they were added.
+             */
+            items: components["schemas"]["TripPackingItemResponse"][];
+        };
         /** TripResponse */
         TripResponse: {
             /**
@@ -22587,6 +22734,21 @@ export interface components {
              * @description In route order.
              */
             destinations: components["schemas"]["TripDestinationResponse"][];
+            /**
+             * Itinerary Count
+             * @description How many things are planned on the itinerary.
+             */
+            itinerary_count: number;
+            /**
+             * Packing Total
+             * @description How many things are on the packing list.
+             */
+            packing_total: number;
+            /**
+             * Packing Packed
+             * @description How many of those are packed.
+             */
+            packing_packed: number;
             /**
              * Created At
              * Format: date-time
@@ -23707,6 +23869,17 @@ export interface components {
             location?: string | null;
             /** Note */
             note?: string | null;
+        };
+        /** UpdateTripPackingItemRequest */
+        UpdateTripPackingItemRequest: {
+            /** Label */
+            label?: string | null;
+            /** Category */
+            category?: ("clothes" | "toiletries" | "documents" | "electronics" | "health" | "other") | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Packed */
+            packed?: boolean | null;
         };
         /**
          * UpdateTripRequest
@@ -31661,6 +31834,327 @@ export interface operations {
             };
             /** @description The workspace or trip is not accessible. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_packing_api_v1_workspaces__workspace_id__trips__trip_id__packing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPackingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTripPackingItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPackingItemResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It's already on the list, or the list is full. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_packing_items_api_v1_workspaces__workspace_id__trips__trip_id__packing_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTripPackingItemsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPackingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description They wouldn't fit on the list. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_packing_api_v1_workspaces__workspace_id__trips__trip_id__packing_packed_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTripPackingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPackingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The packing item's ID. */
+                item_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The packing item's ID. */
+                item_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTripPackingItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPackingItemResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Something with the new name is already on the list. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

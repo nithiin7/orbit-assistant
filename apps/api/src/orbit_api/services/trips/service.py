@@ -15,16 +15,22 @@ from orbit_api.services.transactions import Transaction
 from orbit_api.services.trips.models import (
     MAX_DESTINATIONS,
     MAX_ITINERARY_ITEMS,
+    MAX_PACKING_ITEMS,
     MAX_TRIP_DAYS,
     DestinationNotFoundError,
     DestinationOrderError,
     DuplicateDestinationError,
+    DuplicatePackingItemError,
     ItineraryChanges,
     ItineraryDayError,
     ItineraryDraft,
     ItineraryItem,
     ItineraryItemNotFoundError,
     ItineraryTimesError,
+    PackingChanges,
+    PackingDraft,
+    PackingItem,
+    PackingItemNotFoundError,
     Trip,
     TripChanges,
     TripDatesError,
@@ -89,6 +95,35 @@ class TripRepository(Protocol):
     async def delete_item(
         self, workspace_id: uuid.UUID, trip_id: uuid.UUID, item_id: uuid.UUID
     ) -> bool: ...
+
+    async def packing(self, workspace_id: uuid.UUID, trip_id: uuid.UUID) -> list[PackingItem]:
+        """The trip's packing list in its order."""
+        ...
+
+    async def packing_item(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, item_id: uuid.UUID
+    ) -> PackingItem | None: ...
+
+    async def put_packing_item(self, item: PackingItem) -> None:
+        """Insert the item, or store its fields if it exists."""
+        ...
+
+    async def delete_packing_item(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, item_id: uuid.UUID
+    ) -> bool: ...
+
+    async def set_all_packed(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, packed: bool, now: datetime
+    ) -> None: ...
+
+
+def _label_key(label: str) -> str:
+    """Labels that differ only in case or spacing name the same thing."""
+    return " ".join(label.casefold().split())
+
+
+def _next_position(items: Sequence[PackingItem]) -> int:
+    return max((item.position for item in items), default=-1) + 1
 
 
 def _check_dates(start_on: date | None, end_on: date | None) -> None:
@@ -305,3 +340,121 @@ class TripService:
         if not await self._trips.delete_item(workspace_id, trip_id, item_id):
             raise ItineraryItemNotFoundError
         await self._transaction.commit()
+
+    # Packing
+
+    async def packing(self, workspace_id: uuid.UUID, trip_id: uuid.UUID) -> list[PackingItem]:
+        await self.get(workspace_id, trip_id)
+        return await self._trips.packing(workspace_id, trip_id)
+
+    async def add_packing_item(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, draft: PackingDraft
+    ) -> PackingItem:
+        """Add one thing to the end of the list. Raises `DuplicatePackingItemError` when
+        something with the same name is already there, or `TripLimitError`."""
+        await self.get(workspace_id, trip_id)
+        current = await self._trips.packing(workspace_id, trip_id)
+        if any(_label_key(item.label) == _label_key(draft.label) for item in current):
+            raise DuplicatePackingItemError
+        if len(current) >= MAX_PACKING_ITEMS:
+            raise TripLimitError
+        item = self._new_packing_item(workspace_id, trip_id, draft, _next_position(current))
+        await self._trips.put_packing_item(item)
+        await self._transaction.commit()
+        return item
+
+    async def add_packing_items(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, drafts: Sequence[PackingDraft]
+    ) -> list[PackingItem]:
+        """Add several things at once, such as a starter list or another trip's list. Names
+        already on the list are skipped, so adding the same list twice changes nothing. Raises
+        `TripLimitError` when the new ones wouldn't fit. Returns the whole list."""
+        await self.get(workspace_id, trip_id)
+        current = await self._trips.packing(workspace_id, trip_id)
+        seen = {_label_key(item.label) for item in current}
+        fresh: list[PackingDraft] = []
+        for draft in drafts:
+            key = _label_key(draft.label)
+            if key not in seen:
+                seen.add(key)
+                fresh.append(draft)
+        if len(current) + len(fresh) > MAX_PACKING_ITEMS:
+            raise TripLimitError
+        if not fresh:
+            return current
+        start = _next_position(current)
+        for index, draft in enumerate(fresh):
+            item = self._new_packing_item(workspace_id, trip_id, draft, start + index)
+            await self._trips.put_packing_item(item)
+        await self._transaction.commit()
+        return await self._trips.packing(workspace_id, trip_id)
+
+    async def update_packing_item(
+        self,
+        workspace_id: uuid.UUID,
+        trip_id: uuid.UUID,
+        item_id: uuid.UUID,
+        changes: PackingChanges,
+    ) -> PackingItem:
+        """Rename, recategorize, change the quantity, or tick off an item. A new name that's
+        already on the list raises `DuplicatePackingItemError`."""
+        await self.get(workspace_id, trip_id)
+        item = await self._trips.packing_item(workspace_id, trip_id, item_id)
+        if item is None:
+            raise PackingItemNotFoundError
+        if changes.label is not UNSET and _label_key(changes.label) != _label_key(item.label):
+            current = await self._trips.packing(workspace_id, trip_id)
+            if any(_label_key(other.label) == _label_key(changes.label) for other in current):
+                raise DuplicatePackingItemError
+        updated = replace(
+            item,
+            label=item.label if changes.label is UNSET else changes.label,
+            category=item.category if changes.category is UNSET else changes.category,
+            quantity=item.quantity if changes.quantity is UNSET else changes.quantity,
+            packed=item.packed if changes.packed is UNSET else changes.packed,
+        )
+        if updated == item:
+            return item
+        updated = replace(updated, updated_at=self._clock())
+        await self._trips.put_packing_item(updated)
+        await self._transaction.commit()
+        return updated
+
+    async def delete_packing_item(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, item_id: uuid.UUID
+    ) -> None:
+        await self.get(workspace_id, trip_id)
+        if not await self._trips.delete_packing_item(workspace_id, trip_id, item_id):
+            raise PackingItemNotFoundError
+        await self._transaction.commit()
+
+    async def set_all_packed(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, packed: bool
+    ) -> list[PackingItem]:
+        """Tick off, or clear, the whole list: clearing it is how to pack again for the way
+        home. Returns the whole list."""
+        await self.get(workspace_id, trip_id)
+        await self._trips.set_all_packed(workspace_id, trip_id, packed, self._clock())
+        await self._transaction.commit()
+        return await self._trips.packing(workspace_id, trip_id)
+
+    def _new_packing_item(
+        self,
+        workspace_id: uuid.UUID,
+        trip_id: uuid.UUID,
+        draft: PackingDraft,
+        position: int,
+    ) -> PackingItem:
+        now = self._clock()
+        return PackingItem(
+            id=uuid.uuid4(),
+            workspace_id=workspace_id,
+            trip_id=trip_id,
+            label=draft.label,
+            category=draft.category,
+            quantity=draft.quantity,
+            packed=False,
+            position=position,
+            created_at=now,
+            updated_at=now,
+        )

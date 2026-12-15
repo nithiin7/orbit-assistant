@@ -4,9 +4,11 @@ child rows by trip), so callers cannot reach other workspaces' rows."""
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
 from typing import cast
 
-from sqlalchemy import case, delete, func, select
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from orbit_api.db.models import (
@@ -14,14 +16,31 @@ from orbit_api.db.models import (
     TripDestinationModel,
     TripItineraryItemModel,
     TripModel,
+    TripPackingItemModel,
 )
 from orbit_api.repositories.transaction import SqlTransaction, flush
 from orbit_api.services.places.models import Location, PlaceStatus
-from orbit_api.services.trips.models import Destination, ItineraryItem, Trip
+from orbit_api.services.trips.models import (
+    Destination,
+    ItineraryItem,
+    PackingCategory,
+    PackingItem,
+    Trip,
+)
 from orbit_api.services.trips.service import TripService
 
 
-def _to_trip(model: TripModel, destinations: Sequence[Destination]) -> Trip:
+@dataclass(frozen=True, slots=True)
+class _Counts:
+    itinerary: int = 0
+    packing_total: int = 0
+    packing_packed: int = 0
+
+
+def _to_trip(
+    model: TripModel, destinations: Sequence[Destination], counts: _Counts | None = None
+) -> Trip:
+    counts = counts or _Counts()
     return Trip(
         id=model.id,
         workspace_id=model.workspace_id,
@@ -32,6 +51,9 @@ def _to_trip(model: TripModel, destinations: Sequence[Destination]) -> Trip:
         destinations=tuple(destinations),
         created_at=model.created_at,
         updated_at=model.updated_at,
+        itinerary_count=counts.itinerary,
+        packing_total=counts.packing_total,
+        packing_packed=counts.packing_packed,
     )
 
 
@@ -70,6 +92,22 @@ def _to_item(model: TripItineraryItemModel) -> ItineraryItem:
     )
 
 
+def _to_packing_item(model: TripPackingItemModel) -> PackingItem:
+    return PackingItem(
+        id=model.id,
+        workspace_id=model.workspace_id,
+        trip_id=model.trip_id,
+        label=model.label,
+        # The table's CHECK constraint limits `category` to these values.
+        category=cast(PackingCategory, model.category),
+        quantity=model.quantity,
+        packed=model.packed,
+        position=model.position,
+        created_at=model.created_at,
+        updated_at=model.updated_at,
+    )
+
+
 class SqlTripRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -88,15 +126,18 @@ class SqlTripRepository:
                 )
             )
         )
-        destinations = await self._destinations(workspace_id, [model.id for model in models])
-        return [_to_trip(model, destinations[model.id]) for model in models]
+        ids = [model.id for model in models]
+        destinations = await self._destinations(workspace_id, ids)
+        counts = await self._counts(workspace_id, ids)
+        return [_to_trip(model, destinations[model.id], counts.get(model.id)) for model in models]
 
     async def get(self, workspace_id: uuid.UUID, trip_id: uuid.UUID) -> Trip | None:
         model = await self._trip_model(workspace_id, trip_id)
         if model is None:
             return None
         destinations = await self._destinations(workspace_id, [model.id])
-        return _to_trip(model, destinations[model.id])
+        counts = await self._counts(workspace_id, [model.id])
+        return _to_trip(model, destinations[model.id], counts.get(model.id))
 
     async def add(self, trip: Trip) -> None:
         self._session.add(
@@ -251,6 +292,123 @@ class SqlTripRepository:
             .returning(TripItineraryItemModel.id)
         )
         return deleted.first() is not None
+
+    async def packing(self, workspace_id: uuid.UUID, trip_id: uuid.UUID) -> list[PackingItem]:
+        models = await self._session.scalars(
+            select(TripPackingItemModel)
+            .where(
+                TripPackingItemModel.trip_id == trip_id,
+                TripPackingItemModel.workspace_id == workspace_id,
+            )
+            .order_by(TripPackingItemModel.position, TripPackingItemModel.created_at)
+        )
+        return [_to_packing_item(model) for model in models]
+
+    async def packing_item(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, item_id: uuid.UUID
+    ) -> PackingItem | None:
+        model = await self._packing_model(workspace_id, trip_id, item_id)
+        return None if model is None else _to_packing_item(model)
+
+    async def put_packing_item(self, item: PackingItem) -> None:
+        model = await self._packing_model(item.workspace_id, item.trip_id, item.id)
+        if model is None:
+            model = TripPackingItemModel(
+                id=item.id,
+                workspace_id=item.workspace_id,
+                trip_id=item.trip_id,
+                created_at=item.created_at,
+            )
+            self._session.add(model)
+        model.label = item.label
+        model.category = item.category
+        model.quantity = item.quantity
+        model.packed = item.packed
+        model.position = item.position
+        model.updated_at = item.updated_at
+        await flush(self._session)
+
+    async def delete_packing_item(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, item_id: uuid.UUID
+    ) -> bool:
+        deleted = await self._session.scalars(
+            delete(TripPackingItemModel)
+            .where(
+                TripPackingItemModel.id == item_id,
+                TripPackingItemModel.trip_id == trip_id,
+                TripPackingItemModel.workspace_id == workspace_id,
+            )
+            .returning(TripPackingItemModel.id)
+        )
+        return deleted.first() is not None
+
+    async def set_all_packed(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, packed: bool, now: datetime
+    ) -> None:
+        await self._session.execute(
+            update(TripPackingItemModel)
+            .where(
+                TripPackingItemModel.trip_id == trip_id,
+                TripPackingItemModel.workspace_id == workspace_id,
+                TripPackingItemModel.packed != packed,
+            )
+            .values(packed=packed, updated_at=now)
+        )
+
+    async def _packing_model(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, item_id: uuid.UUID
+    ) -> TripPackingItemModel | None:
+        return await self._session.scalar(
+            select(TripPackingItemModel).where(
+                TripPackingItemModel.id == item_id,
+                TripPackingItemModel.trip_id == trip_id,
+                TripPackingItemModel.workspace_id == workspace_id,
+            )
+        )
+
+    async def _counts(
+        self, workspace_id: uuid.UUID, trip_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, _Counts]:
+        """How many itinerary and packing items (and packed ones) each trip has."""
+        if not trip_ids:
+            return {}
+        itinerary = dict(
+            (
+                await self._session.execute(
+                    select(TripItineraryItemModel.trip_id, func.count())
+                    .where(
+                        TripItineraryItemModel.workspace_id == workspace_id,
+                        TripItineraryItemModel.trip_id.in_(trip_ids),
+                    )
+                    .group_by(TripItineraryItemModel.trip_id)
+                )
+            ).all()
+        )
+        packing = {
+            trip_id: (total, packed or 0)
+            for trip_id, total, packed in (
+                await self._session.execute(
+                    select(
+                        TripPackingItemModel.trip_id,
+                        func.count(),
+                        func.sum(case((TripPackingItemModel.packed, 1), else_=0)),
+                    )
+                    .where(
+                        TripPackingItemModel.workspace_id == workspace_id,
+                        TripPackingItemModel.trip_id.in_(trip_ids),
+                    )
+                    .group_by(TripPackingItemModel.trip_id)
+                )
+            ).all()
+        }
+        return {
+            trip_id: _Counts(
+                itinerary=itinerary.get(trip_id, 0),
+                packing_total=packing.get(trip_id, (0, 0))[0],
+                packing_packed=packing.get(trip_id, (0, 0))[1],
+            )
+            for trip_id in trip_ids
+        }
 
     async def _trip_model(self, workspace_id: uuid.UUID, trip_id: uuid.UUID) -> TripModel | None:
         return await self._session.scalar(
