@@ -125,8 +125,10 @@ class ReminderCommitmentResponse(BaseModel):
         "alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder "
         "time (`id` is the reminder time's), `document` for a document's expiry, renewal, "
         "and review alerts (`id` is the document's), `person` for a person's birthday, "
-        "anniversary, and other dates (`id` is the person's), or `vehicle` for a vehicle's "
-        "paper renewals and next service (`id` is the vehicle's)."
+        "anniversary, and other dates (`id` is the person's), `vehicle` for a vehicle's "
+        "paper renewals and next service (`id` is the vehicle's), `trip` for a trip's start "
+        "and bookings (`id` is the trip's), or `medication` for a medication's next dose "
+        "(`id` is the medication's)."
     )
     id: uuid.UUID
 

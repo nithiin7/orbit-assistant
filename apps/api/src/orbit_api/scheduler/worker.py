@@ -49,6 +49,7 @@ from orbit_api.repositories.investments import (
     build_net_worth_service,
     workspaces_with_holdings,
 )
+from orbit_api.repositories.medications import build_medication_reminders
 from orbit_api.repositories.notifications import SqlNotificationRepository
 from orbit_api.repositories.people import build_people_reminders
 from orbit_api.repositories.push import build_push_service
@@ -112,8 +113,8 @@ AGENT_PURGE_INTERVAL = timedelta(hours=1)
 
 class ManagedFollowUp:
     """Hands a delivered managed reminder to the record that manages it: a calendar event's
-    alert, a habit's or routine's reminder time, a document, a person, a vehicle, a trip, or a
-    financial commitment."""
+    alert, a habit's or routine's reminder time, a document, a person, a vehicle, a trip, a
+    medication, or a financial commitment."""
 
     def __init__(
         self,
@@ -124,6 +125,7 @@ class ManagedFollowUp:
         people: ReminderFollowUp,
         garage: ReminderFollowUp,
         trips: ReminderFollowUp,
+        medications: ReminderFollowUp,
     ) -> None:
         self._calendar = calendar
         self._commitments = commitments
@@ -132,6 +134,7 @@ class ManagedFollowUp:
         self._people = people
         self._garage = garage
         self._trips = trips
+        self._medications = medications
 
     async def after_delivery(self, reminder: Reminder, now: datetime) -> None:
         link = reminder.commitment
@@ -147,6 +150,8 @@ class ManagedFollowUp:
             await self._garage.after_delivery(reminder, now)
         elif link is not None and link.kind == "trip":
             await self._trips.after_delivery(reminder, now)
+        elif link is not None and link.kind == "medication":
+            await self._medications.after_delivery(reminder, now)
         else:
             await self._commitments.after_delivery(reminder, now)
 
@@ -890,5 +895,6 @@ class ReminderWorker:
                 build_people_reminders(session, self._clock),
                 build_garage_reminders(session, self._clock),
                 build_trip_reminders(session, self._clock),
+                build_medication_reminders(session, self._clock),
             ),
         )

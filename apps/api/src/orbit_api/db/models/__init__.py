@@ -142,6 +142,11 @@ from orbit_api.db.models.investments import (
     FinanceSipPlanModel,
 )
 from orbit_api.db.models.links import RecordLinkModel
+from orbit_api.db.models.medications import (
+    MedicationDoseModel,
+    MedicationModel,
+    MedicationTimeModel,
+)
 from orbit_api.db.models.notes import (
     NoteAttachmentModel,
     NoteFolderModel,
@@ -289,6 +294,9 @@ __all__ = [
     "IntegrationSyncRunModel",
     "LocalCredentialModel",
     "LocalSessionModel",
+    "MedicationDoseModel",
+    "MedicationModel",
+    "MedicationTimeModel",
     "NoteAttachmentModel",
     "NoteFolderModel",
     "NoteLinkModel",

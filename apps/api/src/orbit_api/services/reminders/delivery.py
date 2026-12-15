@@ -211,7 +211,8 @@ def _notification(
 
 def _link(reminder: Reminder) -> str:
     """A person's date reminder opens the person, and a vehicle's renewal or service reminder
-    opens the vehicle, and a trip's reminder opens the trip; everything else opens Reminders."""
+    opens the vehicle, a trip's reminder opens the trip, and a medication's dose reminder opens
+    Health's medications; everything else opens Reminders."""
     link = reminder.commitment
     if link is not None and link.kind == "person":
         return f"/people?person={link.id}"
@@ -219,4 +220,6 @@ def _link(reminder: Reminder) -> str:
         return f"/garage/{link.id}"
     if link is not None and link.kind == "trip":
         return f"/trips/{link.id}"
+    if link is not None and link.kind == "medication":
+        return "/health?view=medications"
     return "/reminders"
