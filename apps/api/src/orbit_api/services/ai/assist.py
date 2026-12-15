@@ -11,10 +11,10 @@ Health summaries describe recorded data and make no medical judgements.
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Final, Literal, Protocol, cast, get_args
 
-from orbit_api.services.ai.actions import ProposalService
+from orbit_api.services.ai.actions import MAX_PROPOSALS_PER_ANSWER, ProposalService
 from orbit_api.services.ai.assistant import Grounder, viewer_for
 from orbit_api.services.ai.configuration import AiConfigService, ResolvedProvider
 from orbit_api.services.ai.context import ContextBuilder, Viewer, find_conflicts, format_money
@@ -294,34 +294,66 @@ class AssistService:
                 citations=citations,
                 proposals=proposals,
             )
-        # Action items become task drafts.
+        return await self._note_actions(viewer, provider, title, material, citations)
+
+    async def _note_actions(
+        self,
+        viewer: Viewer,
+        provider: ResolvedProvider,
+        title: str,
+        material: str,
+        citations: list[Citation],
+    ) -> AssistResult:
+        """A summary of the note, and its tasks, reminders, and dates as proposals to approve.
+        Times are assembled here from plain dates and times, and anything already past is
+        dropped, so the model never has to get time zones or all-day ranges right."""
         data = await self._generate_json(
             provider,
             _Prompt(
-                f"Extract the action items in this note. Today is {viewer.today.isoformat()}. "
-                'Reply as JSON: {"items": [{"title": "…", "due_date": "YYYY-MM-DD or null", '
-                '"priority": "none|low|medium|high"}]}. Only use a due date the note states. '
-                "Use an empty list if there are none.",
+                f"Summarize this note and pull out what to act on. Today is "
+                f"{viewer.today:%A %Y-%m-%d}. Reply as JSON: "
+                '{"summary": "a short paragraph", '
+                '"tasks": [{"title": "…", "due_date": "YYYY-MM-DD or null", '
+                '"priority": "none|low|medium|high"}], '
+                '"reminders": [{"title": "…", "date": "YYYY-MM-DD", "time": "HH:MM or null"}], '
+                '"events": [{"title": "…", "date": "YYYY-MM-DD", "start_time": "HH:MM or null", '
+                '"end_time": "HH:MM or null", "location": "…"}]}. '
+                "Tasks are things to do. Reminders are only for things the note asks to be "
+                "reminded of. Events are meetings, appointments, and other dated happenings. "
+                "Turn relative dates into real ones from today; only use dates and times the "
+                "note states or clearly implies. Use empty lists for anything it doesn't have.",
                 material,
                 json=True,
             ),
         )
-        raw = [
-            ("create_task", _task_payload(item, f"From the note “{title}”."))
-            for item in _objects(data.get("items"))
-        ]
+        summary = data.get("summary")
+        summary = summary.strip() if isinstance(summary, str) else ""
+        source = f"From the note “{title}”."
+        check = self._proposals.check
+        dated = check(
+            [
+                *[("create_event", p) for p in _event_payloads(data, viewer.today, source)][:4],
+                *[("create_reminder", p) for p in _reminder_payloads(data, viewer.today, source)][
+                    :4
+                ],
+            ],
+            viewer.timezone,
+        )
+        tasks = check(
+            [("create_task", _task_payload(item, source)) for item in _objects(data.get("tasks"))],
+            viewer.timezone,
+        )[: MAX_PROPOSALS_PER_ANSWER - len(dated)]
+        order: dict[str, int] = {"create_task": 0, "create_reminder": 1, "create_event": 2}
         proposals = await self._proposals.propose(
             viewer.workspace_id,
             viewer.user_id,
-            self._proposals.check(raw, viewer.timezone),
+            sorted([*tasks, *dated], key=lambda proposal: order[proposal[0]]),
             from_untrusted_context=True,
         )
+        if not proposals:
+            summary = f"{summary}\n\nNo tasks, reminders, or dates found in this note.".strip()
         return AssistResult(
-            kind=kind,
-            text="" if proposals else "No action items found in this note.",
-            items=[AssistItem(label=p.summary) for p in proposals],
-            citations=citations,
-            proposals=proposals,
+            kind="note_action_items", text=summary, citations=citations, proposals=proposals
         )
 
     async def _related_notes(
@@ -842,6 +874,77 @@ def _task_payload(item: dict[str, object], description: str | None) -> dict[str,
     if isinstance(item.get("due_date"), str) and item.get("due_date") not in ("", "null"):
         payload["due_date"] = item["due_date"]
     return payload
+
+
+def _event_payloads(
+    data: dict[str, object], today: date, description: str
+) -> list[dict[str, object]]:
+    """Events on or after today: timed when the note gives a start time (an hour long without
+    an end), otherwise all day."""
+    payloads: list[dict[str, object]] = []
+    for item in _objects(data.get("events")):
+        day = _parse_date(item.get("date"))
+        if day is None or day < today:
+            continue
+        payload: dict[str, object] = {"title": item.get("title"), "description": description}
+        if isinstance(location := item.get("location"), str) and location.strip():
+            payload["location"] = location.strip()
+        start_time = _parse_time(item.get("start_time"))
+        if start_time is None:
+            start = datetime.combine(day, time())
+            end = start + timedelta(days=1)
+            payload["all_day"] = True
+        else:
+            start = datetime.combine(day, start_time)
+            end_time = _parse_time(item.get("end_time"))
+            end = (
+                datetime.combine(day, end_time)
+                if end_time is not None and end_time > start_time
+                else start + timedelta(hours=1)
+            )
+        payload["start"] = start.isoformat(timespec="minutes")
+        payload["end"] = end.isoformat(timespec="minutes")
+        payloads.append(payload)
+    return payloads
+
+
+def _reminder_payloads(
+    data: dict[str, object], today: date, description: str
+) -> list[dict[str, object]]:
+    """Reminders on or after today, at 9:00 when the note gives no time."""
+    payloads: list[dict[str, object]] = []
+    for item in _objects(data.get("reminders")):
+        day = _parse_date(item.get("date"))
+        if day is None or day < today:
+            continue
+        at = _parse_time(item.get("time")) or time(9, 0)
+        payloads.append(
+            {
+                "title": item.get("title"),
+                "description": description,
+                "start_date": day.isoformat(),
+                "time_of_day": at.strftime("%H:%M"),
+            }
+        )
+    return payloads
+
+
+def _parse_date(value: object) -> date | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return date.fromisoformat(value.strip())
+    except ValueError:
+        return None
+
+
+def _parse_time(value: object) -> time | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return time.fromisoformat(value.strip()).replace(second=0, microsecond=0, tzinfo=None)
+    except ValueError:
+        return None
 
 
 def _busiest_day(occurrences: Sequence[EventOccurrence]) -> str | None:
