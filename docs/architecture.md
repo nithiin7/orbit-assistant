@@ -2134,7 +2134,8 @@ don't show on the offline map.
 ## Trips
 
 `/trips` (Collections): trips with dates, destinations taken from Places, a day-by-day
-itinerary, and a packing list. Workspace-wide, like Places.
+itinerary, a packing list, and bookings with their tickets in Documents, on the calendar and
+with a reminder. Workspace-wide, like Places.
 
 ### Data
 
@@ -2151,6 +2152,15 @@ Migration `0060`, three new tables (RLS on PostgreSQL); no existing table change
 - `trip_packing_items` (migration `0061`): label, category (`clothes`, `toiletries`,
   `documents`, `electronics`, `health`, `other`), quantity 1–99, packed, `position` in the order
   added. Names are unique per trip ignoring case and spacing. At most 300 per trip.
+- `trip_bookings` (migration `0062`): kind (`flight`, `train`, `bus`, `ferry`, `stay`, `car`,
+  `activity`, `other`), title, provider, confirmation `reference`, `starts_on` with an optional
+  time, an optional end day and time (an end time needs an end day; not before the start),
+  location, note, and `document_id` (a ticket or voucher in Documents, `SET NULL`; the service
+  checks it's in the workspace). Bookings may fall outside the trip's dates (a flight the night
+  before). At most 100 per trip.
+- `0062` also adds `reminders`, `reminder_time`, and `timezone` to `trips` (plain `ADD COLUMN`
+  with defaults, no rebuild), `trip_id` to `reminders`, and `trip_id` to `record_links`. On
+  SQLite the last two rebuild `reminders` and `record_links` in batch mode, with foreign keys off.
 
 ### API
 
@@ -2159,9 +2169,22 @@ Migration `0060`, three new tables (RLS on PostgreSQL); no existing table change
 every destination once; DELETE one) returns the trip. `…/{trip}/itinerary` CRUD.
 `…/{trip}/packing`: list, add one, `POST …/bulk` (starter lists and copies; names already on the
 list are skipped; returns the whole list), `PUT …/packed` (tick or clear everything), PATCH and
-DELETE one. A trip carries `itinerary_count`, `packing_total`, and `packing_packed` for cards and
-the rail. Unknown or foreign trips, places, and items are 404; a place or packing name already on
+DELETE one. `…/{trip}/bookings` CRUD (by start day, untimed first); `GET …/trips/bookings`
+lists every trip's bookings with the trip's name, for the calendar. A trip carries
+`itinerary_count`, `packing_total`, `packing_packed`, and `booking_count` for cards and the rail,
+and `reminders`, `reminder_time`, and `timezone` (the user's zone when not given). Unknown or
+foreign trips, places, items, and documents are 404; a place or packing name already on
 the trip, or a full trip, 409.
+
+### Reminder
+
+One managed reminder per trip (`reminders.trip_id`, managed kind `trip`, "Managed in Trips"),
+pointed at the earliest alert still ahead (`services/trips/reminders.py`, pure): 7 days, 1 day,
+and 0 days before the trip starts, and the day before each booking, at the trip's reminder time
+in its zone. Re-pointed in the same transaction as every change to the trip or its bookings, and
+by `after_delivery` once it fires; turning reminders off, or a trip without dates or in the
+past, has none. Titles name the trip or the booking ("Japan starts in 7 days", "Check-in
+tomorrow: Ryokan"), never confirmation codes or providers. Deleting the trip cascades to it.
 
 ### Web
 
@@ -2170,21 +2193,33 @@ packing meters, Coming up as cover cards, and a side column with travel stats, I
 trips) and `/trips/[tripId]`: a cover in the trip's colour (`tripTone`, stable per id) with dates,
 countdown, and route, then rail `?view=` Overview (route timeline with move up/down and remove;
 add from your places or a new place through the Places dialog; packing and itinerary summaries),
-Itinerary (a day strip, every day of the trip with untimed items first, quick add per day), and
+Itinerary (a day strip, every day of the trip with untimed items first and that day's bookings
+above them, quick add per day), Bookings (`trip-bookings.tsx`: one-tap starts per kind, cards by
+start day marked with the trip's day or "Before the trip", confirmation codes, a link to the
+ticket in Documents; the form names start and end per kind, such as Check-in and Check-out), and
 Packing (progress ring, a card per category with quick add such as "3 t-shirts", starter lists in
 `lib/trips/packing.ts`, copy from another trip, tick all or clear every tick; ticking is
-optimistic). Phase (`idea`, `upcoming`, `ongoing`, `past`) and the countdown come
+optimistic). The trip form sets the reminder (on or off, and its time); the overview has a
+Related list (links to tasks, notes, and documents). Phase (`idea`, `upcoming`, `ongoing`, `past`) and the countdown come
 from the dates and today in `lib/trips`.
 
 ### Backup and search
 
-Module `trips`: all four tables, JSON/CSV. Destinations need their places, so back up Places
+Module `trips`: all five tables, JSON/CSV. Destinations need their places, so back up Places
 with Trips. Universal search: name and note (status `idea` or `planned`).
+
+### Across Orbit
+
+- **Calendar:** dated trips span their days and bookings sit on the day they start, as read-only
+  all-day items in every calendar view and the dashboard's Today list (`tripDatesBetween` in
+  `lib/trips`, from the trip list and `GET …/trips/bookings`; nothing stored). Bookings are all
+  day, their time in the title, because their times have no zone. They open the trip.
+- **Links:** a trip is a link subject like a person, place, or savings goal, so tasks, notes, and
+  documents (such as a visa) can be related to it.
 
 ### Limitations
 
-Planned next: bookings with tickets from Documents, calendar items, a trip
-reminder, and a trip budget linked to Finance. No map of a trip's route yet.
+Planned next: a trip budget linked to Finance. No map of a trip's route yet.
 
 ## People
 
@@ -2933,13 +2968,14 @@ semantic `RankingStrategy`, or a provider merging AI hits into `UniversalHit`, w
 
 ## Links between modules
 
-A task, note, or document can be related to a person, a place, or a savings goal. The link shows
+A task, note, or document can be related to a person, a place, a savings goal, or a trip. The link shows
 as a **Related** list on both records; nothing is copied or moved.
 
 ### Links data model
 
 Migration `0058_create_record_links`: `record_links` has one nullable column per kind on each
-side (`person_id`, `place_id`, `savings_goal_id`; `task_id`, `note_id`, `document_id`). Each
+side (`person_id`, `place_id`, `savings_goal_id`, and since `0062` `trip_id`; `task_id`,
+`note_id`, `document_id`). Each
 is a composite FK on `(id, workspace_id)` that cascades, so a link never crosses workspaces and
 disappears with either record. CHECKs require exactly one subject and one item; nine unique
 constraints (subject leading) allow each pair once and serve lookups by subject; three indexes
