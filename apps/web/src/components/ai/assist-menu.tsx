@@ -1,17 +1,17 @@
 "use client";
 
-import type { AiAssistResult, AiModule } from "@orbit/contracts";
-import { CircleAlert, Cloud, HardDrive, Sparkles } from "lucide-react";
+import type { AiAssistResult, AiModule, AiProposal } from "@orbit/contracts";
+import { CheckCheck, CircleAlert, Cloud, HardDrive, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
 import { describeApiError } from "@/api/client";
 import { Answer, Sources } from "@/components/assistant/answer";
 import { ProposalCard } from "@/components/assistant/proposal-card";
-import { type ButtonProps } from "@/components/ui/button";
+import { Button, type ButtonProps } from "@/components/ui/button";
 import { Dialog, DialogCloseButton } from "@/components/ui/dialog";
 import { Menu } from "@/components/ui/menu";
-import { useAiSettings, useAssist } from "@/hooks/use-ai";
+import { useAiSettings, useAssist, useDecideProposal } from "@/hooks/use-ai";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { type AssistAction, processingLabel, recordHref } from "@/lib/ai";
 
@@ -180,9 +180,7 @@ function AssistResultView({ id, result }: { id: string; result: AiAssistResult }
           })}
         </ul>
       ) : null}
-      {result.proposals.map((proposal) => (
-        <ProposalCard key={proposal.id} proposal={proposal} />
-      ))}
+      {result.proposals.length ? <ProposalList proposals={result.proposals} /> : null}
       {result.text && result.citations.length ? (
         <Sources id={id} citations={result.citations} />
       ) : null}
@@ -197,6 +195,63 @@ function AssistResultView({ id, result }: { id: string; result: AiAssistResult }
           {result.model ? ` · ${result.model}` : ""} · {processingLabel(result.processing)}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * The proposals of one result, each approved or rejected on its own card, with "Approve all"
+ * when several are still waiting. Approving all runs them one by one and stops at the first
+ * failure; nothing is created that the person didn't approve.
+ */
+function ProposalList({ proposals }: { proposals: AiProposal[] }) {
+  const [decided, setDecided] = useState<Record<string, AiProposal>>({});
+  const [error, setError] = useState<string | null>(null);
+  const decide = useDecideProposal();
+  const current = proposals.map((proposal) => decided[proposal.id] ?? proposal);
+  const pending = current.filter((proposal) => proposal.status === "pending");
+  const record = (proposal: AiProposal) =>
+    setDecided((previous) => ({ ...previous, [proposal.id]: proposal }));
+
+  const approveAll = async () => {
+    setError(null);
+    for (const proposal of pending) {
+      try {
+        record(await decide.mutateAsync({ id: proposal.id, decision: "approve" }));
+      } catch (cause) {
+        setError(describeApiError(cause, "That didn’t work. Try again."));
+        return;
+      }
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      {pending.length > 1 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            {pending.length} suggestions need your approval.
+          </p>
+          <Button size="sm" variant="soft" onClick={approveAll} disabled={decide.isPending}>
+            <CheckCheck aria-hidden="true" />
+            Approve all
+          </Button>
+        </div>
+      ) : null}
+      {error ? (
+        <p role="alert" className="flex items-center gap-1.5 text-xs text-destructive">
+          <CircleAlert className="size-3.5" aria-hidden="true" />
+          {error}
+        </p>
+      ) : null}
+      {current.map((proposal) => (
+        // Keyed by status too, so a card approved through "Approve all" shows its outcome.
+        <ProposalCard
+          key={`${proposal.id}-${proposal.status}`}
+          proposal={proposal}
+          onDecided={record}
+        />
+      ))}
     </div>
   );
 }
