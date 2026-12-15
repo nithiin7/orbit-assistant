@@ -1,0 +1,147 @@
+import type {
+  CreateTripItineraryItemRequest,
+  CreateTripRequest,
+  Trip,
+  TripItinerary,
+  TripItineraryItem,
+  Trips,
+  UpdateTripItineraryItemRequest,
+  UpdateTripRequest,
+} from "@orbit/contracts";
+
+import { request, type Signal, workspacePath } from "../client";
+
+function tripsPath(workspaceId: string, suffix = ""): string {
+  return workspacePath(workspaceId, `/trips${suffix}`);
+}
+
+function tripPath(workspaceId: string, tripId: string, suffix = ""): string {
+  return tripsPath(workspaceId, `/${encodeURIComponent(tripId)}${suffix}`);
+}
+
+/** Every trip: dated ones by start date, then trips without dates. */
+export function listTrips(
+  token: string,
+  workspaceId: string,
+  { signal }: Signal = {},
+): Promise<Trips> {
+  return request<Trips>(tripsPath(workspaceId), { token, signal });
+}
+
+export function getTrip(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  { signal }: Signal = {},
+): Promise<Trip> {
+  return request<Trip>(tripPath(workspaceId, tripId), { token, signal });
+}
+
+export function createTrip(
+  token: string,
+  workspaceId: string,
+  body: CreateTripRequest,
+): Promise<Trip> {
+  return request<Trip>(tripsPath(workspaceId), { method: "POST", body, token });
+}
+
+export function updateTrip(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: UpdateTripRequest,
+): Promise<Trip> {
+  return request<Trip>(tripPath(workspaceId, tripId), { method: "PATCH", body, token });
+}
+
+export function deleteTrip(token: string, workspaceId: string, tripId: string) {
+  return request<void>(tripPath(workspaceId, tripId), { method: "DELETE", token });
+}
+
+/** Add one of the workspace's places to the end of the trip's route. */
+export function addTripDestination(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  placeId: string,
+): Promise<Trip> {
+  return request<Trip>(tripPath(workspaceId, tripId, "/destinations"), {
+    method: "POST",
+    body: { place_id: placeId },
+    token,
+  });
+}
+
+export function reorderTripDestinations(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  destinationIds: string[],
+): Promise<Trip> {
+  return request<Trip>(tripPath(workspaceId, tripId, "/destinations/order"), {
+    method: "PUT",
+    body: { destination_ids: destinationIds },
+    token,
+  });
+}
+
+export function removeTripDestination(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  destinationId: string,
+): Promise<Trip> {
+  return request<Trip>(
+    tripPath(workspaceId, tripId, `/destinations/${encodeURIComponent(destinationId)}`),
+    { method: "DELETE", token },
+  );
+}
+
+export function listItinerary(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  { signal }: Signal = {},
+): Promise<TripItinerary> {
+  return request<TripItinerary>(tripPath(workspaceId, tripId, "/itinerary"), { token, signal });
+}
+
+export function createItineraryItem(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: CreateTripItineraryItemRequest,
+): Promise<TripItineraryItem> {
+  return request<TripItineraryItem>(tripPath(workspaceId, tripId, "/itinerary"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+function itemPath(workspaceId: string, tripId: string, itemId: string): string {
+  return tripPath(workspaceId, tripId, `/itinerary/${encodeURIComponent(itemId)}`);
+}
+
+export function updateItineraryItem(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  itemId: string,
+  body: UpdateTripItineraryItemRequest,
+): Promise<TripItineraryItem> {
+  return request<TripItineraryItem>(itemPath(workspaceId, tripId, itemId), {
+    method: "PATCH",
+    body,
+    token,
+  });
+}
+
+export function deleteItineraryItem(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  itemId: string,
+) {
+  return request<void>(itemPath(workspaceId, tripId, itemId), { method: "DELETE", token });
+}

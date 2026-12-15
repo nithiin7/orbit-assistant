@@ -17,6 +17,7 @@ import { habitsHref } from "@/lib/habits";
 import { notesHref } from "@/lib/notes";
 import { peopleHref } from "@/lib/people";
 import { countryName, placesHref } from "@/lib/places";
+import { tripsHref } from "@/lib/trips";
 import { watchTitleHref } from "@/lib/watchlist";
 import { formatCalendarDate } from "@/utils/dates";
 
@@ -42,6 +43,7 @@ export const SEARCH_MODULES: readonly Labelled<UniversalSearchModule>[] = [
   { value: "places", label: "Places" },
   { value: "people", label: "People" },
   { value: "garage", label: "Garage" },
+  { value: "trips", label: "Trips" },
 ];
 
 export const ENTITY_LABELS: Readonly<Record<SearchEntityType, string>> = {
@@ -72,6 +74,7 @@ export const ENTITY_LABELS: Readonly<Record<SearchEntityType, string>> = {
   place: "Place",
   person: "Person",
   vehicle: "Vehicle",
+  trip: "Trip",
 };
 
 export function moduleLabel(module: UniversalSearchModule): string {
@@ -146,6 +149,8 @@ export function searchResultHref(
       return peopleHref("everyone", hit.id);
     case "vehicle":
       return garageHref(hit.id);
+    case "trip":
+      return tripsHref(hit.id);
   }
 }
 
@@ -319,6 +324,7 @@ const MODULE_FILTERS: Readonly<Record<UniversalSearchModule, readonly ModuleFilt
   places: [],
   people: [],
   garage: [],
+  trips: [],
 };
 
 export function moduleFilters(module: UniversalSearchModule | null): readonly ModuleFilter[] {

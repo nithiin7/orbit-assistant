@@ -42,4 +42,5 @@ export const SEARCH_GROUP_LABELS: Record<UniversalSearchModule, string> = {
   places: "Matching places",
   people: "Matching people",
   garage: "Matching vehicles",
+  trips: "Matching trips",
 };
