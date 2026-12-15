@@ -64,6 +64,7 @@ from orbit_api.repositories.statements import build_statement_service
 from orbit_api.repositories.system import SqlSystemHealth, SqlSystemSettings
 from orbit_api.repositories.tasks import SqlTaskRepository
 from orbit_api.repositories.transaction import SqlTransaction
+from orbit_api.repositories.trips import build_trip_service
 from orbit_api.repositories.voice import VoiceServices, build_voice
 from orbit_api.repositories.watchlist import SqlLookupSettings, SqlWatchItemRepository
 from orbit_api.repositories.workspaces import SqlWorkspaceRepository
@@ -113,6 +114,7 @@ from orbit_api.services.shopping.service import ShoppingService
 from orbit_api.services.statements.service import StatementImportService
 from orbit_api.services.system.service import ReleaseFeed, SystemService
 from orbit_api.services.tasks.service import TaskService
+from orbit_api.services.trips.service import TripService
 from orbit_api.services.voice.models import AudioProviderFactory
 from orbit_api.services.watchlist.service import TitleCatalogs, WatchlistService
 from orbit_api.services.workspaces.service import WorkspaceService
@@ -701,3 +703,10 @@ def get_garage_service(session: SessionDep) -> GarageService:
 
 
 GarageServiceDep = Annotated[GarageService, Depends(get_garage_service)]
+
+
+def get_trip_service(session: SessionDep) -> TripService:
+    return build_trip_service(session)
+
+
+TripServiceDep = Annotated[TripService, Depends(get_trip_service)]
