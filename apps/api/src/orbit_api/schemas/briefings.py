@@ -411,6 +411,12 @@ class BriefingSummaryResponse(_Snapshot):
     )
 
 
+class BriefingWeekPriority(_Snapshot):
+    title: str
+    task_id: uuid.UUID | None = Field(description="The task it is, if it was picked from tasks.")
+    done: bool = Field(description="The task's state, else the person's own tick.")
+
+
 class BriefingContentResponse(_Snapshot):
     window: BriefingDayWindow
     horizon_days: int
@@ -437,6 +443,11 @@ class BriefingContentResponse(_Snapshot):
         "added."
     )
     unavailable: list[Source]
+    week_priorities: list[BriefingWeekPriority] = Field(
+        description="The week's priorities from the weekly review, as they were when the "
+        "briefing was prepared; empty without a review, and in briefings prepared before it was "
+        "added."
+    )
 
 
 class BriefingNarrativePriority(_Snapshot):

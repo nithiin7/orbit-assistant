@@ -75,7 +75,7 @@ def readable_sources(content: BriefingContent, modules: frozenset[AiModule]) -> 
     )
 
 
-class _Material:
+class Material:
     """Numbered item lines, and which briefing item each number is."""
 
     def __init__(self, timezone: str) -> None:
@@ -102,10 +102,18 @@ class _Material:
         )
 
 
-def briefing_material(content: BriefingContent, sources: tuple[Source, ...]) -> _Material:
+def briefing_material(content: BriefingContent, sources: tuple[Source, ...]) -> Material:
     """The facts given to the model: only `sources`, and nothing the module rules keep back."""
-    m = _Material(content.window.timezone)
+    m = Material(content.window.timezone)
     allowed = set(sources)
+    if "tasks" in allowed and content.week_priorities:
+        m.block(
+            "the person's priorities for this week",
+            [
+                (f"task:{p.task_id}" if p.task_id else "", p.title, "done" if p.done else "")
+                for p in content.week_priorities
+            ],
+        )
     if "calendar" in allowed and content.schedule is not None:
         schedule = content.schedule
         clashing = {key for c in schedule.conflicts for key in (c.first, c.second)}
@@ -362,7 +370,8 @@ class BriefingNarrator:
             f"Write the briefing for {content.window.date:%A %d %B}. Use only the facts given; "
             "never invent events, tasks, amounts, times, or completions, and don't guess at "
             "anything withheld. Mention what is late or overlapping first, then the shape of "
-            "the day. If little is planned, say so plainly.\n"
+            "the day, tying it to the week's priorities when they are given. If little is "
+            "planned, say so plainly.\n"
             "Reply with one JSON object: "
             '{"headline": "one short line", "summary": "two to four sentences", '
             f'"priorities": [at most {MAX_PRIORITIES} {{"ref": "I3", '

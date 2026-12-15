@@ -50,5 +50,13 @@ class FocusSummary:
     tasks: tuple[TaskFocus, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class FocusTotal:
+    """Focus over a range of local days."""
+
+    focused_seconds: int
+    sessions: int
+
+
 class InvalidFocusSessionError(ValueError):
     """The session's times don't add up."""
