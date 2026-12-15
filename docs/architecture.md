@@ -2127,8 +2127,52 @@ Module `places`: both tables, JSON/CSV. Universal search: name, city, note.
 
 ### Limitations
 
-No reverse geocoding, import, trips/repeat visits, or agent tool. Countries missing from the 1:50m
-shapes and pinless places count but don't show on the offline map.
+No reverse geocoding, import, repeat visits, or agent tool (a trip's destinations are the closest
+thing to visits; see Trips). Countries missing from the 1:50m shapes and pinless places count but
+don't show on the offline map.
+
+## Trips
+
+`/trips` (Collections): trips with dates, destinations taken from Places, and a day-by-day
+itinerary. Workspace-wide, like Places.
+
+### Data
+
+Migration `0060`, three new tables (RLS on PostgreSQL); no existing table changes.
+
+- `trips`: name, note, `start_on`/`end_on` (both or neither; no dates means an idea; end on or
+  after start; at most 366 days). Unique `(id, workspace_id)` for the children's composite keys.
+- `trip_destinations`: `(trip_id, workspace_id)` and `(place_id, workspace_id)` composite foreign
+  keys (the latter through `uq_places_id_workspace`), both `CASCADE`, so deleting a place takes it
+  off its trips; one row per place per trip; `position` is the route order. At most 30 per trip.
+- `trip_itinerary_items`: day, optional start and end time (end only with a start, not before
+  it), title, location (free text), note. The day must fall within the trip's dates when set;
+  items left outside by a date change are kept and shown apart. At most 500 per trip.
+
+### API
+
+`/workspaces/{id}/trips`: list (dated by start, then ideas newest first), create, get, patch
+(dates change as a pair), delete. `…/{trip}/destinations` (POST a `place_id`; `PUT …/order` with
+every destination once; DELETE one) returns the trip. `…/{trip}/itinerary` CRUD. Unknown or
+foreign trips, places, and items are 404; a place already on the trip or a full trip 409.
+
+### Web
+
+`components/trips/`: the list (hero with the next trip, then Coming up, Ideas, Past) and
+`/trips/[tripId]` with rail `?view=` Overview (summary, destinations with move up/down and remove;
+add from your places or a new place through the Places dialog) and Itinerary (every day of the
+trip, untimed items first). Phase (`idea`, `upcoming`, `ongoing`, `past`) and the countdown come
+from the dates and today in `lib/trips`.
+
+### Backup and search
+
+Module `trips`: all three tables, JSON/CSV. Destinations need their places, so back up Places
+with Trips. Universal search: name and note (status `idea` or `planned`).
+
+### Limitations
+
+Planned next: packing lists, bookings with tickets from Documents, calendar items, a trip
+reminder, and a trip budget linked to Finance. No map of a trip's route yet.
 
 ## People
 
