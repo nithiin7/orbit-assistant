@@ -24,6 +24,7 @@ UniversalModule = Literal[
     "places",
     "people",
     "garage",
+    "trips",
 ]
 # The order modules are listed in (tabs, facets).
 UNIVERSAL_MODULES: Final[tuple[UniversalModule, ...]] = get_args(UniversalModule)
@@ -56,6 +57,7 @@ EntityType = Literal[
     "place",
     "person",
     "vehicle",
+    "trip",
 ]
 ENTITY_TYPES: Final[tuple[EntityType, ...]] = get_args(EntityType)
 

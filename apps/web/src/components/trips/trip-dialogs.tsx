@@ -1,0 +1,317 @@
+"use client";
+
+import { yupResolver } from "@hookform/resolvers/yup";
+import type { Place } from "@orbit/contracts";
+import { MapPinPlus } from "lucide-react";
+import { type ComponentProps, useId } from "react";
+import { useForm } from "react-hook-form";
+import { object, string } from "yup";
+
+import { describeApiError } from "@/api/client";
+import { DialogShell } from "@/components/dialog-shell";
+import { DateField, FormAlert, FormField, SelectField } from "@/components/form-field";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { countryName } from "@/lib/places";
+import {
+  itemSchema,
+  type ItemValues,
+  LABEL_MAX_LENGTH,
+  LOCATION_MAX_LENGTH,
+  NAME_MAX_LENGTH,
+  NOTE_MAX_LENGTH,
+  PACKING_CATEGORIES,
+  packingSchema,
+  type PackingValues,
+  TITLE_MAX_LENGTH,
+  tripSchema,
+  type TripValues,
+} from "@/lib/trips";
+
+type DialogProps<V> = {
+  title: string;
+  initial: V;
+  /** Throws to show the API's message in the form. */
+  onSave: (values: V) => Promise<void>;
+  /** Called once the dialog has closed, whether saved or cancelled. */
+  onClose: () => void;
+};
+
+function serverMessage(reason: unknown): string {
+  return describeApiError(reason, "Couldn’t save this. Try again.");
+}
+
+function NoteField({
+  label,
+  error,
+  ...props
+}: ComponentProps<typeof Textarea> & { label: string; error?: string }) {
+  const id = useId();
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label} <span className="font-normal text-muted-foreground">(optional)</span>
+      </label>
+      <Textarea
+        id={id}
+        rows={3}
+        maxLength={NOTE_MAX_LENGTH}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        {...props}
+      />
+      {error ? (
+        <p id={`${id}-error`} className="text-xs font-medium text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Add or edit a trip: its name, dates (optional while it's an idea), and a note. */
+export function TripDialog({ title, initial, onSave, onClose }: DialogProps<TripValues>) {
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting: saving },
+  } = useForm({ resolver: yupResolver(tripSchema), defaultValues: initial });
+
+  async function save(values: TripValues, close: () => void) {
+    try {
+      await onSave(values);
+      close();
+    } catch (reason) {
+      setError("root.server", { message: serverMessage(reason) });
+    }
+  }
+
+  return (
+    <DialogShell
+      title={title}
+      busy={saving}
+      onClose={onClose}
+      onSubmit={(event, close) => void handleSubmit((values) => save(values, close))(event)}
+      submitLabel="Save"
+    >
+      <FormField
+        label="Name"
+        placeholder="Japan in spring"
+        autoComplete="off"
+        maxLength={NAME_MAX_LENGTH}
+        {...register("name")}
+        error={errors.name?.message}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <DateField control={control} name="startOn" label="From" hint="Optional" clearable />
+        <DateField control={control} name="endOn" label="To" clearable />
+      </div>
+      <NoteField label="Note" {...register("note")} error={errors.note?.message} />
+      <FormAlert message={errors.root?.server?.message ?? null} />
+    </DialogShell>
+  );
+}
+
+/** Plan something on a day of the trip. */
+export function ItineraryItemDialog({
+  title,
+  initial,
+  days,
+  onSave,
+  onClose,
+}: DialogProps<ItemValues> & { days: readonly { value: string; label: string }[] }) {
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting: saving },
+  } = useForm({ resolver: yupResolver(itemSchema), defaultValues: initial });
+  // An item left outside the trip's dates keeps its day as a choice until it's moved.
+  const options = days.some((option) => option.value === initial.day)
+    ? days
+    : [{ value: initial.day, label: "Outside the trip’s dates" }, ...days];
+
+  async function save(values: ItemValues, close: () => void) {
+    try {
+      await onSave(values);
+      close();
+    } catch (reason) {
+      setError("root.server", { message: serverMessage(reason) });
+    }
+  }
+
+  return (
+    <DialogShell
+      title={title}
+      busy={saving}
+      onClose={onClose}
+      onSubmit={(event, close) => void handleSubmit((values) => save(values, close))(event)}
+      submitLabel="Save"
+      wide
+    >
+      <FormField
+        label="What’s planned"
+        placeholder="Fushimi Inari at sunrise"
+        autoComplete="off"
+        maxLength={TITLE_MAX_LENGTH}
+        {...register("title")}
+        error={errors.title?.message}
+      />
+      <SelectField control={control} name="day" label="Day" options={options} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField
+          label="Starts"
+          hint="Optional"
+          type="time"
+          {...register("startTime")}
+          error={errors.startTime?.message}
+        />
+        <FormField
+          label="Ends"
+          hint="Optional"
+          type="time"
+          {...register("endTime")}
+          error={errors.endTime?.message}
+        />
+      </div>
+      <FormField
+        label="Where"
+        hint="Optional"
+        autoComplete="off"
+        maxLength={LOCATION_MAX_LENGTH}
+        {...register("location")}
+        error={errors.location?.message}
+      />
+      <NoteField label="Note" {...register("note")} error={errors.note?.message} />
+      <FormAlert message={errors.root?.server?.message ?? null} />
+    </DialogShell>
+  );
+}
+
+const destinationSchema = object({ placeId: string().defined().required("Choose a place.") });
+
+/** "Kyoto, Japan". */
+function placeLabel(place: Place): string {
+  return `${place.name}, ${countryName(place.country_code)}`;
+}
+
+/** Add one of your places to the trip, or start a new one. */
+export function DestinationDialog({
+  places,
+  onSave,
+  onNewPlace,
+  onClose,
+}: {
+  /** The places not on the trip yet. */
+  places: readonly Place[];
+  onSave: (placeId: string) => Promise<void>;
+  /** Close this and open the new-place form instead. */
+  onNewPlace: () => void;
+  onClose: () => void;
+}) {
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting: saving },
+  } = useForm({ resolver: yupResolver(destinationSchema), defaultValues: { placeId: "" } });
+  const options = [...places]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((place) => ({ value: place.id, label: placeLabel(place) }));
+
+  async function save(placeId: string, close: () => void) {
+    try {
+      await onSave(placeId);
+      close();
+    } catch (reason) {
+      setError("root.server", { message: serverMessage(reason) });
+    }
+  }
+
+  return (
+    <DialogShell
+      title="Add a destination"
+      description="Destinations come from your places, so the trip shows up on your map."
+      busy={saving}
+      onClose={onClose}
+      onSubmit={(event, close) => void handleSubmit((values) => save(values.placeId, close))(event)}
+      submitLabel="Add"
+    >
+      {options.length > 0 ? (
+        <SelectField
+          control={control}
+          name="placeId"
+          label="Place"
+          placeholder="Choose a place"
+          options={options}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Every one of your places is already on this trip.
+        </p>
+      )}
+      <Button type="button" variant="soft" size="sm" onClick={onNewPlace}>
+        <MapPinPlus aria-hidden="true" />
+        Add a new place
+      </Button>
+      <FormAlert message={errors.root?.server?.message ?? null} />
+    </DialogShell>
+  );
+}
+
+/** Rename something to pack, or change its category or count. */
+export function PackingItemDialog({ title, initial, onSave, onClose }: DialogProps<PackingValues>) {
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting: saving },
+  } = useForm({ resolver: yupResolver(packingSchema), defaultValues: initial });
+
+  async function save(values: PackingValues, close: () => void) {
+    try {
+      await onSave(values);
+      close();
+    } catch (reason) {
+      setError("root.server", { message: serverMessage(reason) });
+    }
+  }
+
+  return (
+    <DialogShell
+      title={title}
+      busy={saving}
+      onClose={onClose}
+      onSubmit={(event, close) => void handleSubmit((values) => save(values, close))(event)}
+      submitLabel="Save"
+    >
+      <FormField
+        label="Name"
+        autoComplete="off"
+        maxLength={LABEL_MAX_LENGTH}
+        {...register("label")}
+        error={errors.label?.message}
+      />
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]">
+        <SelectField
+          control={control}
+          name="category"
+          label="Category"
+          options={PACKING_CATEGORIES}
+        />
+        <FormField
+          label="How many"
+          inputMode="numeric"
+          autoComplete="off"
+          {...register("quantity")}
+          error={errors.quantity?.message}
+        />
+      </div>
+      <FormAlert message={errors.root?.server?.message ?? null} />
+    </DialogShell>
+  );
+}

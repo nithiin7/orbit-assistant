@@ -15,6 +15,7 @@ import {
   MapPinned,
   NotebookPen,
   PiggyBank,
+  Plane,
   Receipt,
   Repeat2,
   Ruler,
@@ -57,6 +58,7 @@ export const ENTITY_ICONS: Readonly<Record<SearchEntityType, LucideIcon>> = {
   place: MapPinned,
   person: Users,
   vehicle: Car,
+  trip: Plane,
 };
 
 const updatedFormat = new Intl.DateTimeFormat(undefined, {

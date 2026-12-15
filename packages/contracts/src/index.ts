@@ -107,6 +107,22 @@ export type PlaceMatch = Schemas["PlaceMatchResponse"];
 export type PlaceMatches = Schemas["PlaceMatchesResponse"];
 export type PlaceSettings = Schemas["PlaceSettingsResponse"];
 
+// Trips
+export type Trip = Schemas["TripResponse"];
+export type Trips = Schemas["TripsResponse"];
+export type TripDestination = Schemas["TripDestinationResponse"];
+export type CreateTripRequest = Schemas["CreateTripRequest"];
+export type UpdateTripRequest = Schemas["UpdateTripRequest"];
+export type TripItineraryItem = Schemas["TripItineraryItemResponse"];
+export type TripItinerary = Schemas["TripItineraryResponse"];
+export type CreateTripItineraryItemRequest = Schemas["CreateTripItineraryItemRequest"];
+export type UpdateTripItineraryItemRequest = Schemas["UpdateTripItineraryItemRequest"];
+export type TripPackingItem = Schemas["TripPackingItemResponse"];
+export type TripPackingCategory = TripPackingItem["category"];
+export type TripPacking = Schemas["TripPackingResponse"];
+export type CreateTripPackingItemRequest = Schemas["CreateTripPackingItemRequest"];
+export type UpdateTripPackingItemRequest = Schemas["UpdateTripPackingItemRequest"];
+
 // Links between modules
 export type RelatedRecord = Schemas["RelatedRecordResponse"];
 export type RelatedRecords = Schemas["RelatedRecordsResponse"];

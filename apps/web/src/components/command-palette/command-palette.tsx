@@ -31,6 +31,7 @@ import {
   Monitor,
   Moon,
   NotebookPen,
+  Plane,
   Play,
   Receipt,
   Repeat2,
@@ -293,6 +294,7 @@ const SEARCH_ICONS: Record<UniversalSearchModule, LucideIcon> = {
   places: MapPinned,
   people: Users,
   garage: Car,
+  trips: Plane,
 };
 
 /** A saved link's address from its search hit, if it's one Orbit will open. */
