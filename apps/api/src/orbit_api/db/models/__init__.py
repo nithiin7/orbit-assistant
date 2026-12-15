@@ -159,6 +159,7 @@ from orbit_api.db.models.reminders import (
     ReminderModel,
     ReminderOccurrenceModel,
 )
+from orbit_api.db.models.reviews import WeeklyReviewModel
 from orbit_api.db.models.search import RecentSearchModel, SavedSearchModel
 from orbit_api.db.models.shopping import ShoppingItemModel, ShoppingListModel
 from orbit_api.db.models.statements import (
@@ -321,5 +322,6 @@ __all__ = [
     "VoiceSettingsModel",
     "WatchItemModel",
     "WatchlistSettingsModel",
+    "WeeklyReviewModel",
     "WorkspaceModel",
 ]

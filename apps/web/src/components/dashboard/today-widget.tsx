@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
+import { WeekPriorities } from "@/components/review/week-priorities";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
@@ -26,6 +27,7 @@ import { calendarHref } from "@/lib/calendar";
 import { firstName, formatDayHeading, greeting, hourIn } from "@/lib/dashboard";
 import { useCurrentUser } from "@/providers/auth";
 import { cn } from "@/utils/common";
+import { localParts } from "@/utils/time-zones";
 
 import { BriefingSettingsDialog } from "./briefing-settings-dialog";
 import { DaySummary, SummaryFailed, SummaryWriting } from "./day-summary";
@@ -96,6 +98,7 @@ export function TodayWidget() {
         {daily.summary.status === "failed" ? (
           <SummaryFailed message={daily.summary.message} onRetry={daily.retry} />
         ) : null}
+        <WeekPriorities today={localParts(new Date(), timeZone).date} />
 
         {resource.status === "loading" ? (
           <div className="relative mt-5 grid grid-cols-2 gap-3 @2xl/today:grid-cols-4">

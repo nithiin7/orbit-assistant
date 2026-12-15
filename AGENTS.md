@@ -18,7 +18,9 @@ habits and routines; documents vault; health and fitness (per person); saved lin
 "bookmarks" in code; opt-in previews); watchlist (opt-in TMDB); places (world map; opt-in online
 maps and Nominatim); garage (vehicles per person: papers with renewal reminders, services, fuel, a 3D view); people (birthdays, anniversaries, managed reminders; money owed, shares split from expenses;
 gift ideas on shopping lists; dates on the calendar and in the briefing); achievements and XP store (`/profile`, per person); dashboard; daily
-briefing (structured API; AI summary in the dashboard greeting); universal search (SQL, no
+briefing (structured API; AI summary in the dashboard greeting); weekly review (`/review`: look
+back, clean up, look ahead, up to three priorities pinned to the dashboard and briefing; optional
+AI summary); universal search (SQL, no
 index); links between modules (tasks, notes, documents related to people, places, savings
 goals; a Related list on both); AI layer (off by default; OpenAI, Anthropic, Gemini, Ollama, OpenAI-compatible); Google
 and Microsoft integrations; backup and restore; personal agent with approval-gated workflows;

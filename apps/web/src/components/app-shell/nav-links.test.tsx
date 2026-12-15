@@ -39,7 +39,7 @@ describe("NavLinks", () => {
       within(today)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Tasks", "Calendar", "Reminders", "Habits"]);
+    ).toEqual(["Tasks", "Calendar", "Reminders", "Habits", "Weekly review"]);
     expect(
       within(screen.getByRole("list", { name: "Life" }))
         .getAllByRole("link")

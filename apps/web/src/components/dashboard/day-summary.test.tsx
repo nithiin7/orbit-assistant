@@ -11,6 +11,7 @@ import {
   briefingFixture,
   withOverdueTask,
 } from "@/test/briefing";
+import { weekPlan } from "@/test/review";
 import { renderSignedIn } from "@/test/session";
 
 import { TodayWidget } from "./today-widget";
@@ -64,6 +65,9 @@ function routes(ai: boolean) {
     "GET /api/v1/workspaces": json({ workspaces: [personal] }),
     "GET /api/v1/me/ai/settings": json(aiSettings(ai)),
     [`GET ${WS}/dashboard/today`]: json(overview),
+    [`GET ${WS}/reviews/pinned`]: json({
+      plan: weekPlan({ priorities: [{ title: "Finish the essay", task_id: null, done: false }] }),
+    }),
   };
 }
 
@@ -77,6 +81,9 @@ describe("TodayWidget summary", () => {
     const api = mockApi(routes(false));
 
     await renderSignedIn(<TodayWidget />);
+
+    // The week's priorities are pinned to the greeting whatever AI's state.
+    expect(await screen.findByRole("checkbox", { name: "Finish the essay" })).toBeInTheDocument();
 
     expect(await screen.findByRole("link", { name: /Tasks due/ })).toBeInTheDocument();
     expect(screen.queryByText("Summarizing your day…")).toBeNull();
