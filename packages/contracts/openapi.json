@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Orbit API",
-    "version": "1.7.0"
+    "version": "1.8.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -57442,8 +57442,8 @@
           },
           "quantity": {
             "type": "integer",
-            "maximum": 99.0,
-            "minimum": 1.0,
+            "maximum": 99,
+            "minimum": 1,
             "title": "Quantity",
             "default": 1
           }
@@ -57530,8 +57530,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000,
+                "exclusiveMinimum": 0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -71447,8 +71447,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000.0,
-            "exclusiveMinimum": 0.0,
+            "maximum": 10000000000000,
+            "exclusiveMinimum": 0,
             "title": "Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -84467,8 +84467,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 99.0,
-                "minimum": 1.0
+                "maximum": 99,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -84583,8 +84583,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000.0,
-                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000,
+                "exclusiveMinimum": 0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {

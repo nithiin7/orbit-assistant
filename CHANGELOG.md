@@ -5,6 +5,24 @@ All notable changes to Orbit are recorded here. Orbit uses
 [Release workflow](.github/workflows/release.yml) from the Conventional Commit messages since
 the previous release.
 
+## [1.8.0](https://github.com/nithiin7/orbit-assistant/compare/v1.7.0...v1.8.0) (2026-12-15)
+
+
+### Features
+
+* add trip packing lists and redesign the trips pages ([d72bcf3](https://github.com/nithiin7/orbit-assistant/commit/d72bcf3a40cda46bc9b2f68dba272fb36febf109))
+* add trips ([5e75404](https://github.com/nithiin7/orbit-assistant/commit/5e7540418119fca37aa3c8ea061fb7ff1edd3017))
+* add trips across Orbit: route map, dashboard, briefing, AI packing ([77cd260](https://github.com/nithiin7/orbit-assistant/commit/77cd260c2d536385473f53116fd0ba767538b5e8))
+* **api:** add packing lists to trips ([a054e6a](https://github.com/nithiin7/orbit-assistant/commit/a054e6a23d4869a25571996bcc7e85f94fd7a294))
+* **api:** add trip bookings, a trip reminder, and trip links ([af69583](https://github.com/nithiin7/orbit-assistant/commit/af695831cbe1e5503eb2742a92f34dc8b40d7147))
+* **api:** add trip budgets and spending linked to Finance ([c5beffa](https://github.com/nithiin7/orbit-assistant/commit/c5beffaac276554422dbceed9333a9a67766afc1))
+* **api:** add trips with destinations and an itinerary ([de269e1](https://github.com/nithiin7/orbit-assistant/commit/de269e169b55bb26f2ca96974d371e44ec4fe3bd))
+* **web:** add a trip budget view with expenses from Finance ([5416a7c](https://github.com/nithiin7/orbit-assistant/commit/5416a7c115eeb654068c8146eafbc6867e8ef373))
+* **web:** add a trip route map, trips widget, and AI packing ideas ([abce846](https://github.com/nithiin7/orbit-assistant/commit/abce846853f6d01e846b761d83731fc2ebc832d1))
+* **web:** add the trips page and a trip's overview and itinerary ([e27cb8b](https://github.com/nithiin7/orbit-assistant/commit/e27cb8b525062528b68361ab3015b1a7058548f9))
+* **web:** add trip bookings and show trips on the calendar ([6bec1b1](https://github.com/nithiin7/orbit-assistant/commit/6bec1b10c95ada36b35eb2416bdf0a8078480726))
+* **web:** add trip packing and redesign the trips pages ([2b85b84](https://github.com/nithiin7/orbit-assistant/commit/2b85b8419bd63f273079755b8f021ca0533d3056))
+
 ## [1.7.0](https://github.com/nithiin7/orbit-assistant/compare/v1.6.0...v1.7.0) (2026-12-15)
 
 
