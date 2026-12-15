@@ -13,22 +13,27 @@ from orbit_api.api.auth import CurrentUserDep, WorkspaceDep
 from orbit_api.api.dependencies import TripServiceDep
 from orbit_api.schemas.trips import (
     AddTripDestinationRequest,
+    AddTripExpensesRequest,
     AddTripPackingItemsRequest,
     CreateTripBookingRequest,
     CreateTripItineraryItemRequest,
     CreateTripPackingItemRequest,
     CreateTripRequest,
+    RecordTripExpenseRequest,
     ReorderTripDestinationsRequest,
     SetTripPackingRequest,
     TripBookingResponse,
     TripBookingsResponse,
     TripCalendarBookingResponse,
     TripCalendarBookingsResponse,
+    TripExpenseResponse,
+    TripExpenseSuggestionsResponse,
     TripItineraryItemResponse,
     TripItineraryResponse,
     TripPackingItemResponse,
     TripPackingResponse,
     TripResponse,
+    TripSpendingResponse,
     TripsResponse,
     UpdateTripBookingRequest,
     UpdateTripItineraryItemRequest,
@@ -36,6 +41,11 @@ from orbit_api.schemas.trips import (
     UpdateTripRequest,
 )
 from orbit_api.services.documents.models import DocumentNotFoundError
+from orbit_api.services.finance.models import (
+    AccountNotFoundError,
+    CategoryNotFoundError,
+    InvalidTransactionError,
+)
 from orbit_api.services.places.models import PlaceNotFoundError
 from orbit_api.services.transactions import ConflictError
 from orbit_api.services.trips.models import (
@@ -45,6 +55,8 @@ from orbit_api.services.trips.models import (
     DestinationOrderError,
     DuplicateDestinationError,
     DuplicatePackingItemError,
+    ExpenseNotFoundError,
+    ExpenseOnAnotherTripError,
     ItineraryDayError,
     ItineraryItemNotFoundError,
     ItineraryTimesError,
@@ -68,6 +80,7 @@ DestinationId = Annotated[uuid.UUID, Path(description="The destination's ID.")]
 ItemId = Annotated[uuid.UUID, Path(description="The itinerary item's ID.")]
 PackingItemId = Annotated[uuid.UUID, Path(description="The packing item's ID.")]
 BookingId = Annotated[uuid.UUID, Path(description="The booking's ID.")]
+TransactionId = Annotated[uuid.UUID, Path(description="The Finance transaction's ID.")]
 
 
 @contextmanager
@@ -121,6 +134,22 @@ def _trip_errors() -> Generator[None]:
         ) from None
     except TripLimitError:
         raise HTTPException(status.HTTP_409_CONFLICT, "This trip is full.") from None
+    except ExpenseNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Expense not found.") from None
+    except ExpenseOnAnotherTripError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "That expense already counts towards another trip."
+        ) from None
+    except AccountNotFoundError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "That account doesn't exist in this workspace."
+        ) from None
+    except CategoryNotFoundError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "That category doesn't exist in this workspace."
+        ) from None
+    except InvalidTransactionError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, error.message) from None
 
 
 # Trips
@@ -426,3 +455,81 @@ async def delete_booking(
     with _trip_errors():
         await trips.delete_booking(workspace.id, trip_id, booking_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# Spending
+
+
+@router.get("/{trip_id}/spending", summary="Get a trip's budget and spending")
+async def get_spending(
+    trip_id: TripId, workspace: WorkspaceDep, trips: TripServiceDep
+) -> TripSpendingResponse:
+    with _trip_errors():
+        return TripSpendingResponse.of(await trips.spending(workspace.id, trip_id))
+
+
+@router.get(
+    "/{trip_id}/spending/suggestions",
+    summary="List Finance expenses from around the trip's dates",
+)
+async def list_expense_suggestions(
+    trip_id: TripId, workspace: WorkspaceDep, trips: TripServiceDep
+) -> TripExpenseSuggestionsResponse:
+    with _trip_errors():
+        items = await trips.expense_suggestions(workspace.id, trip_id)
+    return TripExpenseSuggestionsResponse(expenses=[TripExpenseResponse.of(item) for item in items])
+
+
+@router.post(
+    "/{trip_id}/spending",
+    status_code=status.HTTP_201_CREATED,
+    summary="Record an expense in Finance for the trip",
+    responses={
+        409: {"description": "The trip has the most expenses allowed."},
+        422: {"description": "The account or category isn't usable for an expense."},
+    },
+)
+async def record_expense(
+    trip_id: TripId,
+    body: RecordTripExpenseRequest,
+    workspace: WorkspaceDep,
+    trips: TripServiceDep,
+) -> TripSpendingResponse:
+    with _trip_errors():
+        return TripSpendingResponse.of(
+            await trips.record_expense(workspace.id, trip_id, body.to_draft())
+        )
+
+
+@router.post(
+    "/{trip_id}/spending/expenses",
+    summary="Count existing Finance expenses towards the trip",
+    responses={
+        404: {"description": "A transaction isn't an expense or refund in this workspace."},
+        409: {"description": "An expense counts towards another trip, or the trip is full."},
+    },
+)
+async def add_expenses(
+    trip_id: TripId,
+    body: AddTripExpensesRequest,
+    workspace: WorkspaceDep,
+    trips: TripServiceDep,
+) -> TripSpendingResponse:
+    with _trip_errors():
+        return TripSpendingResponse.of(
+            await trips.add_expenses(workspace.id, trip_id, body.transaction_ids)
+        )
+
+
+@router.delete(
+    "/{trip_id}/spending/{transaction_id}",
+    summary="Stop counting an expense towards the trip",
+    description="The transaction stays in Finance.",
+)
+async def remove_expense(
+    trip_id: TripId, transaction_id: TransactionId, workspace: WorkspaceDep, trips: TripServiceDep
+) -> TripSpendingResponse:
+    with _trip_errors():
+        return TripSpendingResponse.of(
+            await trips.remove_expense(workspace.id, trip_id, transaction_id)
+        )

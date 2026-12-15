@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from typing import Literal
 
+from orbit_api.services.finance.money import Currency
 from orbit_api.services.places.models import Location, PlaceStatus
 from orbit_api.utils.changes import UNSET, Change
 
@@ -21,6 +22,9 @@ MAX_DESTINATIONS = 30
 MAX_ITINERARY_ITEMS = 500
 MAX_PACKING_ITEMS = 300
 MAX_BOOKINGS = 100
+MAX_TRIP_EXPENSES = 500
+# The most expenses offered as suggestions from a trip's dates.
+MAX_EXPENSE_SUGGESTIONS = 200
 DEFAULT_REMINDER_TIME = time(9, 0)
 # The longest trip, in days, so an itinerary stays a list a person can read.
 MAX_TRIP_DAYS = 366
@@ -61,11 +65,18 @@ class Trip:
     reminders: bool = True
     reminder_time: time = DEFAULT_REMINDER_TIME
     timezone: str = "UTC"
+    # What the trip should cost, in minor units of `budget_currency`; both set or both empty.
+    budget: int | None = None
+    budget_currency: Currency | None = None
     # Counts for showing progress without loading the lists.
     itinerary_count: int = 0
     packing_total: int = 0
     packing_packed: int = 0
     booking_count: int = 0
+    # Expenses less refunds counted towards the trip in `budget_currency` (0 without a budget),
+    # and how many transactions count towards it in any currency.
+    spent: int = 0
+    expense_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +88,7 @@ class TripDraft:
     reminders: bool = True
     reminder_time: time = DEFAULT_REMINDER_TIME
     timezone: str = "UTC"
+    budget: tuple[int, Currency] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +102,8 @@ class TripChanges:
     reminders: Change[bool] = UNSET
     reminder_time: Change[time] = UNSET
     timezone: Change[str] = UNSET
+    # The amount and currency together; `None` clears the budget.
+    budget: Change[tuple[int, Currency] | None] = UNSET
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,6 +234,65 @@ class TripBooking:
     trip_name: str
 
 
+ExpenseType = Literal["expense", "refund"]
+
+
+@dataclass(frozen=True, slots=True)
+class TripExpense:
+    """A Finance expense or refund counted towards a trip, as the trip shows it."""
+
+    transaction_id: uuid.UUID
+    type: ExpenseType
+    amount: int
+    currency: Currency
+    occurred_on: date
+    description: str
+    category_id: uuid.UUID | None
+    category_name: str | None
+    account_id: uuid.UUID
+    account_name: str
+
+
+@dataclass(frozen=True, slots=True)
+class ExpenseDraft:
+    """A new expense to record in Finance and count towards the trip."""
+
+    account_id: uuid.UUID
+    amount: int
+    occurred_on: date
+    description: str
+    category_id: uuid.UUID | None = None
+    notes: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class CurrencyTotal:
+    currency: Currency
+    # Expenses less refunds; negative if refunds came to more.
+    spent: int
+
+
+@dataclass(frozen=True, slots=True)
+class CategoryTotal:
+    category_id: uuid.UUID | None
+    # `None` for expenses without a category.
+    name: str | None
+    spent: int
+
+
+@dataclass(frozen=True, slots=True)
+class TripSpending:
+    budget: int | None
+    budget_currency: Currency | None
+    # Newest first.
+    expenses: tuple[TripExpense, ...]
+    # Per currency, the budget's first, then the rest by most spent.
+    totals: tuple[CurrencyTotal, ...]
+    # Per category in the main currency (the budget's, or else the one with most spent), by
+    # most spent.
+    categories: tuple[CategoryTotal, ...]
+
+
 class TripNotFoundError(Exception):
     """The trip does not exist in this workspace."""
 
@@ -266,6 +339,14 @@ class BookingNotFoundError(Exception):
 
 class BookingTimesError(Exception):
     """A booking ends before it starts, or has an end time without an end day."""
+
+
+class ExpenseNotFoundError(Exception):
+    """The transaction isn't an expense or refund in this workspace, or isn't on this trip."""
+
+
+class ExpenseOnAnotherTripError(Exception):
+    """The transaction already counts towards another trip."""
 
 
 class TripLimitError(Exception):

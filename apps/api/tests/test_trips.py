@@ -661,3 +661,284 @@ def test_tasks_can_be_related_to_a_trip(client: TestClient, ws: str, ada: Header
     # Deleting the trip removes the link, not the task.
     client.delete(f"{ws}/trips/{trip['id']}", headers=ada)
     assert client.get(f"{ws}/links/task/{task['id']}", headers=ada).json()["records"] == []
+
+
+# Budget and spending
+
+
+def open_account(client: TestClient, ws: str, headers: Headers, **fields: Any) -> Json:
+    body = {"name": "HDFC Savings", "type": "bank", **fields}
+    return post(client, f"{ws}/finance/accounts", headers, body)
+
+
+def record(client: TestClient, ws: str, headers: Headers, **fields: Any) -> Json:
+    body = {"type": "expense", "occurred_on": "2027-04-02", "description": "Spent", **fields}
+    return post(client, f"{ws}/finance/transactions", headers, body)
+
+
+def category(client: TestClient, ws: str, headers: Headers, name: str) -> str:
+    response = client.get(f"{ws}/finance/categories", headers=headers)
+    assert response.status_code == 200, response.text
+    return next(entry["id"] for entry in response.json()["categories"] if entry["name"] == name)
+
+
+def spending(client: TestClient, url: str, headers: Headers) -> Json:
+    response = client.get(f"{url}/spending", headers=headers)
+    assert response.status_code == 200, response.text
+    result: Json = response.json()
+    return result
+
+
+def test_a_trip_has_an_optional_budget(client: TestClient, ws: str, ada: Headers) -> None:
+    trip = add_trip(client, ws, ada)
+    assert (trip["budget"], trip["budget_currency"], trip["spent"]) == (None, None, 0)
+    assert trip["expense_count"] == 0
+
+    trip = add_trip(client, ws, ada, name="Lisbon", budget=150_000_00, budget_currency="INR")
+    assert (trip["budget"], trip["budget_currency"]) == (150_000_00, "INR")
+
+    url = f"{ws}/trips/{trip['id']}"
+    changed = client.patch(url, json={"budget": 2_000_00, "budget_currency": "EUR"}, headers=ada)
+    assert changed.status_code == 200, changed.text
+    assert (changed.json()["budget"], changed.json()["budget_currency"]) == (2_000_00, "EUR")
+
+    renamed = client.patch(url, json={"name": "Porto"}, headers=ada)
+    assert renamed.json()["budget"] == 2_000_00
+
+    cleared = client.patch(url, json={"budget": None, "budget_currency": None}, headers=ada)
+    assert (cleared.json()["budget"], cleared.json()["budget_currency"]) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"budget": 100},
+        {"budget_currency": "INR"},
+        {"budget": 100, "budget_currency": None},
+        {"budget": -5, "budget_currency": "INR"},
+        {"budget": 100, "budget_currency": "XYZ"},
+    ],
+)
+def test_budget_validation(client: TestClient, ws: str, ada: Headers, body: Json) -> None:
+    created = client.post(f"{ws}/trips", json={"name": "Japan", **body}, headers=ada)
+    assert created.status_code == 422, created.text
+    trip = add_trip(client, ws, ada)
+    changed = client.patch(f"{ws}/trips/{trip['id']}", json=body, headers=ada)
+    assert changed.status_code == 422, changed.text
+
+
+def test_record_an_expense_for_a_trip(client: TestClient, ws: str, ada: Headers) -> None:
+    trip = add_trip(client, ws, ada, budget=50_000_00, budget_currency="INR")
+    url = f"{ws}/trips/{trip['id']}"
+    bank = open_account(client, ws, ada)
+    food = category(client, ws, ada, "Food and dining")
+
+    result = post(
+        client, f"{url}/spending", ada,
+        {"account_id": bank["id"], "amount": 4_500_00, "occurred_on": "2027-04-03",
+         "description": " Ramen ", "category_id": food, "notes": "Shinjuku"},
+    )  # fmt: skip
+
+    assert result["budget"] == 50_000_00
+    assert result["totals"] == [{"currency": "INR", "spent": 4_500_00}]
+    assert result["categories"] == [
+        {"category_id": food, "name": "Food and dining", "spent": 4_500_00}
+    ]
+    [expense] = result["expenses"]
+    assert expense["type"] == "expense"
+    assert expense["description"] == "Ramen"
+    assert expense["account_name"] == "HDFC Savings"
+
+    # It's an ordinary Finance transaction.
+    stored = client.get(f"{ws}/finance/transactions/{expense['transaction_id']}", headers=ada)
+    assert stored.status_code == 200, stored.text
+    assert (stored.json()["amount"], stored.json()["notes"]) == (4_500_00, "Shinjuku")
+
+    reread = client.get(url, headers=ada).json()
+    assert (reread["spent"], reread["expense_count"]) == (4_500_00, 1)
+    assert spending(client, url, ada) == result
+
+
+def test_recording_an_expense_needs_a_usable_account_and_category(
+    client: TestClient, ws: str, ada: Headers
+) -> None:
+    trip = add_trip(client, ws, ada)
+    url = f"{ws}/trips/{trip['id']}"
+    bank = open_account(client, ws, ada)
+    salary = category(client, ws, ada, "Salary")
+    body = {"account_id": bank["id"], "amount": 100, "occurred_on": "2027-04-03"}
+
+    missing = client.post(
+        f"{url}/spending", json={**body, "description": "x", "account_id": str(uuid.uuid4())},
+        headers=ada,
+    )  # fmt: skip
+    assert missing.status_code == 422, missing.text
+    income = client.post(
+        f"{url}/spending", json={**body, "description": "x", "category_id": salary}, headers=ada
+    )
+    assert income.status_code == 422, income.text
+    assert income.json()["detail"] == "Choose an expense category for expenses and refunds."
+    assert spending(client, url, ada)["expenses"] == []
+    transactions = client.get(f"{ws}/finance/transactions", headers=ada).json()
+    assert transactions["transactions"] == []
+
+
+def test_add_expenses_from_finance(client: TestClient, ws: str, ada: Headers) -> None:
+    trip = add_trip(client, ws, ada, budget=10_000_00, budget_currency="INR")
+    url = f"{ws}/trips/{trip['id']}"
+    bank = open_account(client, ws, ada)
+    food = category(client, ws, ada, "Food and dining")
+    before = record(client, ws, ada, account_id=bank["id"], amount=1_000_00,
+                    occurred_on="2027-03-31", description="Airport taxi")  # fmt: skip
+    during = record(client, ws, ada, account_id=bank["id"], amount=3_000_00, category_id=food,
+                    occurred_on="2027-04-05", description="Sushi")  # fmt: skip
+    refund = record(client, ws, ada, account_id=bank["id"], amount=500_00, category_id=food,
+                    type="refund", occurred_on="2027-04-06", description="Overcharge")  # fmt: skip
+    record(client, ws, ada, account_id=bank["id"], amount=10, occurred_on="2027-03-30",
+           description="Too early")  # fmt: skip
+    record(client, ws, ada, account_id=bank["id"], amount=10, occurred_on="2027-04-12",
+           description="Too late")  # fmt: skip
+    income = record(client, ws, ada, account_id=bank["id"], amount=10, type="income",
+                    occurred_on="2027-04-05", description="Salary")  # fmt: skip
+
+    suggested = client.get(f"{url}/spending/suggestions", headers=ada).json()["expenses"]
+    assert [entry["description"] for entry in suggested] == ["Overcharge", "Sushi", "Airport taxi"]
+
+    ids = [before["id"], during["id"], refund["id"], during["id"]]
+    result = post(client, f"{url}/spending/expenses", ada, {"transaction_ids": ids}, status=200)
+    assert result["totals"] == [{"currency": "INR", "spent": 3_500_00}]
+    assert result["categories"] == [
+        {"category_id": food, "name": "Food and dining", "spent": 2_500_00},
+        {"category_id": None, "name": None, "spent": 1_000_00},
+    ]
+    assert [entry["type"] for entry in result["expenses"]] == ["refund", "expense", "expense"]
+    assert client.get(url, headers=ada).json()["spent"] == 3_500_00
+
+    # Adding again changes nothing, and linked ones are no longer suggested.
+    again = post(client, f"{url}/spending/expenses", ada, {"transaction_ids": [during["id"]]},
+                 status=200)  # fmt: skip
+    assert again == result
+    assert client.get(f"{url}/spending/suggestions", headers=ada).json()["expenses"] == []
+
+    # Income isn't spending.
+    not_spending = client.post(
+        f"{url}/spending/expenses", json={"transaction_ids": [income["id"]]}, headers=ada
+    )
+    assert not_spending.status_code == 404, not_spending.text
+
+    # One trip per expense.
+    other = add_trip(client, ws, ada, name="Seoul")
+    taken = client.post(
+        f"{ws}/trips/{other['id']}/spending/expenses",
+        json={"transaction_ids": [during["id"]]}, headers=ada,
+    )  # fmt: skip
+    assert taken.status_code == 409, taken.text
+    assert spending(client, f"{ws}/trips/{other['id']}", ada)["expenses"] == []
+
+
+def test_suggestions_need_trip_dates(client: TestClient, ws: str, ada: Headers) -> None:
+    trip = post(client, f"{ws}/trips", ada, {"name": "Someday"})
+    bank = open_account(client, ws, ada)
+    record(client, ws, ada, account_id=bank["id"], amount=100)
+    response = client.get(f"{ws}/trips/{trip['id']}/spending/suggestions", headers=ada)
+    assert response.status_code == 200, response.text
+    assert response.json()["expenses"] == []
+
+
+def test_removing_an_expense_keeps_the_transaction(
+    client: TestClient, ws: str, ada: Headers
+) -> None:
+    trip = add_trip(client, ws, ada)
+    url = f"{ws}/trips/{trip['id']}"
+    bank = open_account(client, ws, ada)
+    spent = record(client, ws, ada, account_id=bank["id"], amount=2_000_00)
+    post(client, f"{url}/spending/expenses", ada, {"transaction_ids": [spent["id"]]}, status=200)
+
+    removed = client.delete(f"{url}/spending/{spent['id']}", headers=ada)
+    assert removed.status_code == 200, removed.text
+    assert removed.json()["expenses"] == []
+    kept = client.get(f"{ws}/finance/transactions/{spent['id']}", headers=ada)
+    assert kept.status_code == 200, kept.text
+
+    again = client.delete(f"{url}/spending/{spent['id']}", headers=ada)
+    assert again.status_code == 404, again.text
+
+
+def test_deleting_the_transaction_takes_it_off_the_trip(
+    client: TestClient, ws: str, ada: Headers
+) -> None:
+    trip = add_trip(client, ws, ada)
+    url = f"{ws}/trips/{trip['id']}"
+    bank = open_account(client, ws, ada)
+    spent = record(client, ws, ada, account_id=bank["id"], amount=2_000_00)
+    post(client, f"{url}/spending/expenses", ada, {"transaction_ids": [spent["id"]]}, status=200)
+
+    deleted = client.delete(f"{ws}/finance/transactions/{spent['id']}", headers=ada)
+    assert deleted.status_code == 204, deleted.text
+    assert spending(client, url, ada)["expenses"] == []
+    assert client.get(url, headers=ada).json()["expense_count"] == 0
+
+
+def test_deleting_a_trip_keeps_its_transactions(client: TestClient, ws: str, ada: Headers) -> None:
+    trip = add_trip(client, ws, ada)
+    url = f"{ws}/trips/{trip['id']}"
+    bank = open_account(client, ws, ada)
+    spent = record(client, ws, ada, account_id=bank["id"], amount=2_000_00)
+    post(client, f"{url}/spending/expenses", ada, {"transaction_ids": [spent["id"]]}, status=200)
+
+    assert client.delete(url, headers=ada).status_code == 204
+    kept = client.get(f"{ws}/finance/transactions/{spent['id']}", headers=ada)
+    assert kept.status_code == 200, kept.text
+
+
+def test_spending_is_kept_per_currency(client: TestClient, ws: str, ada: Headers) -> None:
+    trip = add_trip(client, ws, ada, budget=1_000_00, budget_currency="EUR")
+    url = f"{ws}/trips/{trip['id']}"
+    rupees = open_account(client, ws, ada)
+    euros = open_account(client, ws, ada, name="Revolut", currency="EUR")
+    ids = [
+        record(client, ws, ada, account_id=rupees["id"], amount=9_000_00)["id"],
+        record(client, ws, ada, account_id=euros["id"], amount=120_00)["id"],
+    ]
+    result = post(client, f"{url}/spending/expenses", ada, {"transaction_ids": ids}, status=200)
+
+    # The budget's currency comes first even though more was spent in rupees.
+    assert result["totals"] == [
+        {"currency": "EUR", "spent": 120_00},
+        {"currency": "INR", "spent": 9_000_00},
+    ]
+    assert result["categories"] == [{"category_id": None, "name": None, "spent": 120_00}]
+    assert client.get(url, headers=ada).json()["spent"] == 120_00
+
+
+def test_spending_is_private_to_the_workspace(
+    client: TestClient, ws: str, ada: Headers, grace: Headers
+) -> None:
+    trip = add_trip(client, ws, ada)
+    url = f"{ws}/trips/{trip['id']}"
+    bank = open_account(client, ws, ada)
+    spent = record(client, ws, ada, account_id=bank["id"], amount=100)
+
+    theirs = workspace_url(client, grace)
+    their_trip = add_trip(client, theirs, grace)
+    their_url = f"{theirs}/trips/{their_trip['id']}"
+    their_bank = open_account(client, theirs, grace)
+    body = {"account_id": bank["id"], "amount": 100, "occurred_on": "2027-04-03",
+            "description": "x"}  # fmt: skip
+
+    # Grace can't reach Ada's trip, link Ada's transaction, or spend from Ada's account.
+    assert client.get(f"{url}/spending", headers=grace).status_code == 404
+    assert client.get(f"{theirs}/trips/{trip['id']}/spending", headers=grace).status_code == 404
+    linked = client.post(
+        f"{their_url}/spending/expenses", json={"transaction_ids": [spent["id"]]}, headers=grace
+    )
+    assert linked.status_code == 404, linked.text
+    recorded = client.post(f"{their_url}/spending", json=body, headers=grace)
+    assert recorded.status_code == 422, recorded.text
+    unlinked = client.delete(f"{their_url}/spending/{spent['id']}", headers=grace)
+    assert unlinked.status_code == 404, unlinked.text
+
+    # And Ada's transactions never show up as Grace's suggestions.
+    record(client, theirs, grace, account_id=their_bank["id"], amount=100, description="Hers")
+    suggested = client.get(f"{their_url}/spending/suggestions", headers=grace).json()["expenses"]
+    assert [entry["description"] for entry in suggested] == ["Hers"]

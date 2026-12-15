@@ -9,6 +9,7 @@ import uuid
 from datetime import date, datetime, time
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -63,6 +64,10 @@ class TripModel(Base):
     reminders: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     reminder_time: Mapped[time] = mapped_column(Time, server_default=text("'09:00:00'"))
     timezone: Mapped[str] = mapped_column(String(64), server_default=text("'UTC'"))
+    # What the trip should cost, in minor units of `budget_currency`; both set or both empty
+    # (checked by the API, so adding them didn't rebuild the table).
+    budget: Mapped[int | None] = mapped_column(BigInteger)
+    budget_currency: Mapped[str | None] = mapped_column(String(3))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
 
@@ -196,3 +201,26 @@ class TripBookingModel(Base):
     )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+
+
+class TripTransactionModel(Base):
+    """An expense or refund in Finance counted towards a trip. A transaction counts towards at
+    most one trip. Deleting either side removes the link; the transaction stays in Finance."""
+
+    __tablename__ = "trip_transactions"
+    __table_args__ = (
+        _trip_fk(),
+        ForeignKeyConstraint(
+            ["transaction_id", "workspace_id"],
+            ["finance_transactions.id", "finance_transactions.workspace_id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("transaction_id", name="uq_trip_transactions_transaction"),
+        Index("ix_trip_transactions_trip", "trip_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    trip_id: Mapped[uuid.UUID]
+    transaction_id: Mapped[uuid.UUID]
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)

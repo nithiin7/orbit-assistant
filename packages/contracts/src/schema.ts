@@ -2190,6 +2190,78 @@ export interface paths {
         patch: operations["update_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__patch"];
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a trip's budget and spending */
+        get: operations["get_spending_api_v1_workspaces__workspace_id__trips__trip_id__spending_get"];
+        put?: never;
+        /** Record an expense in Finance for the trip */
+        post: operations["record_expense_api_v1_workspaces__workspace_id__trips__trip_id__spending_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Finance expenses from around the trip's dates */
+        get: operations["list_expense_suggestions_api_v1_workspaces__workspace_id__trips__trip_id__spending_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Count existing Finance expenses towards the trip */
+        post: operations["add_expenses_api_v1_workspaces__workspace_id__trips__trip_id__spending_expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Stop counting an expense towards the trip
+         * @description The transaction stays in Finance.
+         */
+        delete: operations["remove_expense_api_v1_workspaces__workspace_id__trips__trip_id__spending__transaction_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
         parameters: {
             query?: never;
@@ -8885,6 +8957,14 @@ export interface components {
             place_id: string;
         };
         /**
+         * AddTripExpensesRequest
+         * @description Count existing Finance expenses or refunds towards the trip.
+         */
+        AddTripExpensesRequest: {
+            /** Transaction Ids */
+            transaction_ids: string[];
+        };
+        /**
          * AddTripPackingItemsRequest
          * @description Add several things at once. Names already on the list are skipped.
          */
@@ -14093,6 +14173,13 @@ export interface components {
              * @description Reminder time zone; the user's zone if omitted.
              */
             timezone?: string | null;
+            /**
+             * Budget
+             * @description Set with `budget_currency`.
+             */
+            budget?: number | null;
+            /** Budget Currency */
+            budget_currency?: ("INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY") | null;
         };
         /** CreateVehicleFuelRequest */
         CreateVehicleFuelRequest: {
@@ -19920,6 +20007,40 @@ export interface components {
             notes: string;
         };
         /**
+         * RecordTripExpenseRequest
+         * @description Record a new expense in Finance and count it towards the trip.
+         */
+        RecordTripExpenseRequest: {
+            /**
+             * Account Id
+             * Format: uuid
+             * @description An account in this workspace; sets the currency.
+             */
+            account_id: string;
+            /**
+             * Amount
+             * @description Minor units, always positive: ₹12.50 is 1250.
+             */
+            amount: number;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Description */
+            description: string;
+            /**
+             * Category Id
+             * @description An expense category.
+             */
+            category_id?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /**
          * RecordValuationRequest
          * @description What the asset was worth on a date. A value already on that date is replaced.
          */
@@ -22797,6 +22918,31 @@ export interface components {
              */
             bookings: components["schemas"]["TripCalendarBookingResponse"][];
         };
+        /** TripCategoryTotalResponse */
+        TripCategoryTotalResponse: {
+            /** Category Id */
+            category_id: string | null;
+            /**
+             * Name
+             * @description Null for expenses without a category.
+             */
+            name: string | null;
+            /** Spent */
+            spent: number;
+        };
+        /** TripCurrencyTotalResponse */
+        TripCurrencyTotalResponse: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /**
+             * Spent
+             * @description Expenses less refunds, in minor units; may be negative.
+             */
+            spent: number;
+        };
         /** TripDestinationResponse */
         TripDestinationResponse: {
             /**
@@ -22829,6 +22975,61 @@ export interface components {
              * @enum {string}
              */
             status: "visited" | "want_to_visit";
+        };
+        /**
+         * TripExpenseResponse
+         * @description A Finance expense or refund counted towards the trip.
+         */
+        TripExpenseResponse: {
+            /**
+             * Transaction Id
+             * Format: uuid
+             */
+            transaction_id: string;
+            /**
+             * Type
+             * @description `expense` or `refund` (a refund takes its amount back off).
+             */
+            type: string;
+            /**
+             * Amount
+             * @description Minor units, always positive.
+             */
+            amount: number;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Description */
+            description: string;
+            /** Category Id */
+            category_id: string | null;
+            /**
+             * Category Name
+             * @description Null without a category.
+             */
+            category_name: string | null;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Name */
+            account_name: string;
+        };
+        /** TripExpenseSuggestionsResponse */
+        TripExpenseSuggestionsResponse: {
+            /**
+             * Expenses
+             * @description Expenses and refunds from the day before the trip to the day after it that count towards no trip yet, newest first.
+             */
+            expenses: components["schemas"]["TripExpenseResponse"][];
         };
         /** TripItineraryItemResponse */
         TripItineraryItemResponse: {
@@ -22990,6 +23191,23 @@ export interface components {
              */
             timezone: string;
             /**
+             * Budget
+             * @description What the trip should cost, in minor units of `budget_currency`.
+             */
+            budget: number | null;
+            /** Budget Currency */
+            budget_currency: ("INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY") | null;
+            /**
+             * Spent
+             * @description Expenses less refunds counted towards the trip in `budget_currency`; 0 without a budget.
+             */
+            spent: number;
+            /**
+             * Expense Count
+             * @description How many transactions count towards the trip.
+             */
+            expense_count: number;
+            /**
              * Created At
              * Format: date-time
              */
@@ -22999,6 +23217,28 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** TripSpendingResponse */
+        TripSpendingResponse: {
+            /** Budget */
+            budget: number | null;
+            /** Budget Currency */
+            budget_currency: ("INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY") | null;
+            /**
+             * Totals
+             * @description Per currency, never converted: the budget's first, then by most spent.
+             */
+            totals: components["schemas"]["TripCurrencyTotalResponse"][];
+            /**
+             * Categories
+             * @description Per category in the first currency of `totals`, by most spent.
+             */
+            categories: components["schemas"]["TripCategoryTotalResponse"][];
+            /**
+             * Expenses
+             * @description Newest first.
+             */
+            expenses: components["schemas"]["TripExpenseResponse"][];
         };
         /** TripsResponse */
         TripsResponse: {
@@ -24170,6 +24410,13 @@ export interface components {
             reminder_time?: string | null;
             /** Timezone */
             timezone?: string | null;
+            /**
+             * Budget
+             * @description Sent with `budget_currency`; both null clear the budget.
+             */
+            budget?: number | null;
+            /** Budget Currency */
+            budget_currency?: ("INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY") | null;
         };
         /** UpdateVehicleFuelRequest */
         UpdateVehicleFuelRequest: {
@@ -32667,6 +32914,263 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TripBookingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_spending_api_v1_workspaces__workspace_id__trips__trip_id__spending_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripSpendingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_expense_api_v1_workspaces__workspace_id__trips__trip_id__spending_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordTripExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripSpendingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip has the most expenses allowed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account or category isn't usable for an expense. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_expense_suggestions_api_v1_workspaces__workspace_id__trips__trip_id__spending_suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripExpenseSuggestionsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_expenses_api_v1_workspaces__workspace_id__trips__trip_id__spending_expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTripExpensesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripSpendingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A transaction isn't an expense or refund in this workspace. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An expense counts towards another trip, or the trip is full. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_expense_api_v1_workspaces__workspace_id__trips__trip_id__spending__transaction_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The Finance transaction's ID. */
+                transaction_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripSpendingResponse"];
                 };
             };
             /** @description Not signed in. */

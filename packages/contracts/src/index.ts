@@ -129,6 +129,11 @@ export type TripCalendarBooking = Schemas["TripCalendarBookingResponse"];
 export type TripCalendarBookings = Schemas["TripCalendarBookingsResponse"];
 export type CreateTripBookingRequest = Schemas["CreateTripBookingRequest"];
 export type UpdateTripBookingRequest = Schemas["UpdateTripBookingRequest"];
+export type TripExpense = Schemas["TripExpenseResponse"];
+export type TripSpending = Schemas["TripSpendingResponse"];
+export type TripExpenseSuggestions = Schemas["TripExpenseSuggestionsResponse"];
+export type RecordTripExpenseRequest = Schemas["RecordTripExpenseRequest"];
+export type AddTripExpensesRequest = Schemas["AddTripExpensesRequest"];
 
 // Links between modules
 export type RelatedRecord = Schemas["RelatedRecordResponse"];

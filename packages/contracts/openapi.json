@@ -9425,6 +9425,366 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Get a trip's budget and spending",
+        "operationId": "get_spending_api_v1_workspaces__workspace_id__trips__trip_id__spending_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripSpendingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Record an expense in Finance for the trip",
+        "operationId": "record_expense_api_v1_workspaces__workspace_id__trips__trip_id__spending_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordTripExpenseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripSpendingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "409": {
+            "description": "The trip has the most expenses allowed."
+          },
+          "422": {
+            "description": "The account or category isn't usable for an expense."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending/suggestions": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "List Finance expenses from around the trip's dates",
+        "operationId": "list_expense_suggestions_api_v1_workspaces__workspace_id__trips__trip_id__spending_suggestions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripExpenseSuggestionsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending/expenses": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Count existing Finance expenses towards the trip",
+        "operationId": "add_expenses_api_v1_workspaces__workspace_id__trips__trip_id__spending_expenses_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTripExpensesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripSpendingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "A transaction isn't an expense or refund in this workspace."
+          },
+          "409": {
+            "description": "An expense counts towards another trip, or the trip is full."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/spending/{transaction_id}": {
+      "delete": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Stop counting an expense towards the trip",
+        "description": "The transaction stays in Finance.",
+        "operationId": "remove_expense_api_v1_workspaces__workspace_id__trips__trip_id__spending__transaction_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The Finance transaction's ID.",
+              "title": "Transaction Id"
+            },
+            "description": "The Finance transaction's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripSpendingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
       "get": {
         "tags": [
@@ -44178,6 +44538,27 @@
         ],
         "title": "AddTripDestinationRequest"
       },
+      "AddTripExpensesRequest": {
+        "properties": {
+          "transaction_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Transaction Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transaction_ids"
+        ],
+        "title": "AddTripExpensesRequest",
+        "description": "Count existing Finance expenses or refunds towards the trip."
+      },
       "AddTripPackingItemsRequest": {
         "properties": {
           "items": {
@@ -56825,6 +57206,44 @@
             ],
             "title": "Timezone",
             "description": "Reminder time zone; the user's zone if omitted."
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget",
+            "description": "Set with `budget_currency`."
+          },
+          "budget_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "AED",
+                  "SGD",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "JPY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Currency"
           }
         },
         "additionalProperties": false,
@@ -70698,6 +71117,63 @@
         "title": "RecordSipInstallmentRequest",
         "description": "Record one SIP installment as a buy. Amount defaults to the SIP's; the funding account,\nwhen the SIP has one, settles it. A mutual fund's units, left out, come from the NAV."
       },
+      "RecordTripExpenseRequest": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id",
+            "description": "An account in this workspace; sets the currency."
+          },
+          "amount": {
+            "type": "integer",
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "Minor units, always positive: ₹12.50 is 1250."
+          },
+          "occurred_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Occurred On"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id",
+            "description": "An expense category."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_id",
+          "amount",
+          "occurred_on",
+          "description"
+        ],
+        "title": "RecordTripExpenseRequest",
+        "description": "Record a new expense in Finance and count it towards the trip."
+      },
       "RecordValuationRequest": {
         "properties": {
           "valued_on": {
@@ -77987,6 +78463,76 @@
         ],
         "title": "TripCalendarBookingsResponse"
       },
+      "TripCategoryTotalResponse": {
+        "properties": {
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Null for expenses without a category."
+          },
+          "spent": {
+            "type": "integer",
+            "title": "Spent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "name",
+          "spent"
+        ],
+        "title": "TripCategoryTotalResponse"
+      },
+      "TripCurrencyTotalResponse": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency"
+          },
+          "spent": {
+            "type": "integer",
+            "title": "Spent",
+            "description": "Expenses less refunds, in minor units; may be negative."
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "spent"
+        ],
+        "title": "TripCurrencyTotalResponse"
+      },
       "TripDestinationResponse": {
         "properties": {
           "id": {
@@ -78045,6 +78591,115 @@
           "status"
         ],
         "title": "TripDestinationResponse"
+      },
+      "TripExpenseResponse": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Transaction Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "`expense` or `refund` (a refund takes its amount back off)."
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount",
+            "description": "Minor units, always positive."
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency"
+          },
+          "occurred_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Occurred On"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name",
+            "description": "Null without a category."
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "type",
+          "amount",
+          "currency",
+          "occurred_on",
+          "description",
+          "category_id",
+          "category_name",
+          "account_id",
+          "account_name"
+        ],
+        "title": "TripExpenseResponse",
+        "description": "A Finance expense or refund counted towards the trip."
+      },
+      "TripExpenseSuggestionsResponse": {
+        "properties": {
+          "expenses": {
+            "items": {
+              "$ref": "#/components/schemas/TripExpenseResponse"
+            },
+            "type": "array",
+            "title": "Expenses",
+            "description": "Expenses and refunds from the day before the trip to the day after it that count towards no trip yet, newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "expenses"
+        ],
+        "title": "TripExpenseSuggestionsResponse"
       },
       "TripItineraryItemResponse": {
         "properties": {
@@ -78307,6 +78962,51 @@
             "title": "Timezone",
             "description": "IANA time zone for its reminders."
           },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget",
+            "description": "What the trip should cost, in minor units of `budget_currency`."
+          },
+          "budget_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "AED",
+                  "SGD",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "JPY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Currency"
+          },
+          "spent": {
+            "type": "integer",
+            "title": "Spent",
+            "description": "Expenses less refunds counted towards the trip in `budget_currency`; 0 without a budget."
+          },
+          "expense_count": {
+            "type": "integer",
+            "title": "Expense Count",
+            "description": "How many transactions count towards the trip."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -78333,10 +79033,85 @@
           "reminders",
           "reminder_time",
           "timezone",
+          "budget",
+          "budget_currency",
+          "spent",
+          "expense_count",
           "created_at",
           "updated_at"
         ],
         "title": "TripResponse"
+      },
+      "TripSpendingResponse": {
+        "properties": {
+          "budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "budget_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "AED",
+                  "SGD",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "JPY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Currency"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/TripCurrencyTotalResponse"
+            },
+            "type": "array",
+            "title": "Totals",
+            "description": "Per currency, never converted: the budget's first, then by most spent."
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/TripCategoryTotalResponse"
+            },
+            "type": "array",
+            "title": "Categories",
+            "description": "Per category in the first currency of `totals`, by most spent."
+          },
+          "expenses": {
+            "items": {
+              "$ref": "#/components/schemas/TripExpenseResponse"
+            },
+            "type": "array",
+            "title": "Expenses",
+            "description": "Newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "budget",
+          "budget_currency",
+          "totals",
+          "categories",
+          "expenses"
+        ],
+        "title": "TripSpendingResponse"
       },
       "TripsResponse": {
         "properties": {
@@ -83480,6 +84255,44 @@
               }
             ],
             "title": "Timezone"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Minor units, always positive: ₹12.50 is 1250."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget",
+            "description": "Sent with `budget_currency`; both null clear the budget."
+          },
+          "budget_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "AED",
+                  "SGD",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "JPY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Currency"
           }
         },
         "additionalProperties": false,

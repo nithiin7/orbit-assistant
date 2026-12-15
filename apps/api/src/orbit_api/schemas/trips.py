@@ -14,7 +14,9 @@ from pydantic import (
 )
 
 from orbit_api.schemas.common import TimeZoneName, multi_line, single_line
+from orbit_api.schemas.finance import Amount, Description, Notes
 from orbit_api.schemas.places import PlaceLocation
+from orbit_api.services.finance.money import Currency
 from orbit_api.services.places.models import PlaceStatus
 from orbit_api.services.trips.models import (
     DEFAULT_REMINDER_TIME,
@@ -28,11 +30,15 @@ from orbit_api.services.trips.models import (
     MAX_QUANTITY,
     MAX_REFERENCE_LENGTH,
     MAX_TITLE_LENGTH,
+    MAX_TRIP_EXPENSES,
     Booking,
     BookingChanges,
     BookingDraft,
     BookingKind,
+    CategoryTotal,
+    CurrencyTotal,
     Destination,
+    ExpenseDraft,
     ItineraryChanges,
     ItineraryDraft,
     ItineraryItem,
@@ -44,6 +50,8 @@ from orbit_api.services.trips.models import (
     TripBooking,
     TripChanges,
     TripDraft,
+    TripExpense,
+    TripSpending,
 )
 from orbit_api.utils.changes import UNSET
 
@@ -116,6 +124,15 @@ class TripResponse(BaseModel):
     )
     reminder_time: time = Field(description="When its reminders fire, in `timezone`.")
     timezone: str = Field(description="IANA time zone for its reminders.")
+    budget: int | None = Field(
+        description="What the trip should cost, in minor units of `budget_currency`."
+    )
+    budget_currency: Currency | None
+    spent: int = Field(
+        description="Expenses less refunds counted towards the trip in `budget_currency`; 0 "
+        "without a budget."
+    )
+    expense_count: int = Field(description="How many transactions count towards the trip.")
     created_at: datetime
     updated_at: datetime
 
@@ -135,6 +152,10 @@ class TripResponse(BaseModel):
             reminders=trip.reminders,
             reminder_time=trip.reminder_time,
             timezone=trip.timezone,
+            budget=trip.budget,
+            budget_currency=trip.budget_currency,
+            spent=trip.spent,
+            expense_count=trip.expense_count,
             created_at=trip.created_at,
             updated_at=trip.updated_at,
         )
@@ -166,6 +187,14 @@ class CreateTripRequest(BaseModel):
     timezone: TimeZoneName | None = Field(
         default=None, description="Reminder time zone; the user's zone if omitted."
     )
+    budget: Amount | None = Field(default=None, description="Set with `budget_currency`.")
+    budget_currency: Currency | None = None
+
+    @model_validator(mode="after")
+    def _check_budget(self) -> Self:
+        if (self.budget is None) != (self.budget_currency is None):
+            raise ValueError("budget and budget_currency are both set or both null")
+        return self
 
     def to_draft(self, default_timezone: str | None) -> TripDraft:
         return TripDraft(
@@ -176,6 +205,11 @@ class CreateTripRequest(BaseModel):
             reminders=self.reminders,
             reminder_time=self.reminder_time or DEFAULT_REMINDER_TIME,
             timezone=self.timezone or default_timezone or "UTC",
+            budget=(
+                (self.budget, self.budget_currency)
+                if self.budget is not None and self.budget_currency is not None
+                else None
+            ),
         )
 
 
@@ -192,10 +226,18 @@ class UpdateTripRequest(BaseModel):
     reminders: bool | None = None
     reminder_time: time | None = None
     timezone: TimeZoneName | None = None
+    budget: Amount | None = Field(
+        default=None, description="Sent with `budget_currency`; both null clear the budget."
+    )
+    budget_currency: Currency | None = None
 
     @model_validator(mode="after")
     def _check_fields(self) -> Self:
-        _require_values(self, {"start_on", "end_on"})
+        _require_values(self, {"start_on", "end_on", "budget", "budget_currency"})
+        if len(self.model_fields_set & {"budget", "budget_currency"}) == 1:
+            raise ValueError("send budget and budget_currency together")
+        if (self.budget is None) != (self.budget_currency is None):
+            raise ValueError("budget and budget_currency are both set or both null")
         dates = self.model_fields_set & {"start_on", "end_on"}
         if len(dates) == 1:
             raise ValueError("send start_on and end_on together")
@@ -216,6 +258,15 @@ class UpdateTripRequest(BaseModel):
             reminders=self.reminders if self.reminders is not None else UNSET,
             reminder_time=self.reminder_time if self.reminder_time is not None else UNSET,
             timezone=self.timezone if self.timezone is not None else UNSET,
+            budget=(
+                (
+                    (self.budget, self.budget_currency)
+                    if self.budget is not None and self.budget_currency is not None
+                    else None
+                )
+                if "budget" in self.model_fields_set
+                else UNSET
+            ),
         )
 
 
@@ -550,4 +601,113 @@ class UpdateTripBookingRequest(BaseModel):
             location=self.location if self.location is not None else UNSET,
             note=self.note if self.note is not None else UNSET,
             document_id=self.document_id if "document_id" in fields else UNSET,
+        )
+
+
+class TripExpenseResponse(BaseModel):
+    """A Finance expense or refund counted towards the trip."""
+
+    transaction_id: uuid.UUID
+    type: str = Field(description="`expense` or `refund` (a refund takes its amount back off).")
+    amount: int = Field(description="Minor units, always positive.")
+    currency: Currency
+    occurred_on: date
+    description: str
+    category_id: uuid.UUID | None
+    category_name: str | None = Field(description="Null without a category.")
+    account_id: uuid.UUID
+    account_name: str
+
+    @classmethod
+    def of(cls, expense: TripExpense) -> "TripExpenseResponse":
+        return cls(
+            transaction_id=expense.transaction_id,
+            type=expense.type,
+            amount=expense.amount,
+            currency=expense.currency,
+            occurred_on=expense.occurred_on,
+            description=expense.description,
+            category_id=expense.category_id,
+            category_name=expense.category_name,
+            account_id=expense.account_id,
+            account_name=expense.account_name,
+        )
+
+
+class TripCurrencyTotalResponse(BaseModel):
+    currency: Currency
+    spent: int = Field(description="Expenses less refunds, in minor units; may be negative.")
+
+    @classmethod
+    def of(cls, total: CurrencyTotal) -> "TripCurrencyTotalResponse":
+        return cls(currency=total.currency, spent=total.spent)
+
+
+class TripCategoryTotalResponse(BaseModel):
+    category_id: uuid.UUID | None
+    name: str | None = Field(description="Null for expenses without a category.")
+    spent: int
+
+    @classmethod
+    def of(cls, total: CategoryTotal) -> "TripCategoryTotalResponse":
+        return cls(category_id=total.category_id, name=total.name, spent=total.spent)
+
+
+class TripSpendingResponse(BaseModel):
+    budget: int | None
+    budget_currency: Currency | None
+    totals: list[TripCurrencyTotalResponse] = Field(
+        description="Per currency, never converted: the budget's first, then by most spent."
+    )
+    categories: list[TripCategoryTotalResponse] = Field(
+        description="Per category in the first currency of `totals`, by most spent."
+    )
+    expenses: list[TripExpenseResponse] = Field(description="Newest first.")
+
+    @classmethod
+    def of(cls, spending: TripSpending) -> "TripSpendingResponse":
+        return cls(
+            budget=spending.budget,
+            budget_currency=spending.budget_currency,
+            totals=[TripCurrencyTotalResponse.of(total) for total in spending.totals],
+            categories=[TripCategoryTotalResponse.of(total) for total in spending.categories],
+            expenses=[TripExpenseResponse.of(expense) for expense in spending.expenses],
+        )
+
+
+class TripExpenseSuggestionsResponse(BaseModel):
+    expenses: list[TripExpenseResponse] = Field(
+        description="Expenses and refunds from the day before the trip to the day after it "
+        "that count towards no trip yet, newest first."
+    )
+
+
+class AddTripExpensesRequest(BaseModel):
+    """Count existing Finance expenses or refunds towards the trip."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    transaction_ids: list[uuid.UUID] = Field(min_length=1, max_length=MAX_TRIP_EXPENSES)
+
+
+class RecordTripExpenseRequest(BaseModel):
+    """Record a new expense in Finance and count it towards the trip."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    account_id: uuid.UUID = Field(description="An account in this workspace; sets the currency.")
+    amount: Amount
+    occurred_on: date
+    description: Description
+    category_id: uuid.UUID | None = Field(default=None, description="An expense category.")
+    notes: Notes = ""
+
+    def to_draft(self) -> ExpenseDraft:
+        return ExpenseDraft(
+            account_id=self.account_id,
+            amount=self.amount,
+            occurred_on=self.occurred_on,
+            description=self.description,
+            category_id=self.category_id,
+            notes=self.notes,
         )
