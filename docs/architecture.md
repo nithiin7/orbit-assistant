@@ -2134,8 +2134,8 @@ don't show on the offline map.
 ## Trips
 
 `/trips` (Collections): trips with dates, destinations taken from Places, a day-by-day
-itinerary, a packing list, and bookings with their tickets in Documents, on the calendar and
-with a reminder. Workspace-wide, like Places.
+itinerary, a packing list, bookings with their tickets in Documents, and a budget with its
+expenses in Finance, on the calendar and with a reminder. Workspace-wide, like Places.
 
 ### Data
 
@@ -2161,6 +2161,12 @@ Migration `0060`, three new tables (RLS on PostgreSQL); no existing table change
 - `0062` also adds `reminders`, `reminder_time`, and `timezone` to `trips` (plain `ADD COLUMN`
   with defaults, no rebuild), `trip_id` to `reminders`, and `trip_id` to `record_links`. On
   SQLite the last two rebuild `reminders` and `record_links` in batch mode, with foreign keys off.
+- `0063` adds a nullable `budget` (minor units) and `budget_currency` to `trips` (plain
+  `ADD COLUMN`, no rebuild; set together or not at all, checked by the API) and
+  `trip_transactions`: a link from a trip to a Finance expense or refund. Composite keys to
+  `trips` and to `finance_transactions(id, workspace_id)`, both `CASCADE`, so deleting either
+  side removes only the link; a transaction counts towards at most one trip (unique
+  `transaction_id`). No column on `finance_transactions`. At most 500 per trip.
 
 ### API
 
@@ -2172,9 +2178,22 @@ list are skipped; returns the whole list), `PUT …/packed` (tick or clear every
 DELETE one. `…/{trip}/bookings` CRUD (by start day, untimed first); `GET …/trips/bookings`
 lists every trip's bookings with the trip's name, for the calendar. A trip carries
 `itinerary_count`, `packing_total`, `packing_packed`, and `booking_count` for cards and the rail,
-and `reminders`, `reminder_time`, and `timezone` (the user's zone when not given). Unknown or
-foreign trips, places, items, and documents are 404; a place or packing name already on
-the trip, or a full trip, 409.
+and `reminders`, `reminder_time`, and `timezone` (the user's zone when not given), and `budget`,
+`budget_currency`, `spent` (expenses less refunds in the budget's currency; 0 without a budget),
+and `expense_count`.
+
+`…/{trip}/spending` returns the budget, totals per currency (never converted; the budget's
+first, then by most spent), totals per category in the first currency, and the expenses newest
+first. `POST …/spending` records a new expense in Finance (`FinanceService.create` in the same
+transaction as the link, so Finance's rules apply: an account in the workspace, an expense
+category) and links it; `POST …/spending/expenses` links existing expenses or refunds (idempotent
+for ones already on this trip); `GET …/spending/suggestions` lists unlinked expenses and refunds
+from the day before the trip to the day after it (none without dates); `DELETE
+…/spending/{transaction}` unlinks one and keeps the transaction. Each returns the new summary.
+
+Unknown or foreign trips, places, items, documents, and transactions are 404 (income and
+transfers too: they aren't spending); a place or packing name already on the trip, an expense
+already on another trip, or a full trip, 409.
 
 ### Reminder
 
@@ -2199,14 +2218,19 @@ start day marked with the trip's day or "Before the trip", confirmation codes, a
 ticket in Documents; the form names start and end per kind, such as Check-in and Check-out), and
 Packing (progress ring, a card per category with quick add such as "3 t-shirts", starter lists in
 `lib/trips/packing.ts`, copy from another trip, tick all or clear every tick; ticking is
-optimistic). The trip form sets the reminder (on or off, and its time); the overview has a
-Related list (links to tasks, notes, and documents). Phase (`idea`, `upcoming`, `ongoing`, `past`) and the countdown come
+optimistic), and Budget (`trip-budget.tsx`: a ring of spent against the budget with what's left
+or over, other currencies listed apart, expenses with Remove from trip, bars by category; Record
+expense opens a form that saves to Finance, paid from the default account unless another is
+chosen, and Add from Finance picks from the suggestions). The trip form sets the reminder (on or
+off, and its time) and the budget (amount and currency); the overview has Budget and Related
+cards (links to tasks, notes, and documents). Phase (`idea`, `upcoming`, `ongoing`, `past`) and the countdown come
 from the dates and today in `lib/trips`.
 
 ### Backup and search
 
-Module `trips`: all five tables, JSON/CSV. Destinations need their places, so back up Places
-with Trips. Universal search: name and note (status `idea` or `planned`).
+Module `trips`: all six tables, JSON/CSV. Destinations need their places and expenses their
+transactions, so back up Places and Finance with Trips; a link whose transaction is missing is
+skipped on restore. Universal search: name and note (status `idea` or `planned`).
 
 ### Across Orbit
 
@@ -2219,7 +2243,8 @@ with Trips. Universal search: name and note (status `idea` or `planned`).
 
 ### Limitations
 
-Planned next: a trip budget linked to Finance. No map of a trip's route yet.
+No map of a trip's route yet. Spending in other currencies isn't converted to the budget's.
+Expenses aren't linked to a trip automatically, and a split expense counts in full.
 
 ## People
 
