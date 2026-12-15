@@ -2240,10 +2240,30 @@ skipped on restore. Universal search: name and note (status `idea` or `planned`)
   day, their time in the title, because their times have no zone. They open the trip.
 - **Links:** a trip is a link subject like a person, place, or savings goal, so tasks, notes, and
   documents (such as a visa) can be related to it.
+- **Map:** the overview's Destinations card draws the route on the Places map (`WorldMap` with
+  `route`: pins in order joined by a line, zoomed to them, not clustered) once a destination has a
+  position; online tiles only with Places' online maps on.
+- **Dashboard:** a Trips widget (`trips`, off by default): the trip under way or next with its
+  countdown, route, and packing, and the next two after it.
+- **Briefing:** source `trips` (`services/trips/outlook.py`, pure): trips under way and starting
+  within the horizon, and bookings starting today, as names, places, and dates (never codes,
+  notes, or money). The dashboard greeting shows a chip ("Day 2 of Japan", "Japan in 3 days") and
+  today's bookings. The trip reminder counts as shown by the section. An AI summary sees the
+  section only with the `trips` AI module.
+- **AI:** a `trips` AI module (off by default). The assistant routes trip questions ("trip",
+  "flight", "hotel", "packing", …) to a block of trips under way, coming up (with their bookings'
+  kind, title, day, time, and location), ideas, and recent past trips; budgets and spending only
+  when `finance` is readable too. The agent's `get_trips` reads the same block. `POST
+/workspaces/{id}/ai/trips/{trip}/packing` suggests up to 25 things to pack that aren't on the list
+  (`services/ai/trips_assist.py`): the model sees the trip's months and length, its destinations,
+  its booking kinds, and the list's labels, never its name, note, booking details, or budget.
+  Nothing is saved: Packing's "Suggest with AI" opens the ideas ticked, and the ones kept are added
+  through the bulk add.
 
 ### Limitations
 
-No map of a trip's route yet. Spending in other currencies isn't converted to the budget's.
+The route map is straight lines between stops, not travel routes. No weather. Spending in other
+currencies isn't converted to the budget's.
 Expenses aren't linked to a trip automatically, and a split expense counts in full.
 
 ## People
@@ -3679,6 +3699,7 @@ idempotency, always-asks, whether it sends record content to the AI provider, an
 | Documents        | `search_documents`, `get_document` (no reference numbers), `summarize_document`, `extract_document_details` (AI)                                      | `update_document_details` (medium; descriptive fields only)              |
 | Finance          | `get_accounts`, `get_transactions`, `get_finance_summary`, `get_spending` (any dates, categories, comparison), `get_budgets`, `get_upcoming_payments` | `add_transaction` (high; always asks; agent runs only)                   |
 | People           | `get_person_history` (parts gated by Calendar, Notes, Finance)                                                                                        | `add_person` (low; needs no AI permission)                               |
+| Trips            | `get_trips` (no confirmation codes; budgets only with Finance readable)                                                                               | none                                                                     |
 | Habits, health   | `get_habit_progress`, `get_workout_history`, `get_health_summary` (owner only)                                                                        | `create_habit`, `log_water`, `log_weight`, `log_activity` (low)          |
 | Shopping, places |                                                                                                                                                       | `add_shopping_item`, `add_place` (low)                                   |
 | Saved, watchlist |                                                                                                                                                       | `save_link`, `add_watch_item` (low)                                      |
