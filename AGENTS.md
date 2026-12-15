@@ -16,7 +16,7 @@ Excel, or CSV, reviewed before anything is saved; AI category suggestions, appli
 accepted); notes; calendar (RFC 5545);
 habits and routines; documents vault; health and fitness (per person); saved links (`/saved`,
 "bookmarks" in code; opt-in previews); watchlist (opt-in TMDB); places (world map; opt-in online
-maps and Nominatim); trips (dates, destinations from Places, a day-by-day itinerary); garage (vehicles per person: papers with renewal reminders, services, fuel, a 3D view); people (birthdays, anniversaries, managed reminders; money owed, shares split from expenses;
+maps and Nominatim); trips (dates, destinations from Places, a day-by-day itinerary, a packing list); garage (vehicles per person: papers with renewal reminders, services, fuel, a 3D view); people (birthdays, anniversaries, managed reminders; money owed, shares split from expenses;
 gift ideas on shopping lists; dates on the calendar and in the briefing); achievements and XP store (`/profile`, per person); dashboard; daily
 briefing (structured API; AI summary in the dashboard greeting); weekly review (in the dashboard
 greeting: look back, clean up, look ahead, up to three priorities pinned to the dashboard and briefing; optional

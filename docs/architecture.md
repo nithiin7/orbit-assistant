@@ -2133,8 +2133,8 @@ don't show on the offline map.
 
 ## Trips
 
-`/trips` (Collections): trips with dates, destinations taken from Places, and a day-by-day
-itinerary. Workspace-wide, like Places.
+`/trips` (Collections): trips with dates, destinations taken from Places, a day-by-day
+itinerary, and a packing list. Workspace-wide, like Places.
 
 ### Data
 
@@ -2148,30 +2148,42 @@ Migration `0060`, three new tables (RLS on PostgreSQL); no existing table change
 - `trip_itinerary_items`: day, optional start and end time (end only with a start, not before
   it), title, location (free text), note. The day must fall within the trip's dates when set;
   items left outside by a date change are kept and shown apart. At most 500 per trip.
+- `trip_packing_items` (migration `0061`): label, category (`clothes`, `toiletries`,
+  `documents`, `electronics`, `health`, `other`), quantity 1–99, packed, `position` in the order
+  added. Names are unique per trip ignoring case and spacing. At most 300 per trip.
 
 ### API
 
 `/workspaces/{id}/trips`: list (dated by start, then ideas newest first), create, get, patch
 (dates change as a pair), delete. `…/{trip}/destinations` (POST a `place_id`; `PUT …/order` with
-every destination once; DELETE one) returns the trip. `…/{trip}/itinerary` CRUD. Unknown or
-foreign trips, places, and items are 404; a place already on the trip or a full trip 409.
+every destination once; DELETE one) returns the trip. `…/{trip}/itinerary` CRUD.
+`…/{trip}/packing`: list, add one, `POST …/bulk` (starter lists and copies; names already on the
+list are skipped; returns the whole list), `PUT …/packed` (tick or clear everything), PATCH and
+DELETE one. A trip carries `itinerary_count`, `packing_total`, and `packing_packed` for cards and
+the rail. Unknown or foreign trips, places, and items are 404; a place or packing name already on
+the trip, or a full trip, 409.
 
 ### Web
 
-`components/trips/`: the list (hero with the next trip, then Coming up, Ideas, Past) and
-`/trips/[tripId]` with rail `?view=` Overview (summary, destinations with move up/down and remove;
-add from your places or a new place through the Places dialog) and Itinerary (every day of the
-trip, untimed items first). Phase (`idea`, `upcoming`, `ongoing`, `past`) and the countdown come
+`components/trips/`: the list (a spotlight on the next trip with its countdown and itinerary and
+packing meters, Coming up as cover cards, and a side column with travel stats, Ideas, and Past
+trips) and `/trips/[tripId]`: a cover in the trip's colour (`tripTone`, stable per id) with dates,
+countdown, and route, then rail `?view=` Overview (route timeline with move up/down and remove;
+add from your places or a new place through the Places dialog; packing and itinerary summaries),
+Itinerary (a day strip, every day of the trip with untimed items first, quick add per day), and
+Packing (progress ring, a card per category with quick add such as "3 t-shirts", starter lists in
+`lib/trips/packing.ts`, copy from another trip, tick all or clear every tick; ticking is
+optimistic). Phase (`idea`, `upcoming`, `ongoing`, `past`) and the countdown come
 from the dates and today in `lib/trips`.
 
 ### Backup and search
 
-Module `trips`: all three tables, JSON/CSV. Destinations need their places, so back up Places
+Module `trips`: all four tables, JSON/CSV. Destinations need their places, so back up Places
 with Trips. Universal search: name and note (status `idea` or `planned`).
 
 ### Limitations
 
-Planned next: packing lists, bookings with tickets from Documents, calendar items, a trip
+Planned next: bookings with tickets from Documents, calendar items, a trip
 reminder, and a trip budget linked to Finance. No map of a trip's route yet.
 
 ## People
