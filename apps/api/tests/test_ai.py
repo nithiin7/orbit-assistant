@@ -717,20 +717,34 @@ def test_search_without_embeddings_is_keyword_only(
 # Assist
 
 
-def test_note_action_items_become_task_proposals(
+def test_note_actions_summarize_and_propose_tasks_reminders_and_events(
     client: TestClient, ada: Headers, ws: str, fake: FakeProviderFactory
 ) -> None:
     enable(client, ada)
     note = ok(
         client.post(
             f"{ws}/notes",
-            json={"title": "Standup", "text": "Send the deck. Book a room."},
+            json={"title": "Standup", "text": "Send the deck. Dentist Friday 10:00."},
             headers=ada,
         ),
         201,
     )
+    soon = (utc_today() + timedelta(days=3)).isoformat()
+    past = (utc_today() - timedelta(days=3)).isoformat()
     fake.state.script = lambda r: json.dumps(
-        {"items": [{"title": "Send the deck"}, {"title": "Book a room", "due_date": None}]}
+        {
+            "summary": "A quick standup.",
+            "tasks": [{"title": "Send the deck", "due_date": None}, {"title": ""}],
+            "reminders": [
+                {"title": "Call the bank", "date": soon, "time": None},
+                {"title": "Too late", "date": past, "time": "09:00"},
+            ],
+            "events": [
+                {"title": "Dentist", "date": soon, "start_time": "10:00", "end_time": None},
+                {"title": "Offsite", "date": soon, "start_time": None, "location": "Pune"},
+                {"title": "Garbled", "date": "next friday"},
+            ],
+        }
     )
     result = ok(
         client.post(
@@ -739,10 +753,47 @@ def test_note_action_items_become_task_proposals(
             headers=ada,
         )
     )
-    assert [p["payload"]["title"] for p in result["proposals"]] == ["Send the deck", "Book a room"]
-    assert all(p["status"] == "pending" for p in result["proposals"])
+    assert result["text"] == "A quick standup."
+    proposals = result["proposals"]
+    assert [(p["kind"], p["payload"]["title"]) for p in proposals] == [
+        ("create_task", "Send the deck"),
+        ("create_reminder", "Call the bank"),
+        ("create_event", "Dentist"),
+        ("create_event", "Offsite"),
+    ]
+    assert all(p["status"] == "pending" for p in proposals)
+    reminder, dentist, offsite = (p["payload"] for p in proposals[1:])
+    assert reminder["time_of_day"].startswith("09:00")
+    assert (dentist["start"], dentist["end"]) == (f"{soon}T10:00:00", f"{soon}T11:00:00")
+    assert not dentist.get("all_day")
+    assert offsite["all_day"] is True
+    assert offsite["location"] == "Pune"
+    assert proposals[0]["payload"]["description"] == "From the note “Standup”."
     assert result["citations"][0]["ref"]["title"] == "Standup"
     assert fake.state.requests[-1].json_mode is True
+    # Nothing exists until it's approved.
+    assert ok(client.get(f"{ws}/tasks", headers=ada))["total"] == 0
+    ok(client.post(f"{ws}/ai/proposals/{proposals[2]['id']}/approve", headers=ada))
+    assert [e["title"] for e in ok(client.get(f"{ws}/calendar/events", headers=ada))["events"]] == [
+        "Dentist"
+    ]
+
+
+def test_note_actions_say_when_there_is_nothing_to_do(
+    client: TestClient, ada: Headers, ws: str, fake: FakeProviderFactory
+) -> None:
+    enable(client, ada)
+    note = ok(client.post(f"{ws}/notes", json={"title": "Poem", "text": "Rain."}, headers=ada), 201)
+    fake.state.script = lambda r: json.dumps({"summary": "A short poem."})
+    result = ok(
+        client.post(
+            f"{ws}/ai/assist",
+            json={"kind": "note_action_items", "target_id": note["id"]},
+            headers=ada,
+        )
+    )
+    assert result["proposals"] == []
+    assert result["text"] == "A short poem.\n\nNo tasks, reminders, or dates found in this note."
 
 
 def food_json(**fields: Any) -> Json:

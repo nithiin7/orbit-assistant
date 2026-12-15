@@ -11645,6 +11645,672 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/medications/day": {
+      "get": {
+        "tags": [
+          "medications"
+        ],
+        "summary": "Get a day's doses",
+        "description": "The scheduled doses on a day by time, with their state, and the as-needed medications\nwith the doses taken that day.",
+        "operationId": "get_day_api_v1_workspaces__workspace_id__medications_day_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Today in the user's zone if omitted.",
+              "title": "Date"
+            },
+            "description": "Today in the user's zone if omitted."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationDayResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, medication, or dose is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/medications/history": {
+      "get": {
+        "tags": [
+          "medications"
+        ],
+        "summary": "Get adherence over a range",
+        "operationId": "get_history_api_v1_workspaces__workspace_id__medications_history_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Inclusive; at most 366 days after `start`.",
+              "title": "End"
+            },
+            "description": "Inclusive; at most 366 days after `start`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationHistoryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, medication, or dose is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/medications": {
+      "get": {
+        "tags": [
+          "medications"
+        ],
+        "summary": "List your medications",
+        "operationId": "list_medications_api_v1_workspaces__workspace_id__medications_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "List stopped medications instead.",
+              "default": false,
+              "title": "Archived"
+            },
+            "description": "List stopped medications instead."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, medication, or dose is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "medications"
+        ],
+        "summary": "Add a medication",
+        "operationId": "create_medication_api_v1_workspaces__workspace_id__medications_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMedicationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationSummaryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, medication, or dose is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/medications/{medication_id}": {
+      "get": {
+        "tags": [
+          "medications"
+        ],
+        "summary": "Get a medication",
+        "operationId": "get_medication_api_v1_workspaces__workspace_id__medications__medication_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "medication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The medication's ID.",
+              "title": "Medication Id"
+            },
+            "description": "The medication's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationSummaryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, medication, or dose is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "medications"
+        ],
+        "summary": "Update or stop a medication",
+        "operationId": "update_medication_api_v1_workspaces__workspace_id__medications__medication_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "medication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The medication's ID.",
+              "title": "Medication Id"
+            },
+            "description": "The medication's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMedicationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationSummaryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, medication, or dose is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "medications"
+        ],
+        "summary": "Delete a medication",
+        "description": "Deletes its doses and reminder too. To keep the history, stop it instead.",
+        "operationId": "delete_medication_api_v1_workspaces__workspace_id__medications__medication_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "medication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The medication's ID.",
+              "title": "Medication Id"
+            },
+            "description": "The medication's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, medication, or dose is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/medications/{medication_id}/refill": {
+      "post": {
+        "tags": [
+          "medications"
+        ],
+        "summary": "Add to a medication's stock",
+        "operationId": "refill_medication_api_v1_workspaces__workspace_id__medications__medication_id__refill_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "medication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The medication's ID.",
+              "title": "Medication Id"
+            },
+            "description": "The medication's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefillMedicationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationSummaryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, medication, or dose is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/medications/{medication_id}/doses": {
+      "post": {
+        "tags": [
+          "medications"
+        ],
+        "summary": "Log a dose taken or skipped",
+        "description": "Taking a dose lowers tracked stock. Logging a scheduled dose again replaces the earlier\nlog.",
+        "operationId": "log_dose_api_v1_workspaces__workspace_id__medications__medication_id__doses_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "medication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The medication's ID.",
+              "title": "Medication Id"
+            },
+            "description": "The medication's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogMedicationDoseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationDoseResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, medication, or dose is not accessible."
+          },
+          "422": {
+            "description": "A value that doesn't fit."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/medications/{medication_id}/doses/{dose_id}": {
+      "delete": {
+        "tags": [
+          "medications"
+        ],
+        "summary": "Undo a logged dose",
+        "description": "A taken dose goes back into stock, and a scheduled one is due again.",
+        "operationId": "delete_dose_api_v1_workspaces__workspace_id__medications__medication_id__doses__dose_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "medication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The medication's ID.",
+              "title": "Medication Id"
+            },
+            "description": "The medication's ID."
+          },
+          {
+            "name": "dose_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The dose's ID.",
+              "title": "Dose Id"
+            },
+            "description": "The dose's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, medication, or dose is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/reminders": {
       "get": {
         "tags": [
@@ -56225,6 +56891,199 @@
         "title": "CreateLoanRequest",
         "description": "Track a loan. Orbit creates a `loan` account for it whose opening balance is the\noutstanding principal (owed), and generates the installments still ahead."
       },
+      "CreateMedicationRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "strength": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Strength",
+            "description": "Free text such as `500 mg`.",
+            "default": ""
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "tablet",
+              "capsule",
+              "ml",
+              "drop",
+              "puff",
+              "application",
+              "injection",
+              "patch",
+              "unit"
+            ],
+            "title": "Unit",
+            "default": "tablet"
+          },
+          "dose_milli": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Dose Milli",
+            "description": "One dose: 1 tablet is 1000.",
+            "default": 1000
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Instructions",
+            "description": "Such as `after food`.",
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "as_needed"
+            ],
+            "title": "Kind",
+            "description": "`scheduled` at set times on chosen days, or `as_needed`.",
+            "default": "scheduled"
+          },
+          "times": {
+            "items": {
+              "type": "string",
+              "format": "time"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Times",
+            "description": "Scheduled only."
+          },
+          "weekdays": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri",
+                    "sat",
+                    "sun"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekdays",
+            "description": "Scheduled only; every day if omitted. Must be omitted or empty when taken as needed."
+          },
+          "max_per_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Per Day",
+            "description": "As needed only: a guide shown when logging, never enforced."
+          },
+          "start_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start On",
+            "description": "Today if omitted."
+          },
+          "end_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End On",
+            "description": "The last day, for a course."
+          },
+          "stock_milli": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "description": "Units left, in thousandths of the unit."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Milli",
+            "description": "Null to not track stock."
+          },
+          "refill_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Refill Days",
+            "description": "Flag low stock when this many days of supply are left.",
+            "default": 7
+          },
+          "reminders": {
+            "type": "boolean",
+            "title": "Reminders",
+            "description": "Remind at each scheduled dose.",
+            "default": true
+          },
+          "show_name": {
+            "type": "boolean",
+            "title": "Show Name",
+            "description": "Name the medication in reminders; otherwise they say only that a dose is due.",
+            "default": false
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "The zone the times are in; the user's zone if omitted."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CreateMedicationRequest"
+      },
       "CreateNoteRequest": {
         "properties": {
           "title": {
@@ -66610,6 +67469,81 @@
         ],
         "title": "LogMealRequest"
       },
+      "LogMedicationDoseRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "taken",
+              "skipped"
+            ],
+            "title": "Status",
+            "default": "taken"
+          },
+          "scheduled_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled On"
+          },
+          "scheduled_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled Time"
+          },
+          "taken_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken At",
+            "description": "Now if omitted."
+          },
+          "amount_milli": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Thousandths of the unit: 1.5 tablets is 1500."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Milli",
+            "description": "One dose if omitted; ignored when skipped."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LogMedicationDoseRequest",
+        "description": "A scheduled dose names its slot (`scheduled_on` and `scheduled_time`); logging the same\nslot again replaces the earlier log. Without a slot it's an as-needed or extra dose."
+      },
       "LogSessionRequest": {
         "properties": {
           "name": {
@@ -67191,6 +68125,509 @@
           "updated_at"
         ],
         "title": "MeasurementResponse"
+      },
+      "MedicationAdherenceDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "scheduled": {
+            "type": "integer",
+            "title": "Scheduled"
+          },
+          "taken": {
+            "type": "integer",
+            "title": "Taken"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "missed": {
+            "type": "integer",
+            "title": "Missed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "scheduled",
+          "taken",
+          "skipped",
+          "missed"
+        ],
+        "title": "MedicationAdherenceDay"
+      },
+      "MedicationAsNeededResponse": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/MedicationSummaryResponse"
+          },
+          "doses": {
+            "items": {
+              "$ref": "#/components/schemas/MedicationDoseResponse"
+            },
+            "type": "array",
+            "title": "Doses",
+            "description": "Doses taken that day."
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "doses"
+        ],
+        "title": "MedicationAsNeededResponse"
+      },
+      "MedicationDayResponse": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/MedicationSlotResponse"
+            },
+            "type": "array",
+            "title": "Slots",
+            "description": "Scheduled doses, by time."
+          },
+          "as_needed": {
+            "items": {
+              "$ref": "#/components/schemas/MedicationAsNeededResponse"
+            },
+            "type": "array",
+            "title": "As Needed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "slots",
+          "as_needed"
+        ],
+        "title": "MedicationDayResponse"
+      },
+      "MedicationDoseResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "medication_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Medication Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "taken",
+              "skipped"
+            ],
+            "title": "Status"
+          },
+          "scheduled_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled On",
+            "description": "Null for an as-needed or extra dose."
+          },
+          "scheduled_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled Time"
+          },
+          "taken_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Taken At"
+          },
+          "amount_milli": {
+            "type": "integer",
+            "title": "Amount Milli",
+            "description": "0 when skipped."
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "medication_id",
+          "status",
+          "scheduled_on",
+          "scheduled_time",
+          "taken_at",
+          "amount_milli",
+          "note",
+          "created_at"
+        ],
+        "title": "MedicationDoseResponse"
+      },
+      "MedicationHistoryResponse": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/MedicationAdherenceDay"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Scheduled doses per day and how many were taken, skipped, or missed; today's doses still due or ahead count as scheduled only."
+          },
+          "doses": {
+            "items": {
+              "$ref": "#/components/schemas/MedicationDoseResponse"
+            },
+            "type": "array",
+            "title": "Doses",
+            "description": "Every dose logged in the range."
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "doses"
+        ],
+        "title": "MedicationHistoryResponse"
+      },
+      "MedicationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "strength": {
+            "type": "string",
+            "title": "Strength",
+            "description": "Empty when not given."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "tablet",
+              "capsule",
+              "ml",
+              "drop",
+              "puff",
+              "application",
+              "injection",
+              "patch",
+              "unit"
+            ],
+            "title": "Unit"
+          },
+          "dose_milli": {
+            "type": "integer",
+            "title": "Dose Milli"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "as_needed"
+            ],
+            "title": "Kind"
+          },
+          "times": {
+            "items": {
+              "type": "string",
+              "format": "time"
+            },
+            "type": "array",
+            "title": "Times",
+            "description": "Local times, sorted; empty when taken as needed."
+          },
+          "weekdays": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ]
+            },
+            "type": "array",
+            "title": "Weekdays",
+            "description": "Empty when taken as needed."
+          },
+          "max_per_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Per Day"
+          },
+          "start_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Start On"
+          },
+          "end_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End On"
+          },
+          "stock_milli": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Milli",
+            "description": "Null when stock isn't tracked."
+          },
+          "refill_days": {
+            "type": "integer",
+            "title": "Refill Days"
+          },
+          "reminders": {
+            "type": "boolean",
+            "title": "Reminders"
+          },
+          "show_name": {
+            "type": "boolean",
+            "title": "Show Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "strength",
+          "unit",
+          "dose_milli",
+          "instructions",
+          "notes",
+          "kind",
+          "times",
+          "weekdays",
+          "max_per_day",
+          "start_on",
+          "end_on",
+          "stock_milli",
+          "refill_days",
+          "reminders",
+          "show_name",
+          "timezone",
+          "archived_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "MedicationResponse"
+      },
+      "MedicationSlotResponse": {
+        "properties": {
+          "medication_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Medication Id"
+          },
+          "scheduled_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Scheduled On"
+          },
+          "scheduled_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Scheduled Time"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "The dose's time in UTC."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "taken",
+              "skipped",
+              "due",
+              "missed",
+              "upcoming"
+            ],
+            "title": "Status",
+            "description": "`taken` or `skipped` when logged; otherwise `due` once its time passed today, `missed` once its day ended, or `upcoming`."
+          },
+          "dose": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MedicationDoseResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "medication_id",
+          "scheduled_on",
+          "scheduled_time",
+          "at",
+          "status",
+          "dose"
+        ],
+        "title": "MedicationSlotResponse"
+      },
+      "MedicationSummaryResponse": {
+        "properties": {
+          "medication": {
+            "$ref": "#/components/schemas/MedicationResponse"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "description": "Started, not past its end date, and not stopped."
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left",
+            "description": "Whole days the stock lasts on the schedule; null without stock or when taken as needed."
+          },
+          "low_stock": {
+            "type": "boolean",
+            "title": "Low Stock",
+            "description": "Less than one dose left, or at most `refill_days` of supply."
+          },
+          "next_dose_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Dose At",
+            "description": "The next scheduled dose not logged yet."
+          },
+          "taken_today": {
+            "type": "integer",
+            "title": "Taken Today",
+            "description": "Doses taken today in the medication's zone."
+          }
+        },
+        "type": "object",
+        "required": [
+          "medication",
+          "active",
+          "days_left",
+          "low_stock",
+          "next_dose_at",
+          "taken_today"
+        ],
+        "title": "MedicationSummaryResponse"
+      },
+      "MedicationsResponse": {
+        "properties": {
+          "medications": {
+            "items": {
+              "$ref": "#/components/schemas/MedicationSummaryResponse"
+            },
+            "type": "array",
+            "title": "Medications"
+          }
+        },
+        "type": "object",
+        "required": [
+          "medications"
+        ],
+        "title": "MedicationsResponse"
       },
       "MessageDetailResponse": {
         "properties": {
@@ -71876,6 +73313,23 @@
         ],
         "title": "RecurringPaymentResponse"
       },
+      "RefillMedicationRequest": {
+        "properties": {
+          "amount_milli": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Milli",
+            "description": "Units added, in thousandths: 30 tablets is 30000."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount_milli"
+        ],
+        "title": "RefillMedicationRequest"
+      },
       "RegisterAppLockDeviceRequest": {
         "properties": {
           "credential": {
@@ -71990,10 +73444,11 @@
               "document",
               "person",
               "vehicle",
-              "trip"
+              "trip",
+              "medication"
             ],
             "title": "Kind",
-            "description": "`loan`, `recurring_payment` for a subscription or bill, `deposit` for a fixed or recurring deposit's maturity, `calendar_alert` for one of a calendar event's alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder time (`id` is the reminder time's), `document` for a document's expiry, renewal, and review alerts (`id` is the document's), `person` for a person's birthday, anniversary, and other dates (`id` is the person's), or `vehicle` for a vehicle's paper renewals and next service (`id` is the vehicle's)."
+            "description": "`loan`, `recurring_payment` for a subscription or bill, `deposit` for a fixed or recurring deposit's maturity, `calendar_alert` for one of a calendar event's alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder time (`id` is the reminder time's), `document` for a document's expiry, renewal, and review alerts (`id` is the document's), `person` for a person's birthday, anniversary, and other dates (`id` is the person's), `vehicle` for a vehicle's paper renewals and next service (`id` is the vehicle's), `trip` for a trip's start and bookings (`id` is the trip's), or `medication` for a medication's next dose (`id` is the medication's)."
           },
           "id": {
             "type": "string",
@@ -82452,6 +83907,264 @@
         "type": "object",
         "title": "UpdateLoanRequest",
         "description": "Change a loan's details or status. `payment_account_id: null` and `reminder: null`\nclear them. Rate and EMI changes go through `/reschedule`."
+      },
+      "UpdateMedicationRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "tablet",
+                  "capsule",
+                  "ml",
+                  "drop",
+                  "puff",
+                  "application",
+                  "injection",
+                  "patch",
+                  "unit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "dose_milli": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "exclusiveMinimum": 0.0,
+                "description": "Thousandths of the unit: 1.5 tablets is 1500."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dose Milli"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "scheduled",
+                  "as_needed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "times": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "time"
+                },
+                "type": "array",
+                "maxItems": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Times"
+          },
+          "weekdays": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri",
+                    "sat",
+                    "sun"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekdays"
+          },
+          "max_per_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Per Day"
+          },
+          "start_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start On"
+          },
+          "end_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End On"
+          },
+          "stock_milli": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "description": "Units left, in thousandths of the unit."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Milli"
+          },
+          "refill_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 0.0,
+                "description": "Flag low stock when this many days of supply are left."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refill Days"
+          },
+          "reminders": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminders"
+          },
+          "show_name": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Name"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateMedicationRequest",
+        "description": "Change some fields. `archived: true` stops the medication: it's hidden and its reminder\nstops, and its doses stay in the history."
       },
       "UpdateNoteRequest": {
         "properties": {

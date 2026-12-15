@@ -299,8 +299,8 @@ export const ASSIST_ACTIONS = {
     { kind: "note_takeaways", label: "Key takeaways", description: "The main points as a list." },
     {
       kind: "note_action_items",
-      label: "Extract tasks",
-      description: "Action items as task drafts to approve.",
+      label: "Summary and actions",
+      description: "A summary, plus tasks, reminders, and dates to approve.",
     },
     { kind: "note_tags", label: "Suggest tags", description: "Tags to add, after you approve." },
     {

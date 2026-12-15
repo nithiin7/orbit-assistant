@@ -82,6 +82,7 @@ _PREFIXES: Final[tuple[tuple[str, Module], ...]] = (
     ("fitness_", "fitness"),
     ("shopping_", "shopping"),
     ("vehicle_", "garage"),
+    ("medication_", "fitness"),
     ("trip_", "trips"),
 )
 
@@ -114,6 +115,8 @@ _EXACT: Final[dict[str, Module]] = {
     "person_dates": "people",
     "person_ledger_entries": "people",
     "vehicles": "garage",
+    # Medications are part of Health.
+    "medications": "fitness",
     "trips": "trips",
 }
 

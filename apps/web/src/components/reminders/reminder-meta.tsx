@@ -8,6 +8,7 @@ import {
   Globe,
   Landmark,
   type LucideIcon,
+  Pill,
   Plane,
   Repeat,
   Repeat2,
@@ -70,7 +71,7 @@ type CommitmentKind = NonNullable<Reminder["commitment"]>["kind"];
 
 /** The module that keeps a managed reminder up to date, by what manages it. */
 export type ManagingModule =
-  "finance" | "calendar" | "habits" | "documents" | "people" | "garage" | "trips";
+  "finance" | "calendar" | "habits" | "documents" | "people" | "garage" | "trips" | "health";
 
 const MANAGING_MODULE: Record<CommitmentKind, ManagingModule> = {
   loan: "finance",
@@ -82,6 +83,7 @@ const MANAGING_MODULE: Record<CommitmentKind, ManagingModule> = {
   person: "people",
   vehicle: "garage",
   trip: "trips",
+  medication: "health",
 };
 
 export const MODULE_LABEL: Record<ManagingModule, string> = {
@@ -92,6 +94,7 @@ export const MODULE_LABEL: Record<ManagingModule, string> = {
   people: "People",
   garage: "Garage",
   trips: "Trips",
+  health: "Health",
 };
 
 const MODULE_ICON: Record<ManagingModule, LucideIcon> = {
@@ -102,6 +105,7 @@ const MODULE_ICON: Record<ManagingModule, LucideIcon> = {
   people: Users,
   garage: Car,
   trips: Plane,
+  health: Pill,
 };
 
 export function managingModule(kind: CommitmentKind): ManagingModule {
@@ -109,7 +113,7 @@ export function managingModule(kind: CommitmentKind): ManagingModule {
 }
 
 /** Marks a reminder another module keeps up to date: Finance, Calendar, Habits, Documents,
- * People, or Garage. */
+ * People, Garage, Trips, or Health. */
 export function ManagedChip({ by }: { by: ManagingModule }) {
   const Icon = MODULE_ICON[by];
   return (
