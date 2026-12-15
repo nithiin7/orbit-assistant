@@ -1,11 +1,15 @@
 import type {
   CreateTripItineraryItemRequest,
+  CreateTripPackingItemRequest,
   CreateTripRequest,
   Trip,
   TripItinerary,
   TripItineraryItem,
+  TripPacking,
+  TripPackingItem,
   Trips,
   UpdateTripItineraryItemRequest,
+  UpdateTripPackingItemRequest,
   UpdateTripRequest,
 } from "@orbit/contracts";
 
@@ -144,4 +148,83 @@ export function deleteItineraryItem(
   itemId: string,
 ) {
   return request<void>(itemPath(workspaceId, tripId, itemId), { method: "DELETE", token });
+}
+
+// Packing
+
+export function listPacking(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  { signal }: Signal = {},
+): Promise<TripPacking> {
+  return request<TripPacking>(tripPath(workspaceId, tripId, "/packing"), { token, signal });
+}
+
+export function createPackingItem(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: CreateTripPackingItemRequest,
+): Promise<TripPackingItem> {
+  return request<TripPackingItem>(tripPath(workspaceId, tripId, "/packing"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Add several things at once; names already on the list are skipped. */
+export function addPackingItems(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  items: CreateTripPackingItemRequest[],
+): Promise<TripPacking> {
+  return request<TripPacking>(tripPath(workspaceId, tripId, "/packing/bulk"), {
+    method: "POST",
+    body: { items },
+    token,
+  });
+}
+
+/** Tick off, or clear, the whole list. */
+export function setAllPacked(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  packed: boolean,
+): Promise<TripPacking> {
+  return request<TripPacking>(tripPath(workspaceId, tripId, "/packing/packed"), {
+    method: "PUT",
+    body: { packed },
+    token,
+  });
+}
+
+function packingPath(workspaceId: string, tripId: string, itemId: string): string {
+  return tripPath(workspaceId, tripId, `/packing/${encodeURIComponent(itemId)}`);
+}
+
+export function updatePackingItem(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  itemId: string,
+  body: UpdateTripPackingItemRequest,
+): Promise<TripPackingItem> {
+  return request<TripPackingItem>(packingPath(workspaceId, tripId, itemId), {
+    method: "PATCH",
+    body,
+    token,
+  });
+}
+
+export function deletePackingItem(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  itemId: string,
+) {
+  return request<void>(packingPath(workspaceId, tripId, itemId), { method: "DELETE", token });
 }

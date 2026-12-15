@@ -16,9 +16,13 @@ import { countryName } from "@/lib/places";
 import {
   itemSchema,
   type ItemValues,
+  LABEL_MAX_LENGTH,
   LOCATION_MAX_LENGTH,
   NAME_MAX_LENGTH,
   NOTE_MAX_LENGTH,
+  PACKING_CATEGORIES,
+  packingSchema,
+  type PackingValues,
   TITLE_MAX_LENGTH,
   tripSchema,
   type TripValues,
@@ -253,6 +257,60 @@ export function DestinationDialog({
         <MapPinPlus aria-hidden="true" />
         Add a new place
       </Button>
+      <FormAlert message={errors.root?.server?.message ?? null} />
+    </DialogShell>
+  );
+}
+
+/** Rename something to pack, or change its category or count. */
+export function PackingItemDialog({ title, initial, onSave, onClose }: DialogProps<PackingValues>) {
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting: saving },
+  } = useForm({ resolver: yupResolver(packingSchema), defaultValues: initial });
+
+  async function save(values: PackingValues, close: () => void) {
+    try {
+      await onSave(values);
+      close();
+    } catch (reason) {
+      setError("root.server", { message: serverMessage(reason) });
+    }
+  }
+
+  return (
+    <DialogShell
+      title={title}
+      busy={saving}
+      onClose={onClose}
+      onSubmit={(event, close) => void handleSubmit((values) => save(values, close))(event)}
+      submitLabel="Save"
+    >
+      <FormField
+        label="Name"
+        autoComplete="off"
+        maxLength={LABEL_MAX_LENGTH}
+        {...register("label")}
+        error={errors.label?.message}
+      />
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]">
+        <SelectField
+          control={control}
+          name="category"
+          label="Category"
+          options={PACKING_CATEGORIES}
+        />
+        <FormField
+          label="How many"
+          inputMode="numeric"
+          autoComplete="off"
+          {...register("quantity")}
+          error={errors.quantity?.message}
+        />
+      </div>
       <FormAlert message={errors.root?.server?.message ?? null} />
     </DialogShell>
   );

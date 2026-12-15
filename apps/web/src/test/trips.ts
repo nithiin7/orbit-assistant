@@ -1,4 +1,4 @@
-import type { Trip, TripDestination, TripItineraryItem } from "@orbit/contracts";
+import type { Trip, TripDestination, TripItineraryItem, TripPackingItem } from "@orbit/contracts";
 
 /** Test data for the Trips views. */
 export function trip(overrides: Partial<Trip> = {}): Trip {
@@ -9,6 +9,9 @@ export function trip(overrides: Partial<Trip> = {}): Trip {
     end_on: "2099-04-03",
     note: "",
     destinations: [],
+    itinerary_count: 0,
+    packing_total: 0,
+    packing_packed: 0,
     created_at: "2026-12-01T00:00:00Z",
     updated_at: "2026-12-01T00:00:00Z",
     ...overrides,
@@ -38,6 +41,20 @@ export function itineraryItem(overrides: Partial<TripItineraryItem> = {}): TripI
     title: "Temple",
     location: "",
     note: "",
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+export function packingItem(overrides: Partial<TripPackingItem> = {}): TripPackingItem {
+  return {
+    id: "k1",
+    trip_id: "t1",
+    label: "Socks",
+    category: "clothes",
+    quantity: 1,
+    packed: false,
     created_at: "2026-12-01T00:00:00Z",
     updated_at: "2026-12-01T00:00:00Z",
     ...overrides,

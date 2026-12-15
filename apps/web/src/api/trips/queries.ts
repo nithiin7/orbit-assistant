@@ -1,7 +1,7 @@
 import { queryOptions, skipToken } from "@tanstack/react-query";
 
 import type { WithToken } from "../client";
-import { getTrip, listItinerary, listTrips } from "./requests";
+import { getTrip, listItinerary, listPacking, listTrips } from "./requests";
 
 /**
  * Cache keys for a workspace's trips. Every key starts with the workspace ID, so one
@@ -14,6 +14,8 @@ export const tripKeys = {
     [...tripKeys.all(workspaceId), "trip", tripId] as const,
   itinerary: (workspaceId: string | null, tripId: string) =>
     [...tripKeys.trip(workspaceId, tripId), "itinerary"] as const,
+  packing: (workspaceId: string | null, tripId: string) =>
+    [...tripKeys.trip(workspaceId, tripId), "packing"] as const,
 };
 
 export function tripsOptions(withToken: WithToken, workspaceId: string | null) {
@@ -46,5 +48,16 @@ export function itineraryOptions(withToken: WithToken, workspaceId: string | nul
         ? skipToken
         : ({ signal }) =>
             withToken((token) => listItinerary(token, workspaceId, tripId, { signal })),
+  });
+}
+
+/** A trip's packing list. */
+export function packingOptions(withToken: WithToken, workspaceId: string | null, tripId: string) {
+  return queryOptions({
+    queryKey: tripKeys.packing(workspaceId, tripId),
+    queryFn:
+      workspaceId === null
+        ? skipToken
+        : ({ signal }) => withToken((token) => listPacking(token, workspaceId, tripId, { signal })),
   });
 }

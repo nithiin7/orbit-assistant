@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
 import { chooseOption } from "@/test/controls";
 import { renderSignedIn } from "@/test/session";
-import { destination, itineraryItem, trip } from "@/test/trips";
+import { destination, itineraryItem, packingItem, trip } from "@/test/trips";
 
 import { TripPanel } from "./trip-view";
 
@@ -48,6 +48,7 @@ function mockTrip(current: () => Trip, extra: Record<string, unknown> = {}) {
     ...session,
     [`GET ${TRIP}`]: () => Response.json(current()),
     [`GET ${TRIP}/itinerary`]: json({ items: [] }),
+    [`GET ${TRIP}/packing`]: json({ items: [] }),
     [`GET ${WS}/places/items`]: json({ places: [tokyo, kyoto] }),
     [`GET ${WS}/places/settings`]: json({
       online_maps: false,
@@ -85,7 +86,8 @@ describe("TripPanel", () => {
     await renderSignedIn(<TripPanel tripId="t1" />);
 
     expect(await screen.findByRole("heading", { name: "Japan" })).toBeInTheDocument();
-    expect(screen.getByText("Tokyo")).toBeInTheDocument();
+    const route = screen.getByRole("region", { name: "Destinations" });
+    expect(within(route).getByText("Tokyo")).toBeInTheDocument();
 
     await user.click(screen.getAllByRole("button", { name: "Add destination" })[0]!);
     const dialog = await screen.findByRole("dialog", { name: "Add a destination" });
@@ -97,7 +99,7 @@ describe("TripPanel", () => {
     await user.click(within(dialog).getByRole("button", { name: "Add" }));
 
     await vi.waitFor(() => expect(sent).toEqual([{ place_id: "p2" }]));
-    expect(await screen.findByText("Kyoto")).toBeInTheDocument();
+    expect(await within(route).findByText("Kyoto")).toBeInTheDocument();
   });
 
   it("reorders and removes destinations", async () => {
@@ -158,8 +160,8 @@ describe("TripPanel", () => {
     const dayTwo = await screen.findByRole("region", { name: /Day 2/ });
     expect(within(dayTwo).getByText("Fushimi Inari")).toBeInTheDocument();
     expect(
-      within(screen.getByRole("region", { name: /Day 1/ })).getByText("Nothing planned yet."),
-    ).toBeInTheDocument();
+      within(screen.getByRole("region", { name: /Day 1/ })).queryAllByRole("listitem"),
+    ).toEqual([]);
 
     await user.click(screen.getByRole("button", { name: "Add to day 3" }));
     const dialog = await screen.findByRole("dialog", { name: "Add to the itinerary" });
@@ -217,5 +219,78 @@ describe("TripPanel", () => {
 
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/trips"));
     expect(deleted).toEqual(["t1"]);
+  });
+  it("starts a packing list from a starter list or by typing", async () => {
+    search = new URLSearchParams("view=packing");
+    const user = userEvent.setup();
+    let items: ReturnType<typeof packingItem>[] = [];
+    const bulk: unknown[] = [];
+    const added: unknown[] = [];
+    mockTrip(() => trip(), {
+      [`GET ${TRIP}/packing`]: () => Response.json({ items }),
+      [`POST ${TRIP}/packing/bulk`]: (request: MockRequest) => {
+        bulk.push(request.body);
+        items = [packingItem({ id: "k1", label: "Passport", category: "documents" })];
+        return Response.json({ items });
+      },
+      [`POST ${TRIP}/packing`]: (request: MockRequest) => {
+        added.push(request.body);
+        const created = packingItem({ id: "k2", label: "t-shirts", quantity: 3 });
+        items = [...items, created];
+        return Response.json(created, { status: 201 });
+      },
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    await user.click(await screen.findByRole("button", { name: /Essentials/ }));
+    await vi.waitFor(() => expect(bulk).toHaveLength(1));
+    expect(bulk[0]).toMatchObject({
+      items: expect.arrayContaining([
+        expect.objectContaining({ label: "Passport or ID", category: "documents" }),
+      ]),
+    });
+    expect(await screen.findByRole("checkbox", { name: /Passport/ })).toBeInTheDocument();
+
+    const clothes = screen.getByRole("region", { name: "Clothes" });
+    await user.type(
+      within(clothes).getByRole("textbox", { name: "Add to clothes" }),
+      "3 t-shirts{Enter}",
+    );
+    await vi.waitFor(() =>
+      expect(added).toEqual([{ label: "t-shirts", category: "clothes", quantity: 3 }]),
+    );
+    expect(await screen.findByRole("checkbox", { name: /t-shirts/ })).toBeInTheDocument();
+  });
+
+  it("ticks things off as they're packed", async () => {
+    search = new URLSearchParams("view=packing");
+    const user = userEvent.setup();
+    const changes: unknown[] = [];
+    let socks = packingItem({ id: "k1", label: "Socks", quantity: 5 });
+    const charger = packingItem({
+      id: "k2",
+      label: "Charger",
+      category: "electronics",
+      packed: true,
+    });
+    mockTrip(() => trip({ packing_total: 2 }), {
+      [`GET ${TRIP}/packing`]: () => Response.json({ items: [socks, charger] }),
+      [`PATCH ${TRIP}/packing/k1`]: (request: MockRequest) => {
+        changes.push(request.body);
+        socks = { ...socks, packed: true };
+        return Response.json(socks);
+      },
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    const progress = await screen.findByRole("region", { name: "Packing progress" });
+    expect(within(progress).getByText("1 of 2 packed")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /Charger/ })).toBeChecked();
+
+    await user.click(screen.getByRole("checkbox", { name: /Socks/ }));
+    await vi.waitFor(() => expect(changes).toEqual([{ packed: true }]));
+    expect(screen.getByRole("checkbox", { name: /Socks/ })).toBeChecked();
   });
 });

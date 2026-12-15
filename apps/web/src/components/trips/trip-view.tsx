@@ -1,7 +1,16 @@
 "use client";
 
-import type { TripDestination, TripItineraryItem } from "@orbit/contracts";
-import { ArrowLeft, MapPinPlus, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import type { TripDestination, TripItineraryItem, TripPackingItem } from "@orbit/contracts";
+import {
+  ArrowLeft,
+  CalendarDays,
+  MapPinPlus,
+  MoreHorizontal,
+  Pencil,
+  Plane,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
@@ -9,15 +18,22 @@ import { type ReactNode, useState } from "react";
 import { describeApiError } from "@/api/client";
 import { useConfirm } from "@/components/confirm-dialog";
 import { FormAlert } from "@/components/form-field";
-import { PageHeader } from "@/components/page-header";
 import { PlaceDialog } from "@/components/places/place-dialog";
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItem } from "@/components/ui/menu";
-import { HeroSkeleton, Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePlaceMutations, usePlaces, usePlaceSettings } from "@/hooks/use-places";
-import { useItinerary, useTrip, useTripMutations } from "@/hooks/use-trips";
+import {
+  useItinerary,
+  usePacking,
+  usePackingMutations,
+  useTrip,
+  useTripMutations,
+  useTrips,
+} from "@/hooks/use-trips";
 import { createRequestOf, newPlaceValues, type PlaceValues } from "@/lib/places";
 import {
+  countdownText,
   defaultItemDay,
   formatDayHeading,
   formatTripDates,
@@ -25,21 +41,34 @@ import {
   type ItemValues,
   itemValues,
   newItemValues,
+  type PackingValues,
+  packingValues,
+  parseQuickAdd,
   parseTripView,
   planDays,
   TRIP_VIEWS,
+  tripLength,
+  tripPhase,
   tripRequestOf,
   tripsHref,
+  tripTone,
   type TripValues,
   tripValues,
   type TripView,
 } from "@/lib/trips";
 import { useWorkspaces } from "@/providers/workspace";
+import { cn } from "@/utils/common";
 import { localDateString } from "@/utils/dates";
 
-import { DestinationDialog, ItineraryItemDialog, TripDialog } from "./trip-dialogs";
+import {
+  DestinationDialog,
+  ItineraryItemDialog,
+  PackingItemDialog,
+  TripDialog,
+} from "./trip-dialogs";
 import { TripNav, VIEW_ICONS } from "./trip-nav";
-import { LoadError } from "./trip-parts";
+import { type PackingActions, PackingView } from "./trip-packing";
+import { LoadError, RouteStrip, TONE_STYLES } from "./trip-parts";
 import {
   type DestinationActions,
   type ItemActions,
@@ -53,7 +82,7 @@ export function TripPanel({ tripId }: { tripId: string }) {
   const view = parseTripView(useSearchParams());
   if (state.status === "error") {
     return (
-      <Shell title="Trips" tripId={tripId} view={view}>
+      <Shell tripId={tripId} view={view} cover={<PlainCover title="Trips" />}>
         <LoadError message={state.message} onRetry={refresh} />
       </Shell>
     );
@@ -68,7 +97,8 @@ type Dialog =
   | { kind: "trip" }
   | { kind: "destination" }
   | { kind: "place" }
-  | { kind: "item"; initial: ItemValues; editing: TripItineraryItem | null };
+  | { kind: "item"; initial: ItemValues; editing: TripItineraryItem | null }
+  | { kind: "packing"; item: TripPackingItem };
 
 function TripPage({
   workspaceId,
@@ -81,11 +111,14 @@ function TripPage({
 }) {
   const router = useRouter();
   const { trip: tripResource, reload } = useTrip(workspaceId, tripId);
-  const { items } = useItinerary(workspaceId, tripId);
+  const { items, reload: reloadItems } = useItinerary(workspaceId, tripId);
+  const { items: packing, reload: reloadPacking } = usePacking(workspaceId, tripId);
+  const { trips } = useTrips(workspaceId);
   const { places } = usePlaces(workspaceId);
   const { settings } = usePlaceSettings(workspaceId);
   const placeMutations = usePlaceMutations(workspaceId);
   const mutations = useTripMutations(workspaceId);
+  const packingMutations = usePackingMutations(workspaceId, tripId);
   const { confirm, confirmDialog } = useConfirm();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -95,22 +128,26 @@ function TripPage({
   if (tripResource.status === "loading") return <TripSkeleton tripId={tripId} view={view} />;
   if (tripResource.status === "error") {
     return (
-      <Shell title="Trips" tripId={tripId} view={view}>
+      <Shell tripId={tripId} view={view} cover={<PlainCover title="Trips" />}>
         <LoadError message={tripResource.message} onRetry={() => void reload()} />
       </Shell>
     );
   }
 
   const trip = tripResource.data;
-  const itinerary = items.status === "success" ? items.data : [];
-  const plan = planDays(trip, itinerary);
-  const dayOptions = plan.days.map((entry) => ({
+  const itinerary = items.status === "success" ? items.data : null;
+  const plan = itinerary ? planDays(trip, itinerary) : null;
+  const dayOptions = (plan?.days ?? planDays(trip, []).days).map((entry) => ({
     value: entry.day,
     label: `Day ${entry.number} · ${formatDayHeading(entry.day)}`,
   }));
   const onTrip = new Set(trip.destinations.map((destination) => destination.place_id));
   const availablePlaces =
     places.status === "success" ? places.data.filter((place) => !onTrip.has(place.id)) : [];
+  const otherTrips =
+    trips.status === "success"
+      ? trips.data.filter((other) => other.id !== tripId && other.packing_total > 0)
+      : [];
 
   function report(reason: unknown, fallback: string) {
     setError(describeApiError(reason, fallback));
@@ -174,6 +211,19 @@ function TripPage({
 
   const itemActions: ItemActions = {
     add: addItem,
+    quickAdd: async (day, title) => {
+      setError(null);
+      try {
+        await mutations.addItem.mutateAsync({
+          tripId,
+          body: itemRequestOf({ ...newItemValues(day), title }),
+        });
+        setAnnouncement(`Added ${title}.`);
+      } catch (reason) {
+        report(reason, "Couldn’t add that. Try again.");
+        throw reason;
+      }
+    },
     edit: (item) => setDialog({ kind: "item", initial: itemValues(item), editing: item }),
     remove: (item) => {
       void confirm({
@@ -194,10 +244,72 @@ function TripPage({
     },
   };
 
+  const packingActions: PackingActions = {
+    quickAdd: async (category, text) => {
+      setError(null);
+      const { label, quantity } = parseQuickAdd(text);
+      try {
+        await packingMutations.add.mutateAsync({ label, category, quantity });
+        setAnnouncement(`Added ${label}.`);
+      } catch (reason) {
+        report(reason, "Couldn’t add that. Try again.");
+        throw reason;
+      }
+    },
+    toggle: (item, packed) => {
+      setError(null);
+      packingMutations.toggle
+        .mutateAsync({ item, packed })
+        .then(() => setAnnouncement(packed ? `Packed ${item.label}.` : `Unpacked ${item.label}.`))
+        .catch((reason: unknown) => report(reason, "Couldn’t update that. Try again."));
+    },
+    edit: (item) => setDialog({ kind: "packing", item }),
+    remove: (item) => {
+      setError(null);
+      packingMutations.remove
+        .mutateAsync(item.id)
+        .then(() => setAnnouncement(`Removed ${item.label}.`))
+        .catch((reason: unknown) => report(reason, "Couldn’t remove that. Try again."));
+    },
+    useTemplate: (template) => {
+      setError(null);
+      packingMutations.addMany
+        .mutateAsync([...template.items])
+        .then(() => setAnnouncement(`Added the ${template.name} list.`))
+        .catch((reason: unknown) => report(reason, "Couldn’t add that list. Try again."));
+    },
+    copyFrom: (source) => {
+      setError(null);
+      packingMutations.copyFrom
+        .mutateAsync(source.id)
+        .then(() => setAnnouncement(`Copied the list from ${source.name}.`))
+        .catch((reason: unknown) => report(reason, "Couldn’t copy that list. Try again."));
+    },
+    setAll: (packed) => {
+      setError(null);
+      packingMutations.setAll
+        .mutateAsync(packed)
+        .then(() => setAnnouncement(packed ? "Everything’s packed." : "Every tick cleared."))
+        .catch((reason: unknown) => report(reason, "Couldn’t update the list. Try again."));
+    },
+  };
+
+  async function savePacking(values: PackingValues, item: TripPackingItem) {
+    await packingMutations.update.mutateAsync({
+      itemId: item.id,
+      changes: {
+        label: values.label.trim(),
+        category: values.category,
+        quantity: values.quantity,
+      },
+    });
+    setAnnouncement(`Saved ${values.label.trim()}.`);
+  }
+
   function remove() {
     void confirm({
       title: `Delete ${trip.name}?`,
-      description: "Its itinerary is deleted too. The places stay in Places.",
+      description: "Its itinerary and packing list are deleted too. The places stay in Places.",
       confirmLabel: "Delete",
       destructive: true,
     }).then(async (ok) => {
@@ -225,6 +337,7 @@ function TripPage({
         Add to itinerary
       </Button>
     ) : null,
+    packing: null,
   };
   const more: MenuItem[] = [
     { id: "edit", label: "Edit trip", icon: Pencil, onSelect: () => setDialog({ kind: "trip" }) },
@@ -235,9 +348,9 @@ function TripPage({
   if (view === "itinerary") {
     content =
       items.status === "error" ? (
-        <LoadError message={items.message} onRetry={() => void reload()} />
-      ) : items.status === "loading" ? (
-        <ItinerarySkeleton />
+        <LoadError message={items.message} onRetry={() => void reloadItems()} />
+      ) : plan === null ? (
+        <ListSkeleton label="Loading the itinerary…" />
       ) : (
         <ItineraryView
           trip={trip}
@@ -247,41 +360,48 @@ function TripPage({
           onEditTrip={() => setDialog({ kind: "trip" })}
         />
       );
+  } else if (view === "packing") {
+    content =
+      packing.status === "error" ? (
+        <LoadError message={packing.message} onRetry={() => void reloadPacking()} />
+      ) : packing.status === "loading" ? (
+        <ListSkeleton label="Loading the packing list…" />
+      ) : (
+        <PackingView items={packing.data} otherTrips={otherTrips} actions={packingActions} />
+      );
   } else {
-    content = (
-      <OverviewView
-        trip={trip}
-        today={today}
-        planned={items.status === "success" ? items.data.length : null}
-        actions={destinationActions}
-      />
-    );
+    content = <OverviewView trip={trip} plan={plan} actions={destinationActions} />;
   }
 
   return (
     <Shell
-      title={trip.name}
-      description={formatTripDates(trip)}
       tripId={tripId}
       view={view}
       counts={{
         overview: trip.destinations.length,
-        itinerary: items.status === "success" ? items.data.length : 0,
+        itinerary: trip.itinerary_count,
+        packing: trip.packing_total,
       }}
-      actions={
-        <>
-          {primary[view]}
-          <Menu
-            aria-label={`More for ${trip.name}`}
-            variant="ghost"
-            size="icon"
-            chevron={false}
-            align="end"
-            items={more}
-          >
-            <MoreHorizontal aria-hidden="true" />
-          </Menu>
-        </>
+      cover={
+        <TripCover
+          trip={trip}
+          today={today}
+          actions={
+            <>
+              {primary[view]}
+              <Menu
+                aria-label={`More for ${trip.name}`}
+                variant="outline"
+                size="icon"
+                chevron={false}
+                align="end"
+                items={more}
+              >
+                <MoreHorizontal aria-hidden="true" />
+              </Menu>
+            </>
+          }
+        />
       }
     >
       <FormAlert message={error} />
@@ -325,6 +445,14 @@ function TripPage({
           onClose={() => setDialog(null)}
         />
       ) : null}
+      {dialog?.kind === "packing" ? (
+        <PackingItemDialog
+          title={`Edit ${dialog.item.label}`}
+          initial={packingValues(dialog.item)}
+          onSave={(values) => savePacking(values, dialog.item)}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
       {confirmDialog}
     </Shell>
   );
@@ -332,27 +460,84 @@ function TripPage({
 
 // Layout
 
+/** The trip's cover: its colour, name, dates, countdown, and route, with the page actions. */
+function TripCover({
+  trip,
+  today,
+  actions,
+}: {
+  trip: { id: string; name: string } & Parameters<typeof formatTripDates>[0] & {
+      destinations: readonly TripDestination[];
+    };
+  today: string;
+  actions: ReactNode;
+}) {
+  const tone = TONE_STYLES[tripTone(trip.id)];
+  const length = tripLength(trip);
+  const phase = tripPhase(trip, today);
+  return (
+    <header
+      className={cn(
+        "relative overflow-hidden rounded-3xl border bg-linear-to-br p-5 shadow-elevation-1 @3xl/trip:p-7",
+        tone.cover,
+      )}
+    >
+      <Plane
+        aria-hidden="true"
+        className={cn("absolute -top-10 -right-6 size-60 -rotate-12 opacity-[0.08]", tone.accent)}
+      />
+      <div className="relative flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 flex-1 space-y-2">
+          <span
+            className={cn(
+              "inline-flex rounded-full px-2.5 py-1 text-xs font-semibold shadow-elevation-1",
+              phase === "ongoing" ? "bg-success text-white" : "bg-card/85 backdrop-blur-sm",
+            )}
+          >
+            {countdownText(trip, today)}
+          </span>
+          <h1 className="text-2xl font-semibold tracking-tight text-balance @3xl/trip:text-4xl">
+            {trip.name}
+          </h1>
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+            {formatTripDates(trip)}
+            {length ? ` · ${length} ${length === 1 ? "day" : "days"}` : ""}
+          </p>
+          <RouteStrip destinations={trip.destinations} max={8} className="pt-1" />
+        </div>
+        <div className="flex shrink-0 items-center gap-2">{actions}</div>
+      </div>
+    </header>
+  );
+}
+
+function PlainCover({ title }: { title: string }) {
+  return (
+    <header className="rounded-3xl border bg-card p-5 shadow-elevation-1">
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+    </header>
+  );
+}
+
 function Shell({
-  title,
-  description,
   tripId,
   view,
   counts = null,
-  actions,
+  cover,
   children,
 }: {
-  title: string;
-  description?: string;
   tripId: string;
   view: TripView;
   counts?: Partial<Record<TripView, number>> | null;
-  actions?: ReactNode;
+  cover: ReactNode;
   children: ReactNode;
 }) {
   const Icon = VIEW_ICONS[view];
   const viewTitle = TRIP_VIEWS.find((option) => option.value === view)?.label ?? "";
   return (
-    <div className="space-y-6">
+    // Layout follows the space the page gets (which depends on the app sidebar), not the screen.
+    <div className="@container/trip space-y-6">
       <Link
         href={tripsHref()}
         className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
@@ -360,30 +545,27 @@ function Shell({
         <ArrowLeft className="size-4" aria-hidden="true" />
         Trips
       </Link>
-      <PageHeader title={title} description={description} actions={actions} />
-      {/* Layout follows the space the page gets (which depends on the app sidebar), not the screen. */}
-      <div className="@container/trip">
-        <div className="grid gap-6 @5xl/trip:grid-cols-[13rem_minmax(0,1fr)] @5xl/trip:gap-8">
-          <aside className="min-w-0 @5xl/trip:sticky @5xl/trip:top-6 @5xl/trip:self-start">
-            <TripNav tripId={tripId} view={view} counts={counts} />
-          </aside>
-          <div key={view} className="min-w-0 animate-page-in space-y-6">
-            <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold tracking-tight">
-              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="truncate">{viewTitle}</span>
-            </h2>
-            {children}
-          </div>
+      {cover}
+      <div className="grid gap-6 @5xl/trip:grid-cols-[12rem_minmax(0,1fr)] @5xl/trip:gap-8">
+        <aside className="min-w-0 @5xl/trip:sticky @5xl/trip:top-6 @5xl/trip:self-start">
+          <TripNav tripId={tripId} view={view} counts={counts} />
+        </aside>
+        <div key={view} className="min-w-0 animate-page-in space-y-6">
+          <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold tracking-tight">
+            <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="truncate">{viewTitle}</span>
+          </h2>
+          {children}
         </div>
       </div>
     </div>
   );
 }
 
-function ItinerarySkeleton() {
+function ListSkeleton({ label }: { label: string }) {
   return (
     <div className="space-y-4">
-      <span className="sr-only">Loading the itinerary…</span>
+      <span className="sr-only">{label}</span>
       {[0, 1, 2].map((key) => (
         <Skeleton key={key} className="h-28 rounded-2xl" />
       ))}
@@ -394,23 +576,21 @@ function ItinerarySkeleton() {
 function TripSkeleton({ tripId, view }: { tripId: string; view: TripView }) {
   return (
     <Shell
-      title="Trips"
       tripId={tripId}
       view={view}
-      actions={<Skeleton aria-hidden="true" className="h-9 w-36" />}
+      cover={<Skeleton aria-hidden="true" className="h-44 rounded-3xl" />}
     >
       <span className="sr-only">Loading this trip…</span>
-      {view === "itinerary" ? (
-        <ItinerarySkeleton />
-      ) : (
-        <div className="space-y-6">
-          <HeroSkeleton />
-          <div className="flex items-center justify-between gap-2">
-            <Skeleton className="h-5 w-28" />
-            <Skeleton className="h-8 w-36" />
+      {view === "overview" ? (
+        <div className="grid items-start gap-6 @4xl/trip:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Skeleton className="h-72 rounded-2xl" />
+          <div className="grid gap-6">
+            <Skeleton className="h-32 rounded-2xl" />
+            <Skeleton className="h-36 rounded-2xl" />
           </div>
-          <Skeleton className="h-40 rounded-2xl" />
         </div>
+      ) : (
+        <ListSkeleton label="" />
       )}
     </Shell>
   );

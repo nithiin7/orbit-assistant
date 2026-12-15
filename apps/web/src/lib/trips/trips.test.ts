@@ -1,6 +1,8 @@
 import type { Trip, TripItineraryItem } from "@orbit/contracts";
 import { describe, expect, it } from "vitest";
 
+import { destination } from "@/test/trips";
+
 import {
   countdownText,
   defaultItemDay,
@@ -9,10 +11,12 @@ import {
   itemSchema,
   itemValues,
   planDays,
+  travelStats,
   tripPhase,
   tripRequestOf,
   tripSchema,
   tripsHref,
+  tripTone,
 } from "./trips";
 
 function trip(overrides: Partial<Trip> = {}): Trip {
@@ -23,6 +27,9 @@ function trip(overrides: Partial<Trip> = {}): Trip {
     end_on: "2027-04-03",
     note: "",
     destinations: [],
+    itinerary_count: 0,
+    packing_total: 0,
+    packing_packed: 0,
     created_at: "2026-12-01T00:00:00Z",
     updated_at: "2026-12-01T00:00:00Z",
     ...overrides,
@@ -143,5 +150,38 @@ describe("itinerary item form", () => {
     const values = itemValues(item({ start_time: "09:00:00", end_time: "10:30:00" }));
     expect(values.startTime).toBe("09:00");
     expect(itemRequestOf(values)).toMatchObject({ start_time: "09:00", end_time: "10:30" });
+  });
+});
+
+describe("tripTone", () => {
+  it("gives a trip the same colour every time", () => {
+    expect(tripTone("t1")).toBe(tripTone("t1"));
+    const tones = new Set(["a", "b", "c", "d", "e", "f", "g", "h"].map(tripTone));
+    expect(tones.size).toBeGreaterThan(1);
+  });
+});
+
+describe("travelStats", () => {
+  it("counts trips ahead, countries, and days away this year", () => {
+    const stats = travelStats(
+      [
+        trip({
+          id: "a",
+          start_on: "2027-04-01",
+          end_on: "2027-04-03",
+          destinations: [destination(), destination({ id: "d2", country_code: "KR" })],
+        }),
+        trip({
+          id: "b",
+          start_on: "2027-01-10",
+          end_on: "2027-01-11",
+          destinations: [destination({ id: "d3" })],
+        }),
+        trip({ id: "c", start_on: "2026-06-01", end_on: "2026-06-05" }),
+        trip({ id: "d", start_on: null, end_on: null }),
+      ],
+      "2027-02-01",
+    );
+    expect(stats).toEqual({ ahead: 1, countries: 2, daysThisYear: 5 });
   });
 });

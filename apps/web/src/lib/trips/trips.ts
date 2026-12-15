@@ -21,11 +21,12 @@ export const MAX_TRIP_DAYS = 366;
 
 // Views of one trip, in the side rail.
 
-export type TripView = "overview" | "itinerary";
+export type TripView = "overview" | "itinerary" | "packing";
 
 export const TRIP_VIEWS: readonly Option<TripView>[] = [
   { value: "overview", label: "Overview" },
   { value: "itinerary", label: "Itinerary" },
+  { value: "packing", label: "Packing" },
 ];
 
 export function parseTripView(params: URLSearchParams): TripView {
@@ -116,6 +117,37 @@ export function countdownText(trip: Pick<Trip, "start_on" | "end_on">, today: st
 /** The countries a trip goes to, in route order, once each. */
 export function tripCountries(trip: Pick<Trip, "destinations">): string[] {
   return [...new Set(trip.destinations.map((destination) => destination.country_code))];
+}
+
+/** A colour for the trip's cover, the same every time for the same trip. */
+export type TripTone = "blue" | "teal" | "violet" | "amber" | "rose" | "green" | "orange";
+
+const TONES: readonly TripTone[] = ["blue", "teal", "violet", "amber", "rose", "green", "orange"];
+
+export function tripTone(tripId: string): TripTone {
+  let hash = 0;
+  for (const character of tripId) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  return TONES[hash % TONES.length] ?? "blue";
+}
+
+export type TravelStats = {
+  /** Trips happening now or ahead. */
+  ahead: number;
+  /** Countries across every trip's destinations. */
+  countries: number;
+  /** Days away on trips that start this calendar year. */
+  daysThisYear: number;
+};
+
+export function travelStats(trips: readonly Trip[], today: string): TravelStats {
+  const year = today.slice(0, 4);
+  return {
+    ahead: groupTrips(trips, today).ahead.length,
+    countries: new Set(trips.flatMap(tripCountries)).size,
+    daysThisYear: trips
+      .filter((trip) => trip.start_on?.startsWith(year))
+      .reduce((sum, trip) => sum + (tripLength(trip) ?? 0), 0),
+  };
 }
 
 // Itinerary

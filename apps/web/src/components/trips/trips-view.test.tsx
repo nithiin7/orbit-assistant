@@ -57,13 +57,20 @@ describe("TripsPanel", () => {
     expect(sent).toEqual([{ name: "Lisbon someday", start_on: null, end_on: null, note: "" }]);
   });
 
-  it("groups trips into coming up, ideas, and past", async () => {
+  it("spotlights the next trip and groups the rest", async () => {
     mockApi({
       ...session,
       [`GET ${TRIPS}`]: json({
         trips: [
           trip({ id: "past", name: "Goa", start_on: "2020-01-01", end_on: "2020-01-05" }),
-          trip({ id: "next", name: "Japan", destinations: [destination()] }),
+          trip({
+            id: "next",
+            name: "Japan",
+            destinations: [destination()],
+            packing_total: 4,
+            packing_packed: 1,
+          }),
+          trip({ id: "later", name: "Peru", start_on: "2099-09-01", end_on: "2099-09-10" }),
           trip({ id: "idea", name: "Iceland", start_on: null, end_on: null }),
         ],
       }),
@@ -71,16 +78,22 @@ describe("TripsPanel", () => {
 
     await renderSignedIn(<TripsPanel />);
 
-    const summary = await screen.findByRole("region", { name: "Trips summary" });
-    expect(within(summary).getByText("Japan")).toBeInTheDocument();
-    const comingUp = screen.getByRole("region", { name: "Coming up" });
-    expect(within(comingUp).getByRole("link", { name: /Japan/ })).toHaveAttribute(
+    const spotlight = await screen.findByRole("region", { name: "Next trip" });
+    expect(within(spotlight).getByRole("heading", { name: "Japan" })).toBeInTheDocument();
+    expect(within(spotlight).getByText("Kyoto")).toBeInTheDocument();
+    expect(within(spotlight).getByText("1 of 4")).toBeInTheDocument();
+    expect(within(spotlight).getByRole("link", { name: "Open trip" })).toHaveAttribute(
       "href",
       "/trips/next",
     );
-    expect(within(comingUp).getByText("Kyoto")).toBeInTheDocument();
+    const comingUp = screen.getByRole("region", { name: "Coming up" });
+    expect(within(comingUp).getByRole("link", { name: /Peru/ })).toHaveAttribute(
+      "href",
+      "/trips/later",
+    );
+    expect(within(comingUp).queryByText("Japan")).not.toBeInTheDocument();
     expect(
-      within(screen.getByRole("region", { name: "Ideas" })).getByText("Still an idea"),
+      within(screen.getByRole("region", { name: "Ideas" })).getByRole("link", { name: /Iceland/ }),
     ).toBeInTheDocument();
     expect(
       within(screen.getByRole("region", { name: "Past trips" })).getByText("Goa"),
