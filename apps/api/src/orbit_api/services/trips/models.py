@@ -1,4 +1,4 @@
-"""Trip types: a journey, the places it goes to, its itinerary, and its packing list."""
+"""Trip types: a journey, the places it goes to, its itinerary, packing list, and bookings."""
 
 import uuid
 from dataclasses import dataclass
@@ -14,14 +14,19 @@ MAX_TITLE_LENGTH = 200
 MAX_LOCATION_LENGTH = 200
 MAX_LABEL_LENGTH = 120
 MAX_QUANTITY = 99
+MAX_PROVIDER_LENGTH = 120
+MAX_REFERENCE_LENGTH = 64
 # The most destinations, itinerary items, and packing items one trip holds.
 MAX_DESTINATIONS = 30
 MAX_ITINERARY_ITEMS = 500
 MAX_PACKING_ITEMS = 300
+MAX_BOOKINGS = 100
+DEFAULT_REMINDER_TIME = time(9, 0)
 # The longest trip, in days, so an itinerary stays a list a person can read.
 MAX_TRIP_DAYS = 366
 
 PackingCategory = Literal["clothes", "toiletries", "documents", "electronics", "health", "other"]
+BookingKind = Literal["flight", "train", "bus", "ferry", "stay", "car", "activity", "other"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,10 +56,16 @@ class Trip:
     destinations: tuple[Destination, ...]
     created_at: datetime
     updated_at: datetime
+    # The managed reminder (before the trip starts and before each booking): on or off, and
+    # when it fires in which IANA zone.
+    reminders: bool = True
+    reminder_time: time = DEFAULT_REMINDER_TIME
+    timezone: str = "UTC"
     # Counts for showing progress without loading the lists.
     itinerary_count: int = 0
     packing_total: int = 0
     packing_packed: int = 0
+    booking_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +74,9 @@ class TripDraft:
     start_on: date | None = None
     end_on: date | None = None
     note: str = ""
+    reminders: bool = True
+    reminder_time: time = DEFAULT_REMINDER_TIME
+    timezone: str = "UTC"
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +87,9 @@ class TripChanges:
     name: Change[str] = UNSET
     dates: Change[tuple[date, date] | None] = UNSET
     note: Change[str] = UNSET
+    reminders: Change[bool] = UNSET
+    reminder_time: Change[time] = UNSET
+    timezone: Change[str] = UNSET
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,6 +157,69 @@ class PackingChanges:
     packed: Change[bool] = UNSET
 
 
+@dataclass(frozen=True, slots=True)
+class Booking:
+    """A flight, train, stay, car, or activity booked for a trip. It may fall outside the
+    trip's dates, such as a flight the night before."""
+
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    trip_id: uuid.UUID
+    kind: BookingKind
+    title: str
+    provider: str
+    reference: str
+    starts_on: date
+    start_time: time | None
+    # The end (arrival, check-out) is optional; an end time needs an end day.
+    ends_on: date | None
+    end_time: time | None
+    location: str
+    note: str
+    # The ticket or voucher in Documents, if kept there.
+    document_id: uuid.UUID | None
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class BookingDraft:
+    kind: BookingKind
+    title: str
+    starts_on: date
+    provider: str = ""
+    reference: str = ""
+    start_time: time | None = None
+    ends_on: date | None = None
+    end_time: time | None = None
+    location: str = ""
+    note: str = ""
+    document_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class BookingChanges:
+    kind: Change[BookingKind] = UNSET
+    title: Change[str] = UNSET
+    provider: Change[str] = UNSET
+    reference: Change[str] = UNSET
+    starts_on: Change[date] = UNSET
+    start_time: Change[time | None] = UNSET
+    ends_on: Change[date | None] = UNSET
+    end_time: Change[time | None] = UNSET
+    location: Change[str] = UNSET
+    note: Change[str] = UNSET
+    document_id: Change[uuid.UUID | None] = UNSET
+
+
+@dataclass(frozen=True, slots=True)
+class TripBooking:
+    """A booking with its trip's name, for the calendar."""
+
+    booking: Booking
+    trip_name: str
+
+
 class TripNotFoundError(Exception):
     """The trip does not exist in this workspace."""
 
@@ -180,5 +260,14 @@ class DuplicatePackingItemError(Exception):
     """Something with that name is already on the list."""
 
 
+class BookingNotFoundError(Exception):
+    """The booking is not on this trip."""
+
+
+class BookingTimesError(Exception):
+    """A booking ends before it starts, or has an end time without an end day."""
+
+
 class TripLimitError(Exception):
-    """The trip already holds the most destinations, itinerary items, or packing items allowed."""
+    """The trip already holds the most destinations, itinerary items, packing items, or bookings
+    allowed."""

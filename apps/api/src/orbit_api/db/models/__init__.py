@@ -170,6 +170,7 @@ from orbit_api.db.models.statements import (
 from orbit_api.db.models.system import SystemSettingsModel
 from orbit_api.db.models.tasks import FocusSessionModel, TaskListModel, TaskModel
 from orbit_api.db.models.trips import (
+    TripBookingModel,
     TripDestinationModel,
     TripItineraryItemModel,
     TripModel,
@@ -318,6 +319,7 @@ __all__ = [
     "SystemSettingsModel",
     "TaskListModel",
     "TaskModel",
+    "TripBookingModel",
     "TripDestinationModel",
     "TripItineraryItemModel",
     "TripModel",

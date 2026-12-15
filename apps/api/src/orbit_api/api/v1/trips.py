@@ -1,4 +1,5 @@
-"""Trips in a workspace: their dates, destinations (places), and itineraries. Every route
+"""Trips in a workspace: their dates, destinations (places), itineraries, packing lists, and
+bookings. Every route
 authorizes the workspace through `WorkspaceDep` first."""
 
 import uuid
@@ -8,29 +9,38 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Response, status
 
-from orbit_api.api.auth import WorkspaceDep
+from orbit_api.api.auth import CurrentUserDep, WorkspaceDep
 from orbit_api.api.dependencies import TripServiceDep
 from orbit_api.schemas.trips import (
     AddTripDestinationRequest,
     AddTripPackingItemsRequest,
+    CreateTripBookingRequest,
     CreateTripItineraryItemRequest,
     CreateTripPackingItemRequest,
     CreateTripRequest,
     ReorderTripDestinationsRequest,
     SetTripPackingRequest,
+    TripBookingResponse,
+    TripBookingsResponse,
+    TripCalendarBookingResponse,
+    TripCalendarBookingsResponse,
     TripItineraryItemResponse,
     TripItineraryResponse,
     TripPackingItemResponse,
     TripPackingResponse,
     TripResponse,
     TripsResponse,
+    UpdateTripBookingRequest,
     UpdateTripItineraryItemRequest,
     UpdateTripPackingItemRequest,
     UpdateTripRequest,
 )
+from orbit_api.services.documents.models import DocumentNotFoundError
 from orbit_api.services.places.models import PlaceNotFoundError
 from orbit_api.services.transactions import ConflictError
 from orbit_api.services.trips.models import (
+    BookingNotFoundError,
+    BookingTimesError,
     DestinationNotFoundError,
     DestinationOrderError,
     DuplicateDestinationError,
@@ -57,6 +67,7 @@ TripId = Annotated[uuid.UUID, Path(description="The trip's ID.")]
 DestinationId = Annotated[uuid.UUID, Path(description="The destination's ID.")]
 ItemId = Annotated[uuid.UUID, Path(description="The itinerary item's ID.")]
 PackingItemId = Annotated[uuid.UUID, Path(description="The packing item's ID.")]
+BookingId = Annotated[uuid.UUID, Path(description="The booking's ID.")]
 
 
 @contextmanager
@@ -74,6 +85,15 @@ def _trip_errors() -> Generator[None]:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Packing item not found.") from None
     except DuplicatePackingItemError:
         raise HTTPException(status.HTTP_409_CONFLICT, "That's already on the list.") from None
+    except BookingNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Booking not found.") from None
+    except DocumentNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found.") from None
+    except BookingTimesError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "A booking ends on or after it starts; an end time needs an end day.",
+        ) from None
     except ItineraryItemNotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Itinerary item not found.") from None
     except TripDatesError:
@@ -119,10 +139,22 @@ async def list_trips(workspace: WorkspaceDep, trips: TripServiceDep) -> TripsRes
     responses={422: {"description": "The dates are out of order or span over a year."}},
 )
 async def create_trip(
-    body: CreateTripRequest, workspace: WorkspaceDep, trips: TripServiceDep
+    body: CreateTripRequest, workspace: WorkspaceDep, user: CurrentUserDep, trips: TripServiceDep
 ) -> TripResponse:
     with _trip_errors():
-        return TripResponse.of(await trips.add(workspace.id, body.to_draft()))
+        return TripResponse.of(await trips.add(workspace.id, body.to_draft(user.timezone)))
+
+
+# Declared before `/{trip_id}` so the path isn't read as a trip.
+@router.get("/bookings", summary="List every trip's bookings")
+async def list_all_bookings(
+    workspace: WorkspaceDep, trips: TripServiceDep
+) -> TripCalendarBookingsResponse:
+    """Every booking in the workspace with its trip's name, for the calendar."""
+    entries = await trips.all_bookings(workspace.id)
+    return TripCalendarBookingsResponse(
+        bookings=[TripCalendarBookingResponse.of(entry) for entry in entries]
+    )
 
 
 @router.get("/{trip_id}", summary="Get a trip")
@@ -333,4 +365,64 @@ async def delete_packing_item(
 ) -> Response:
     with _trip_errors():
         await trips.delete_packing_item(workspace.id, trip_id, item_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# Bookings
+
+
+@router.get("/{trip_id}/bookings", summary="List a trip's bookings")
+async def list_bookings(
+    trip_id: TripId, workspace: WorkspaceDep, trips: TripServiceDep
+) -> TripBookingsResponse:
+    with _trip_errors():
+        items = await trips.bookings(workspace.id, trip_id)
+    return TripBookingsResponse(bookings=[TripBookingResponse.of(item) for item in items])
+
+
+@router.post(
+    "/{trip_id}/bookings",
+    status_code=status.HTTP_201_CREATED,
+    summary="Add a booking",
+    responses={
+        409: {"description": "The trip has the most bookings allowed."},
+        422: {"description": "The booking ends before it starts."},
+    },
+)
+async def create_booking(
+    trip_id: TripId,
+    body: CreateTripBookingRequest,
+    workspace: WorkspaceDep,
+    trips: TripServiceDep,
+) -> TripBookingResponse:
+    with _trip_errors():
+        return TripBookingResponse.of(
+            await trips.add_booking(workspace.id, trip_id, body.to_draft())
+        )
+
+
+@router.patch("/{trip_id}/bookings/{booking_id}", summary="Update a booking")
+async def update_booking(
+    trip_id: TripId,
+    booking_id: BookingId,
+    body: UpdateTripBookingRequest,
+    workspace: WorkspaceDep,
+    trips: TripServiceDep,
+) -> TripBookingResponse:
+    with _trip_errors():
+        return TripBookingResponse.of(
+            await trips.update_booking(workspace.id, trip_id, booking_id, body.to_changes())
+        )
+
+
+@router.delete(
+    "/{trip_id}/bookings/{booking_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a booking",
+)
+async def delete_booking(
+    trip_id: TripId, booking_id: BookingId, workspace: WorkspaceDep, trips: TripServiceDep
+) -> Response:
+    with _trip_errors():
+        await trips.delete_booking(workspace.id, trip_id, booking_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

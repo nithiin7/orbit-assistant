@@ -107,6 +107,8 @@ def _commitment_of(model: ReminderModel) -> CommitmentLink | None:
         return CommitmentLink(kind="person", id=model.person_id)
     if model.vehicle_id is not None:
         return CommitmentLink(kind="vehicle", id=model.vehicle_id)
+    if model.trip_id is not None:
+        return CommitmentLink(kind="trip", id=model.trip_id)
     return None
 
 
@@ -204,6 +206,7 @@ class SqlReminderRepository:
                 document_id=link.id if link and link.kind == "document" else None,
                 person_id=link.id if link and link.kind == "person" else None,
                 vehicle_id=link.id if link and link.kind == "vehicle" else None,
+                trip_id=link.id if link and link.kind == "trip" else None,
                 last_occurrence_at=reminder.last_occurrence_at,
                 last_outcome=reminder.last_outcome,
                 created_at=reminder.created_at,
@@ -229,6 +232,7 @@ class SqlReminderRepository:
             "document": ReminderModel.document_id,
             "person": ReminderModel.person_id,
             "vehicle": ReminderModel.vehicle_id,
+            "trip": ReminderModel.trip_id,
         }[link.kind]
         model = await self._session.scalar(
             select(ReminderModel)

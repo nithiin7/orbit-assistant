@@ -122,6 +122,13 @@ export type TripPackingCategory = TripPackingItem["category"];
 export type TripPacking = Schemas["TripPackingResponse"];
 export type CreateTripPackingItemRequest = Schemas["CreateTripPackingItemRequest"];
 export type UpdateTripPackingItemRequest = Schemas["UpdateTripPackingItemRequest"];
+export type TripBooking = Schemas["TripBookingResponse"];
+export type TripBookingKind = TripBooking["kind"];
+export type TripBookings = Schemas["TripBookingsResponse"];
+export type TripCalendarBooking = Schemas["TripCalendarBookingResponse"];
+export type TripCalendarBookings = Schemas["TripCalendarBookingsResponse"];
+export type CreateTripBookingRequest = Schemas["CreateTripBookingRequest"];
+export type UpdateTripBookingRequest = Schemas["UpdateTripBookingRequest"];
 
 // Links between modules
 export type RelatedRecord = Schemas["RelatedRecordResponse"];

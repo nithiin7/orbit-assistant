@@ -1943,6 +1943,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/trips/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List every trip's bookings
+         * @description Every booking in the workspace with its trip's name, for the calendar.
+         */
+        get: operations["list_all_bookings_api_v1_workspaces__workspace_id__trips_bookings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/trips/{trip_id}": {
         parameters: {
             query?: never;
@@ -2132,6 +2152,42 @@ export interface paths {
         head?: never;
         /** Update something to pack */
         patch: operations["update_packing_item_api_v1_workspaces__workspace_id__trips__trip_id__packing__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a trip's bookings */
+        get: operations["list_bookings_api_v1_workspaces__workspace_id__trips__trip_id__bookings_get"];
+        put?: never;
+        /** Add a booking */
+        post: operations["create_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a booking */
+        delete: operations["delete_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update a booking */
+        patch: operations["update_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__patch"];
         trace?: never;
     };
     "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
@@ -13914,6 +13970,55 @@ export interface components {
             notes: string;
         };
         /**
+         * CreateTripBookingRequest
+         * @description Add a booking. It may fall outside the trip's dates.
+         */
+        CreateTripBookingRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "flight" | "train" | "bus" | "ferry" | "stay" | "car" | "activity" | "other";
+            /** Title */
+            title: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Start Time */
+            start_time?: string | null;
+            /** Ends On */
+            ends_on?: string | null;
+            /** End Time */
+            end_time?: string | null;
+            /**
+             * Provider
+             * @default
+             */
+            provider: string;
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Document Id
+             * @description A document in this workspace.
+             */
+            document_id?: string | null;
+        };
+        /**
          * CreateTripItineraryItemRequest
          * @description Plan something on a day within the trip's dates.
          */
@@ -13972,6 +14077,22 @@ export interface components {
              * @default
              */
             note: string;
+            /**
+             * Reminders
+             * @description Remind 7 days, 1 day, and on the day before it starts, and the day before each booking.
+             * @default true
+             */
+            reminders: boolean;
+            /**
+             * Reminder Time
+             * @description When reminders fire; 09:00 if omitted.
+             */
+            reminder_time?: string | null;
+            /**
+             * Timezone
+             * @description Reminder time zone; the user's zone if omitted.
+             */
+            timezone?: string | null;
         };
         /** CreateVehicleFuelRequest */
         CreateVehicleFuelRequest: {
@@ -19983,7 +20104,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+            kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
             /**
              * Id
              * Format: uuid
@@ -20030,7 +20151,7 @@ export interface components {
              * @description `loan`, `recurring_payment` for a subscription or bill, `deposit` for a fixed or recurring deposit's maturity, `calendar_alert` for one of a calendar event's alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder time (`id` is the reminder time's), `document` for a document's expiry, renewal, and review alerts (`id` is the document's), `person` for a person's birthday, anniversary, and other dates (`id` is the person's), or `vehicle` for a vehicle's paper renewals and next service (`id` is the vehicle's).
              * @enum {string}
              */
-            kind: "loan" | "recurring_payment" | "deposit" | "calendar_alert" | "habit_reminder" | "document" | "person" | "vehicle";
+            kind: "loan" | "recurring_payment" | "deposit" | "calendar_alert" | "habit_reminder" | "document" | "person" | "vehicle" | "trip";
             /**
              * Id
              * Format: uuid
@@ -22578,6 +22699,104 @@ export interface components {
              */
             months: components["schemas"]["MonthCashFlowResponse"][];
         };
+        /** TripBookingResponse */
+        TripBookingResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "flight" | "train" | "bus" | "ferry" | "stay" | "car" | "activity" | "other";
+            /** Title */
+            title: string;
+            /**
+             * Provider
+             * @description Who it's with, such as an airline or hotel.
+             */
+            provider: string;
+            /**
+             * Reference
+             * @description The confirmation code. Empty when not given.
+             */
+            reference: string;
+            /**
+             * Starts On
+             * Format: date
+             * @description Departure, check-in, or pick-up day.
+             */
+            starts_on: string;
+            /** Start Time */
+            start_time: string | null;
+            /**
+             * Ends On
+             * @description Arrival, check-out, or drop-off day, if known.
+             */
+            ends_on: string | null;
+            /**
+             * End Time
+             * @description Only with `ends_on`.
+             */
+            end_time: string | null;
+            /**
+             * Location
+             * @description Where, in the user's words. Empty when not given.
+             */
+            location: string;
+            /**
+             * Note
+             * @description Empty when not given.
+             */
+            note: string;
+            /**
+             * Document Id
+             * @description The ticket or voucher in Documents.
+             */
+            document_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** TripBookingsResponse */
+        TripBookingsResponse: {
+            /**
+             * Bookings
+             * @description By start day, untimed ones first, then by start time.
+             */
+            bookings: components["schemas"]["TripBookingResponse"][];
+        };
+        /**
+         * TripCalendarBookingResponse
+         * @description A booking with its trip's name, for the calendar.
+         */
+        TripCalendarBookingResponse: {
+            booking: components["schemas"]["TripBookingResponse"];
+            /** Trip Name */
+            trip_name: string;
+        };
+        /** TripCalendarBookingsResponse */
+        TripCalendarBookingsResponse: {
+            /**
+             * Bookings
+             * @description By start day.
+             */
+            bookings: components["schemas"]["TripCalendarBookingResponse"][];
+        };
         /** TripDestinationResponse */
         TripDestinationResponse: {
             /**
@@ -22749,6 +22968,27 @@ export interface components {
              * @description How many of those are packed.
              */
             packing_packed: number;
+            /**
+             * Booking Count
+             * @description How many bookings the trip has.
+             */
+            booking_count: number;
+            /**
+             * Reminders
+             * @description Whether the trip's reminder announces its start and each booking.
+             */
+            reminders: boolean;
+            /**
+             * Reminder Time
+             * Format: time
+             * @description When its reminders fire, in `timezone`.
+             */
+            reminder_time: string;
+            /**
+             * Timezone
+             * @description IANA time zone for its reminders.
+             */
+            timezone: string;
             /**
              * Created At
              * Format: date-time
@@ -23852,6 +24092,35 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * UpdateTripBookingRequest
+         * @description Change some of a booking's fields. `ends_on: null` clears the end time too; `null`
+         *     clears `start_time`, `end_time`, or `document_id`.
+         */
+        UpdateTripBookingRequest: {
+            /** Kind */
+            kind?: ("flight" | "train" | "bus" | "ferry" | "stay" | "car" | "activity" | "other") | null;
+            /** Title */
+            title?: string | null;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Start Time */
+            start_time?: string | null;
+            /** Ends On */
+            ends_on?: string | null;
+            /** End Time */
+            end_time?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Document Id */
+            document_id?: string | null;
+        };
+        /**
          * UpdateTripItineraryItemRequest
          * @description Change some of an item's fields. `start_time: null` clears both times; `end_time: null`
          *     clears the end time.
@@ -23895,6 +24164,12 @@ export interface components {
             end_on?: string | null;
             /** Note */
             note?: string | null;
+            /** Reminders */
+            reminders?: boolean | null;
+            /** Reminder Time */
+            reminder_time?: string | null;
+            /** Timezone */
+            timezone?: string | null;
         };
         /** UpdateVehicleFuelRequest */
         UpdateVehicleFuelRequest: {
@@ -31344,6 +31619,51 @@ export interface operations {
             };
         };
     };
+    list_all_bookings_api_v1_workspaces__workspace_id__trips_bookings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripCalendarBookingsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_trip_api_v1_workspaces__workspace_id__trips__trip_id__get: {
         parameters: {
             query?: never;
@@ -32171,13 +32491,216 @@ export interface operations {
             };
         };
     };
+    list_bookings_api_v1_workspaces__workspace_id__trips__trip_id__bookings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripBookingsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTripBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripBookingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip has the most bookings allowed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The booking ends before it starts. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The booking's ID. */
+                booking_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trip's ID. */
+                trip_id: string;
+                /** @description The booking's ID. */
+                booking_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTripBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripBookingResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_related_api_v1_workspaces__workspace_id__links__kind___record_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description The record's kind. */
-                kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
                 /** @description The record's ID. */
                 record_id: string;
                 workspace_id: string;
@@ -32226,11 +32749,11 @@ export interface operations {
             header?: never;
             path: {
                 /** @description The record's kind. */
-                kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
                 /** @description The record's ID. */
                 record_id: string;
                 /** @description The other record's kind. */
-                other_kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                other_kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
                 /** @description The other record's ID. */
                 other_id: string;
                 workspace_id: string;
@@ -32277,11 +32800,11 @@ export interface operations {
             header?: never;
             path: {
                 /** @description The record's kind. */
-                kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
                 /** @description The record's ID. */
                 record_id: string;
                 /** @description The other record's kind. */
-                other_kind: "person" | "place" | "savings_goal" | "task" | "note" | "document";
+                other_kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
                 /** @description The other record's ID. */
                 other_id: string;
                 workspace_id: string;

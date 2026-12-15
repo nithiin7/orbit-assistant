@@ -7884,6 +7884,61 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/trips/bookings": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "List every trip's bookings",
+        "description": "Every booking in the workspace with its trip's name, for the calendar.",
+        "operationId": "list_all_bookings_api_v1_workspaces__workspace_id__trips_bookings_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripCalendarBookingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/trips/{trip_id}": {
       "get": {
         "tags": [
@@ -9077,6 +9132,299 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/bookings": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "List a trip's bookings",
+        "operationId": "list_bookings_api_v1_workspaces__workspace_id__trips__trip_id__bookings_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripBookingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Add a booking",
+        "operationId": "create_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTripBookingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripBookingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "409": {
+            "description": "The trip has the most bookings allowed."
+          },
+          "422": {
+            "description": "The booking ends before it starts."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/trips/{trip_id}/bookings/{booking_id}": {
+      "patch": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Update a booking",
+        "operationId": "update_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The booking's ID.",
+              "title": "Booking Id"
+            },
+            "description": "The booking's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTripBookingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripBookingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Delete a booking",
+        "operationId": "delete_booking_api_v1_workspaces__workspace_id__trips__trip_id__bookings__booking_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The trip's ID.",
+              "title": "Trip Id"
+            },
+            "description": "The trip's ID."
+          },
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The booking's ID.",
+              "title": "Booking Id"
+            },
+            "description": "The booking's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace or trip is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
       "get": {
         "tags": [
@@ -9100,6 +9448,7 @@
                 "person",
                 "place",
                 "savings_goal",
+                "trip",
                 "task",
                 "note",
                 "document"
@@ -9186,6 +9535,7 @@
                 "person",
                 "place",
                 "savings_goal",
+                "trip",
                 "task",
                 "note",
                 "document"
@@ -9217,6 +9567,7 @@
                 "person",
                 "place",
                 "savings_goal",
+                "trip",
                 "task",
                 "note",
                 "document"
@@ -9294,6 +9645,7 @@
                 "person",
                 "place",
                 "savings_goal",
+                "trip",
                 "task",
                 "note",
                 "document"
@@ -9325,6 +9677,7 @@
                 "person",
                 "place",
                 "savings_goal",
+                "trip",
                 "task",
                 "note",
                 "document"
@@ -56196,6 +56549,117 @@
         "title": "CreateTransferRequest",
         "description": "Move money between two accounts in the same currency, such as paying a credit-card bill\nor putting money into an investment account. Never income or spending."
       },
+      "CreateTripBookingRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "flight",
+              "train",
+              "bus",
+              "ferry",
+              "stay",
+              "car",
+              "activity",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "provider": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Provider",
+            "default": ""
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Reference",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Location",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id",
+            "description": "A document in this workspace."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "starts_on"
+        ],
+        "title": "CreateTripBookingRequest",
+        "description": "Add a booking. It may fall outside the trip's dates."
+      },
       "CreateTripItineraryItemRequest": {
         "properties": {
           "day": {
@@ -56328,6 +56792,39 @@
             "maxLength": 2000,
             "title": "Note",
             "default": ""
+          },
+          "reminders": {
+            "type": "boolean",
+            "title": "Reminders",
+            "description": "Remind 7 days, 1 day, and on the day before it starts, and the day before each booking.",
+            "default": true
+          },
+          "reminder_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder Time",
+            "description": "When reminders fire; 09:00 if omitted."
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "Reminder time zone; the user's zone if omitted."
           }
         },
         "additionalProperties": false,
@@ -70614,6 +71111,7 @@
               "person",
               "place",
               "savings_goal",
+              "trip",
               "task",
               "note",
               "document"
@@ -70695,7 +71193,8 @@
               "habit_reminder",
               "document",
               "person",
-              "vehicle"
+              "vehicle",
+              "trip"
             ],
             "title": "Kind",
             "description": "`loan`, `recurring_payment` for a subscription or bill, `deposit` for a fixed or recurring deposit's maturity, `calendar_alert` for one of a calendar event's alerts (`id` is the alert's), `habit_reminder` for a habit's or routine's reminder time (`id` is the reminder time's), `document` for a document's expiry, renewal, and review alerts (`id` is the document's), `person` for a person's birthday, anniversary, and other dates (`id` is the person's), or `vehicle` for a vehicle's paper renewals and next service (`id` is the vehicle's)."
@@ -77298,6 +77797,196 @@
         ],
         "title": "TrendResponse"
       },
+      "TripBookingResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "flight",
+              "train",
+              "bus",
+              "ferry",
+              "stay",
+              "car",
+              "activity",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "description": "Who it's with, such as an airline or hotel."
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference",
+            "description": "The confirmation code. Empty when not given."
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On",
+            "description": "Departure, check-in, or pick-up day."
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On",
+            "description": "Arrival, check-out, or drop-off day, if known."
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time",
+            "description": "Only with `ends_on`."
+          },
+          "location": {
+            "type": "string",
+            "title": "Location",
+            "description": "Where, in the user's words. Empty when not given."
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "Empty when not given."
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id",
+            "description": "The ticket or voucher in Documents."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trip_id",
+          "kind",
+          "title",
+          "provider",
+          "reference",
+          "starts_on",
+          "start_time",
+          "ends_on",
+          "end_time",
+          "location",
+          "note",
+          "document_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TripBookingResponse"
+      },
+      "TripBookingsResponse": {
+        "properties": {
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/TripBookingResponse"
+            },
+            "type": "array",
+            "title": "Bookings",
+            "description": "By start day, untimed ones first, then by start time."
+          }
+        },
+        "type": "object",
+        "required": [
+          "bookings"
+        ],
+        "title": "TripBookingsResponse"
+      },
+      "TripCalendarBookingResponse": {
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/TripBookingResponse"
+          },
+          "trip_name": {
+            "type": "string",
+            "title": "Trip Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booking",
+          "trip_name"
+        ],
+        "title": "TripCalendarBookingResponse",
+        "description": "A booking with its trip's name, for the calendar."
+      },
+      "TripCalendarBookingsResponse": {
+        "properties": {
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/TripCalendarBookingResponse"
+            },
+            "type": "array",
+            "title": "Bookings",
+            "description": "By start day."
+          }
+        },
+        "type": "object",
+        "required": [
+          "bookings"
+        ],
+        "title": "TripCalendarBookingsResponse"
+      },
       "TripDestinationResponse": {
         "properties": {
           "id": {
@@ -77597,6 +78286,27 @@
             "title": "Packing Packed",
             "description": "How many of those are packed."
           },
+          "booking_count": {
+            "type": "integer",
+            "title": "Booking Count",
+            "description": "How many bookings the trip has."
+          },
+          "reminders": {
+            "type": "boolean",
+            "title": "Reminders",
+            "description": "Whether the trip's reminder announces its start and each booking."
+          },
+          "reminder_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Reminder Time",
+            "description": "When its reminders fire, in `timezone`."
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "description": "IANA time zone for its reminders."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -77619,6 +78329,10 @@
           "itinerary_count",
           "packing_total",
           "packing_packed",
+          "booking_count",
+          "reminders",
+          "reminder_time",
+          "timezone",
           "created_at",
           "updated_at"
         ],
@@ -82386,6 +83100,156 @@
         "title": "UpdateTransactionRequest",
         "description": "Correct some of a transaction's fields. Omitted fields keep their values;\n`category_id: null` and `to_account_id: null` clear them. The result must follow the same\nrules as a new transaction, so turning a transfer into an expense also clears\n`to_account_id`."
       },
+      "UpdateTripBookingRequest": {
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "flight",
+                  "train",
+                  "bus",
+                  "ferry",
+                  "stay",
+                  "car",
+                  "activity",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateTripBookingRequest",
+        "description": "Change some of a booking's fields. `ends_on: null` clears the end time too; `null`\nclears `start_time`, `end_time`, or `document_id`."
+      },
       "UpdateTripItineraryItemRequest": {
         "properties": {
           "day": {
@@ -82580,6 +83444,42 @@
               }
             ],
             "title": "Note"
+          },
+          "reminders": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminders"
+          },
+          "reminder_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder Time"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
           }
         },
         "additionalProperties": false,

@@ -1,4 +1,5 @@
-"""Trips: a journey's dates, the places it goes to, its day-by-day itinerary, and what to pack.
+"""Trips: a journey's dates, the places it goes to, its day-by-day itinerary, what to pack, and
+its bookings.
 
 Trips belong to the workspace, like places. Child rows carry `workspace_id`, and composite
 foreign keys keep them in their trip's (and place's) workspace.
@@ -8,6 +9,7 @@ import uuid
 from datetime import date, datetime, time
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     ForeignKey,
@@ -18,6 +20,7 @@ from sqlalchemy import (
     Text,
     Time,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -55,6 +58,11 @@ class TripModel(Base):
     start_on: Mapped[date | None] = mapped_column(Date)
     end_on: Mapped[date | None] = mapped_column(Date)
     note: Mapped[str] = mapped_column(Text)
+    # The trip's managed reminder (before it starts and before each booking): whether it's on,
+    # and when it fires in which zone (checked by the API, an IANA name).
+    reminders: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    reminder_time: Mapped[time] = mapped_column(Time, server_default=text("'09:00:00'"))
+    timezone: Mapped[str] = mapped_column(String(64), server_default=text("'UTC'"))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
 
@@ -136,5 +144,55 @@ class TripPackingItemModel(Base):
     packed: Mapped[bool]
     # Order within the list; new items go last.
     position: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+
+
+class TripBookingModel(Base):
+    """A booking for a trip: a flight, train, stay, car, or activity, with its confirmation and,
+    optionally, the ticket or voucher kept in Documents."""
+
+    __tablename__ = "trip_bookings"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('flight', 'train', 'bus', 'ferry', 'stay', 'car', 'activity', 'other')",
+            name="kind",
+        ),
+        CheckConstraint("length(title) BETWEEN 1 AND 200", name="title_length"),
+        CheckConstraint("length(provider) <= 120", name="provider_length"),
+        CheckConstraint("length(reference) <= 64", name="reference_length"),
+        CheckConstraint("length(location) <= 200", name="location_length"),
+        CheckConstraint("length(note) <= 2000", name="note_length"),
+        CheckConstraint(
+            "(ends_on IS NULL AND end_time IS NULL)"
+            " OR (ends_on IS NOT NULL AND ends_on >= starts_on)",
+            name="ends",
+        ),
+        _trip_fk(),
+        Index("ix_trip_bookings_trip_start", "trip_id", "starts_on"),
+        Index("ix_trip_bookings_document", "document_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    trip_id: Mapped[uuid.UUID]
+    kind: Mapped[str] = mapped_column(String(16))
+    title: Mapped[str] = mapped_column(String(200))
+    # Who it's with (an airline, a hotel) and the confirmation code, in the user's words.
+    provider: Mapped[str] = mapped_column(String(120))
+    reference: Mapped[str] = mapped_column(String(64))
+    # When it starts (departure, check-in) and, optionally, ends (arrival, check-out). Bookings
+    # may fall outside the trip's dates, such as a flight the night before.
+    starts_on: Mapped[date] = mapped_column(Date)
+    start_time: Mapped[time | None] = mapped_column(Time)
+    ends_on: Mapped[date | None] = mapped_column(Date)
+    end_time: Mapped[time | None] = mapped_column(Time)
+    location: Mapped[str] = mapped_column(String(200))
+    note: Mapped[str] = mapped_column(Text)
+    # The ticket, voucher, or visa in the documents vault. The service keeps it in the same
+    # workspace; deleting the document only clears the link.
+    document_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("documents.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)

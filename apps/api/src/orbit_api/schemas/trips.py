@@ -13,18 +13,25 @@ from pydantic import (
     model_validator,
 )
 
-from orbit_api.schemas.common import multi_line, single_line
+from orbit_api.schemas.common import TimeZoneName, multi_line, single_line
 from orbit_api.schemas.places import PlaceLocation
 from orbit_api.services.places.models import PlaceStatus
 from orbit_api.services.trips.models import (
+    DEFAULT_REMINDER_TIME,
     MAX_DESTINATIONS,
     MAX_LABEL_LENGTH,
     MAX_LOCATION_LENGTH,
     MAX_NAME_LENGTH,
     MAX_NOTE_LENGTH,
     MAX_PACKING_ITEMS,
+    MAX_PROVIDER_LENGTH,
     MAX_QUANTITY,
+    MAX_REFERENCE_LENGTH,
     MAX_TITLE_LENGTH,
+    Booking,
+    BookingChanges,
+    BookingDraft,
+    BookingKind,
     Destination,
     ItineraryChanges,
     ItineraryDraft,
@@ -34,6 +41,7 @@ from orbit_api.services.trips.models import (
     PackingDraft,
     PackingItem,
     Trip,
+    TripBooking,
     TripChanges,
     TripDraft,
 )
@@ -102,6 +110,12 @@ class TripResponse(BaseModel):
     itinerary_count: int = Field(description="How many things are planned on the itinerary.")
     packing_total: int = Field(description="How many things are on the packing list.")
     packing_packed: int = Field(description="How many of those are packed.")
+    booking_count: int = Field(description="How many bookings the trip has.")
+    reminders: bool = Field(
+        description="Whether the trip's reminder announces its start and each booking."
+    )
+    reminder_time: time = Field(description="When its reminders fire, in `timezone`.")
+    timezone: str = Field(description="IANA time zone for its reminders.")
     created_at: datetime
     updated_at: datetime
 
@@ -117,6 +131,10 @@ class TripResponse(BaseModel):
             itinerary_count=trip.itinerary_count,
             packing_total=trip.packing_total,
             packing_packed=trip.packing_packed,
+            booking_count=trip.booking_count,
+            reminders=trip.reminders,
+            reminder_time=trip.reminder_time,
+            timezone=trip.timezone,
             created_at=trip.created_at,
             updated_at=trip.updated_at,
         )
@@ -137,9 +155,28 @@ class CreateTripRequest(BaseModel):
     start_on: date | None = None
     end_on: date | None = None
     note: TripNote = ""
+    reminders: bool = Field(
+        default=True,
+        description="Remind 7 days, 1 day, and on the day before it starts, and the day before "
+        "each booking.",
+    )
+    reminder_time: time | None = Field(
+        default=None, description="When reminders fire; 09:00 if omitted."
+    )
+    timezone: TimeZoneName | None = Field(
+        default=None, description="Reminder time zone; the user's zone if omitted."
+    )
 
-    def to_draft(self) -> TripDraft:
-        return TripDraft(name=self.name, start_on=self.start_on, end_on=self.end_on, note=self.note)
+    def to_draft(self, default_timezone: str | None) -> TripDraft:
+        return TripDraft(
+            name=self.name,
+            start_on=self.start_on,
+            end_on=self.end_on,
+            note=self.note,
+            reminders=self.reminders,
+            reminder_time=self.reminder_time or DEFAULT_REMINDER_TIME,
+            timezone=self.timezone or default_timezone or "UTC",
+        )
 
 
 class UpdateTripRequest(BaseModel):
@@ -152,6 +189,9 @@ class UpdateTripRequest(BaseModel):
     start_on: date | None = None
     end_on: date | None = None
     note: TripNote | None = None
+    reminders: bool | None = None
+    reminder_time: time | None = None
+    timezone: TimeZoneName | None = None
 
     @model_validator(mode="after")
     def _check_fields(self) -> Self:
@@ -173,6 +213,9 @@ class UpdateTripRequest(BaseModel):
             name=self.name if self.name is not None else UNSET,
             dates=dates if "start_on" in self.model_fields_set else UNSET,
             note=self.note if self.note is not None else UNSET,
+            reminders=self.reminders if self.reminders is not None else UNSET,
+            reminder_time=self.reminder_time if self.reminder_time is not None else UNSET,
+            timezone=self.timezone if self.timezone is not None else UNSET,
         )
 
 
@@ -363,3 +406,148 @@ class SetTripPackingRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     packed: bool = Field(description="Tick off everything, or clear every tick.")
+
+
+BookingTitle = ItemTitle
+BookingProvider = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=MAX_PROVIDER_LENGTH),
+    AfterValidator(single_line),
+]
+BookingReference = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=MAX_REFERENCE_LENGTH),
+    AfterValidator(single_line),
+]
+
+
+class TripBookingResponse(BaseModel):
+    id: uuid.UUID
+    trip_id: uuid.UUID
+    kind: BookingKind
+    title: str
+    provider: str = Field(description="Who it's with, such as an airline or hotel.")
+    reference: str = Field(description="The confirmation code. Empty when not given.")
+    starts_on: date = Field(description="Departure, check-in, or pick-up day.")
+    start_time: time | None
+    ends_on: date | None = Field(description="Arrival, check-out, or drop-off day, if known.")
+    end_time: time | None = Field(description="Only with `ends_on`.")
+    location: str = Field(description="Where, in the user's words. Empty when not given.")
+    note: str = Field(description="Empty when not given.")
+    document_id: uuid.UUID | None = Field(description="The ticket or voucher in Documents.")
+    created_at: datetime
+    updated_at: datetime
+
+    @classmethod
+    def of(cls, booking: Booking) -> "TripBookingResponse":
+        return cls(
+            id=booking.id,
+            trip_id=booking.trip_id,
+            kind=booking.kind,
+            title=booking.title,
+            provider=booking.provider,
+            reference=booking.reference,
+            starts_on=booking.starts_on,
+            start_time=booking.start_time,
+            ends_on=booking.ends_on,
+            end_time=booking.end_time,
+            location=booking.location,
+            note=booking.note,
+            document_id=booking.document_id,
+            created_at=booking.created_at,
+            updated_at=booking.updated_at,
+        )
+
+
+class TripBookingsResponse(BaseModel):
+    bookings: list[TripBookingResponse] = Field(
+        description="By start day, untimed ones first, then by start time."
+    )
+
+
+class TripCalendarBookingResponse(BaseModel):
+    """A booking with its trip's name, for the calendar."""
+
+    booking: TripBookingResponse
+    trip_name: str
+
+    @classmethod
+    def of(cls, entry: TripBooking) -> "TripCalendarBookingResponse":
+        return cls(booking=TripBookingResponse.of(entry.booking), trip_name=entry.trip_name)
+
+
+class TripCalendarBookingsResponse(BaseModel):
+    bookings: list[TripCalendarBookingResponse] = Field(description="By start day.")
+
+
+class CreateTripBookingRequest(BaseModel):
+    """Add a booking. It may fall outside the trip's dates."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: BookingKind
+    title: BookingTitle
+    starts_on: date
+    start_time: time | None = None
+    ends_on: date | None = None
+    end_time: time | None = None
+    provider: BookingProvider = ""
+    reference: BookingReference = ""
+    location: ItemLocation = ""
+    note: TripNote = ""
+    document_id: uuid.UUID | None = Field(default=None, description="A document in this workspace.")
+
+    def to_draft(self) -> BookingDraft:
+        return BookingDraft(
+            kind=self.kind,
+            title=self.title,
+            starts_on=self.starts_on,
+            start_time=self.start_time,
+            ends_on=self.ends_on,
+            end_time=self.end_time,
+            provider=self.provider,
+            reference=self.reference,
+            location=self.location,
+            note=self.note,
+            document_id=self.document_id,
+        )
+
+
+class UpdateTripBookingRequest(BaseModel):
+    """Change some of a booking's fields. `ends_on: null` clears the end time too; `null`
+    clears `start_time`, `end_time`, or `document_id`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: BookingKind | None = None
+    title: BookingTitle | None = None
+    starts_on: date | None = None
+    start_time: time | None = None
+    ends_on: date | None = None
+    end_time: time | None = None
+    provider: BookingProvider | None = None
+    reference: BookingReference | None = None
+    location: ItemLocation | None = None
+    note: TripNote | None = None
+    document_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _check_fields(self) -> Self:
+        _require_values(self, {"start_time", "ends_on", "end_time", "document_id"})
+        return self
+
+    def to_changes(self) -> BookingChanges:
+        fields = self.model_fields_set
+        return BookingChanges(
+            kind=self.kind if self.kind is not None else UNSET,
+            title=self.title if self.title is not None else UNSET,
+            starts_on=self.starts_on if self.starts_on is not None else UNSET,
+            start_time=self.start_time if "start_time" in fields else UNSET,
+            ends_on=self.ends_on if "ends_on" in fields else UNSET,
+            end_time=self.end_time if "end_time" in fields else UNSET,
+            provider=self.provider if self.provider is not None else UNSET,
+            reference=self.reference if self.reference is not None else UNSET,
+            location=self.location if self.location is not None else UNSET,
+            note=self.note if self.note is not None else UNSET,
+            document_id=self.document_id if "document_id" in fields else UNSET,
+        )
