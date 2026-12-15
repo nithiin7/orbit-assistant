@@ -14,7 +14,7 @@ notifications (DB-backed worker); snooze for reminders, tasks, and briefing item
 plans, auto-debit SIPs; opt-in prices from mfapi.in and Yahoo; bank statement import from PDF,
 Excel, or CSV, reviewed before anything is saved; AI category suggestions, applied only when
 accepted); notes; calendar (RFC 5545);
-habits and routines; documents vault; health and fitness (per person); saved links (`/saved`,
+habits and routines; documents vault; health and fitness (per person; medications with dose reminders, stock, and refill warnings); saved links (`/saved`,
 "bookmarks" in code; opt-in previews); watchlist (opt-in TMDB); places (world map; opt-in online
 maps and Nominatim); trips (dates, destinations from Places, a day-by-day itinerary, a packing list, bookings with tickets from Documents, a budget with expenses in Finance, a trip reminder, a route map, a dashboard widget, in the briefing and assistant, AI packing ideas); garage (vehicles per person: papers with renewal reminders, services, fuel, a 3D view); people (birthdays, anniversaries, managed reminders; money owed, shares split from expenses;
 gift ideas on shopping lists; dates on the calendar and in the briefing); achievements and XP store (`/profile`, per person); dashboard; daily
