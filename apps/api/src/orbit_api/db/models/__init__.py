@@ -170,10 +170,12 @@ from orbit_api.db.models.statements import (
 from orbit_api.db.models.system import SystemSettingsModel
 from orbit_api.db.models.tasks import FocusSessionModel, TaskListModel, TaskModel
 from orbit_api.db.models.trips import (
+    TripBookingModel,
     TripDestinationModel,
     TripItineraryItemModel,
     TripModel,
     TripPackingItemModel,
+    TripTransactionModel,
 )
 from orbit_api.db.models.users import LocalCredentialModel, LocalSessionModel, UserModel
 from orbit_api.db.models.voice import VoiceSettingsModel
@@ -318,10 +320,12 @@ __all__ = [
     "SystemSettingsModel",
     "TaskListModel",
     "TaskModel",
+    "TripBookingModel",
     "TripDestinationModel",
     "TripItineraryItemModel",
     "TripModel",
     "TripPackingItemModel",
+    "TripTransactionModel",
     "UserAvatarModel",
     "UserCoverModel",
     "UserModel",

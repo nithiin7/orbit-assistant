@@ -1,13 +1,22 @@
 import type {
+  AddTripExpensesRequest,
+  CreateTripBookingRequest,
   CreateTripItineraryItemRequest,
   CreateTripPackingItemRequest,
   CreateTripRequest,
+  RecordTripExpenseRequest,
   Trip,
+  TripBooking,
+  TripBookings,
+  TripCalendarBookings,
+  TripExpenseSuggestions,
   TripItinerary,
   TripItineraryItem,
   TripPacking,
   TripPackingItem,
   Trips,
+  TripSpending,
+  UpdateTripBookingRequest,
   UpdateTripItineraryItemRequest,
   UpdateTripPackingItemRequest,
   UpdateTripRequest,
@@ -227,4 +236,130 @@ export function deletePackingItem(
   itemId: string,
 ) {
   return request<void>(packingPath(workspaceId, tripId, itemId), { method: "DELETE", token });
+}
+
+// Bookings
+
+/** Every trip's bookings with the trip's name, for the calendar. */
+export function listAllBookings(
+  token: string,
+  workspaceId: string,
+  { signal }: Signal = {},
+): Promise<TripCalendarBookings> {
+  return request<TripCalendarBookings>(tripsPath(workspaceId, "/bookings"), { token, signal });
+}
+
+export function listBookings(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  { signal }: Signal = {},
+): Promise<TripBookings> {
+  return request<TripBookings>(tripPath(workspaceId, tripId, "/bookings"), { token, signal });
+}
+
+export function createBooking(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: CreateTripBookingRequest,
+): Promise<TripBooking> {
+  return request<TripBooking>(tripPath(workspaceId, tripId, "/bookings"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+function bookingPath(workspaceId: string, tripId: string, bookingId: string): string {
+  return tripPath(workspaceId, tripId, `/bookings/${encodeURIComponent(bookingId)}`);
+}
+
+export function updateBooking(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  bookingId: string,
+  body: UpdateTripBookingRequest,
+): Promise<TripBooking> {
+  return request<TripBooking>(bookingPath(workspaceId, tripId, bookingId), {
+    method: "PATCH",
+    body,
+    token,
+  });
+}
+
+export function deleteBooking(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  bookingId: string,
+) {
+  return request<void>(bookingPath(workspaceId, tripId, bookingId), { method: "DELETE", token });
+}
+
+// Spending
+
+/** The trip's budget, what counts towards it per currency and category, and its expenses. */
+export function getSpending(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  { signal }: Signal = {},
+): Promise<TripSpending> {
+  return request<TripSpending>(tripPath(workspaceId, tripId, "/spending"), { token, signal });
+}
+
+/** Finance expenses and refunds from around the trip's dates that count towards no trip yet. */
+export function listExpenseSuggestions(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  { signal }: Signal = {},
+): Promise<TripExpenseSuggestions> {
+  return request<TripExpenseSuggestions>(tripPath(workspaceId, tripId, "/spending/suggestions"), {
+    token,
+    signal,
+  });
+}
+
+/** Record a new expense in Finance and count it towards the trip. */
+export function recordExpense(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: RecordTripExpenseRequest,
+): Promise<TripSpending> {
+  return request<TripSpending>(tripPath(workspaceId, tripId, "/spending"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Count existing Finance expenses towards the trip. */
+export function addExpenses(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: AddTripExpensesRequest,
+): Promise<TripSpending> {
+  return request<TripSpending>(tripPath(workspaceId, tripId, "/spending/expenses"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Stop counting an expense towards the trip; the transaction stays in Finance. */
+export function removeExpense(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  transactionId: string,
+): Promise<TripSpending> {
+  return request<TripSpending>(
+    tripPath(workspaceId, tripId, `/spending/${encodeURIComponent(transactionId)}`),
+    { method: "DELETE", token },
+  );
 }

@@ -215,6 +215,8 @@ TODAY = date(2026, 11, 4)  # a Wednesday
         ("What habits have I been consistent with?", "habits"),
         ("Give me an overview of my recent workouts", "health"),
         ("Find the document with my insurance details", "documents"),
+        ("When does my Japan trip start?", "trips"),
+        ("What time is my flight?", "trips"),
     ],
 )
 def test_questions_route_to_their_modules(question: str, module: str) -> None:

@@ -173,6 +173,7 @@ def test_agent_starts_off_with_safe_defaults(client: TestClient, ada: Headers, w
         "saved",
         "watchlist",
         "people",
+        "trips",
     }
     assert agent["tool_modes"] == {}
     assert overview["runtime"]["server_enabled"] is True
@@ -1312,3 +1313,54 @@ def test_capture_tools_respect_the_agents_allowed_modules(
 
     assert pending(client, ws, ada) == []
     assert ok(client.get(f"{ws}/places/items", headers=ada))["places"] == []
+
+
+def test_agent_reads_trips_without_codes_and_money_only_with_finance(
+    client: TestClient, app: FastAPI, fake: FakeProviderFactory, ada: Headers, ws: str
+) -> None:
+    enable_ai(client, ada, modules=["trips"])
+    configure(client, ws, ada)
+    # The agent's today is the user's (UTC here), not this machine's.
+    start = datetime.now(UTC).date() + timedelta(days=3)
+    trip = ok(
+        client.post(
+            f"{ws}/trips",
+            json={
+                "name": "Japan",
+                "start_on": start.isoformat(),
+                "end_on": (start + timedelta(days=6)).isoformat(),
+                "note": "Private note",
+                "budget": 150_000_00,
+                "budget_currency": "INR",
+            },
+            headers=ada,
+        ),
+        201,
+    )
+    ok(
+        client.post(
+            f"{ws}/trips/{trip['id']}/bookings",
+            json={
+                "kind": "flight",
+                "title": "Flight to Tokyo",
+                "starts_on": start.isoformat(),
+                "start_time": "09:30",
+                "reference": "SECRET1",
+            },
+            headers=ada,
+        ),
+        201,
+    )
+    planner = Planner(call("get_trips"), final())
+    fake.state.script = planner
+    execution = run(client, ws, ada, "When is my next trip?")
+    work(client, app, fake)
+
+    steps = detail(client, ws, ada, execution["id"])["steps"]
+    assert (steps[0]["tool"], steps[0]["status"]) == ("get_trips", "succeeded")
+    prompt = planner.prompts[1]
+    assert "Japan" in prompt and "starts in 3 days" in prompt
+    assert "Flight to Tokyo" in prompt and "09:30" in prompt
+    assert "SECRET1" not in prompt and "Private note" not in prompt
+    # Spending is Finance's: not shown while AI may not read Finance.
+    assert "150,000" not in prompt and "1,50,000" not in prompt and "150000" not in prompt

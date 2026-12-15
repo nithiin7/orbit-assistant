@@ -36,6 +36,7 @@ CommitmentLinkKind = Literal[
     "document",
     "person",
     "vehicle",
+    "trip",
 ]
 
 

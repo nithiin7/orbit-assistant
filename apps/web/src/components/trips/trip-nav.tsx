@@ -1,4 +1,4 @@
-import { CalendarRange, LayoutGrid, type LucideIcon, Luggage } from "lucide-react";
+import { CalendarRange, LayoutGrid, type LucideIcon, Luggage, Ticket, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { TRIP_VIEWS, tripsHref, type TripView } from "@/lib/trips";
@@ -7,6 +7,8 @@ import { cn } from "@/utils/common";
 export const VIEW_ICONS: Record<TripView, LucideIcon> = {
   overview: LayoutGrid,
   itinerary: CalendarRange,
+  bookings: Ticket,
+  budget: Wallet,
   packing: Luggage,
 };
 

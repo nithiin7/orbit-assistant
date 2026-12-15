@@ -1,13 +1,15 @@
 import type {
   CreateTripItineraryItemRequest,
   CreateTripRequest,
+  Currency,
   Trip,
   TripItineraryItem,
   UpdateTripItineraryItemRequest,
   UpdateTripRequest,
 } from "@orbit/contracts";
-import { type InferType, object, string } from "yup";
+import { boolean, type InferType, mixed, object, string } from "yup";
 
+import { CURRENCIES, DEFAULT_CURRENCY, parseAmount, toDecimalString } from "@/lib/finance";
 import { type Option } from "@/utils/common";
 import { addDays, daysBetween, formatCalendarDate, parseCalendarDate } from "@/utils/dates";
 import { multiLineText, singleLineText } from "@/utils/validation";
@@ -21,11 +23,13 @@ export const MAX_TRIP_DAYS = 366;
 
 // Views of one trip, in the side rail.
 
-export type TripView = "overview" | "itinerary" | "packing";
+export type TripView = "overview" | "itinerary" | "bookings" | "budget" | "packing";
 
 export const TRIP_VIEWS: readonly Option<TripView>[] = [
   { value: "overview", label: "Overview" },
   { value: "itinerary", label: "Itinerary" },
+  { value: "bookings", label: "Bookings" },
+  { value: "budget", label: "Budget" },
   { value: "packing", label: "Packing" },
 ];
 
@@ -229,6 +233,9 @@ export function defaultItemDay(trip: Pick<Trip, "start_on" | "end_on">, today: s
 
 // Trip form
 
+/** `HH:MM`, as a time input gives it, or empty. */
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export const tripSchema = object({
   name: singleLineText(NAME_MAX_LENGTH).required("Name the trip."),
   startOn: string().defined(),
@@ -247,12 +254,34 @@ export const tripSchema = object({
       return !startOn || !value || daysBetween(startOn, value) < MAX_TRIP_DAYS;
     }),
   note: multiLineText(NOTE_MAX_LENGTH),
+  reminders: boolean().defined(),
+  reminderTime: string()
+    .defined()
+    .test("time", "Enter a time.", (value) => TIME.test(value)),
+  /** Typed; blank for no budget. */
+  budget: string()
+    .trim()
+    .defined()
+    .test("amount", "Enter a budget, such as 1,50,000.", function (value) {
+      const { budgetCurrency } = this.parent as { budgetCurrency: Currency };
+      return value === "" || parseAmount(value, budgetCurrency) !== null;
+    }),
+  budgetCurrency: mixed<Currency>().oneOf(CURRENCIES).defined(),
 });
 
 export type TripValues = InferType<typeof tripSchema>;
 
 export function newTripValues(): TripValues {
-  return { name: "", startOn: "", endOn: "", note: "" };
+  return {
+    name: "",
+    startOn: "",
+    endOn: "",
+    note: "",
+    reminders: true,
+    reminderTime: "09:00",
+    budget: "",
+    budgetCurrency: DEFAULT_CURRENCY,
+  };
 }
 
 export function tripValues(trip: Trip): TripValues {
@@ -261,22 +290,41 @@ export function tripValues(trip: Trip): TripValues {
     startOn: trip.start_on ?? "",
     endOn: trip.end_on ?? "",
     note: trip.note,
+    reminders: trip.reminders,
+    reminderTime: trip.reminder_time.slice(0, 5),
+    budget:
+      trip.budget !== null && trip.budget_currency !== null
+        ? toDecimalString(trip.budget, trip.budget_currency)
+        : "",
+    budgetCurrency: trip.budget_currency ?? DEFAULT_CURRENCY,
   };
 }
 
+/** The trip's fields; the reminder zone is left to the server (the user's zone) on create and
+ * kept as it is on update. */
 export function tripRequestOf(values: TripValues): CreateTripRequest & UpdateTripRequest {
   return {
     name: values.name.trim(),
     start_on: values.startOn || null,
     end_on: values.endOn || null,
     note: values.note.trim(),
+    reminders: values.reminders,
+    reminder_time: `${values.reminderTime}:00`,
+    ...budgetOf(values),
   };
 }
 
-// Itinerary item form
+function budgetOf(values: Pick<TripValues, "budget" | "budgetCurrency">): {
+  budget: number | null;
+  budget_currency: Currency | null;
+} {
+  const budget = values.budget === "" ? null : parseAmount(values.budget, values.budgetCurrency);
+  return budget === null
+    ? { budget: null, budget_currency: null }
+    : { budget, budget_currency: values.budgetCurrency };
+}
 
-/** `HH:MM`, as a time input gives it, or empty. */
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+// Itinerary item form
 
 export const itemSchema = object({
   day: string().defined().required("Pick a day."),

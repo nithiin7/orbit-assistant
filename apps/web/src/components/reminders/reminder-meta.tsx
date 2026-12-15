@@ -8,6 +8,7 @@ import {
   Globe,
   Landmark,
   type LucideIcon,
+  Plane,
   Repeat,
   Repeat2,
   Users,
@@ -68,7 +69,8 @@ export function TimeZoneChip({ timeZone }: { timeZone: string }) {
 type CommitmentKind = NonNullable<Reminder["commitment"]>["kind"];
 
 /** The module that keeps a managed reminder up to date, by what manages it. */
-export type ManagingModule = "finance" | "calendar" | "habits" | "documents" | "people" | "garage";
+export type ManagingModule =
+  "finance" | "calendar" | "habits" | "documents" | "people" | "garage" | "trips";
 
 const MANAGING_MODULE: Record<CommitmentKind, ManagingModule> = {
   loan: "finance",
@@ -79,6 +81,7 @@ const MANAGING_MODULE: Record<CommitmentKind, ManagingModule> = {
   document: "documents",
   person: "people",
   vehicle: "garage",
+  trip: "trips",
 };
 
 export const MODULE_LABEL: Record<ManagingModule, string> = {
@@ -88,6 +91,7 @@ export const MODULE_LABEL: Record<ManagingModule, string> = {
   documents: "Documents",
   people: "People",
   garage: "Garage",
+  trips: "Trips",
 };
 
 const MODULE_ICON: Record<ManagingModule, LucideIcon> = {
@@ -97,6 +101,7 @@ const MODULE_ICON: Record<ManagingModule, LucideIcon> = {
   documents: FileText,
   people: Users,
   garage: Car,
+  trips: Plane,
 };
 
 export function managingModule(kind: CommitmentKind): ManagingModule {

@@ -36,14 +36,15 @@ const EMPTY_HINTS: Record<RecordLinkKind, string> = {
   person: "Link tasks, notes, or documents about this person.",
   place: "Link tasks, notes, or documents for this place.",
   savings_goal: "Link tasks, notes, or documents for this goal.",
-  task: "Link this task to a person, place, or savings goal.",
-  note: "Link this note to a person, place, or savings goal.",
-  document: "Link this document to a person, place, or savings goal.",
+  trip: "Link tasks, notes, or documents for this trip, such as tickets or a visa.",
+  task: "Link this task to a person, place, savings goal, or trip.",
+  note: "Link this note to a person, place, savings goal, or trip.",
+  document: "Link this document to a person, place, savings goal, or trip.",
 };
 
 /**
  * Records related to this one across modules: tasks, notes, and documents for a person, place,
- * or savings goal, or the people, places, and goals a task, note, or document is about. A link
+ * savings goal, or trip, or the people, places, goals, and trips a task, note, or document is about. A link
  * shows on both records; unlinking removes it from both. Nothing is copied.
  */
 export function RelatedRecords({

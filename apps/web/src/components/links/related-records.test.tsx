@@ -120,7 +120,7 @@ describe("RelatedRecords", () => {
     );
 
     expect(
-      await screen.findByText("Link this task to a person, place, or savings goal."),
+      await screen.findByText("Link this task to a person, place, savings goal, or trip."),
     ).toBeInTheDocument();
   });
 

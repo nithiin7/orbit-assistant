@@ -49,6 +49,7 @@ SOURCE_PERMISSION: Final[dict[Source, AiModule | None]] = {
     "investments": "finance",
     "shopping": None,
     "people": None,
+    "trips": "trips",
 }
 
 MAX_HEADLINE: Final = 120
@@ -298,6 +299,36 @@ def briefing_material(content: BriefingContent, sources: tuple[Source, ...]) -> 
                     else f"renewal due {d.date:%a %d %b %Y}",
                 )
                 for d in content.documents.items
+            ],
+        )
+    if "trips" in allowed and content.trips is not None:
+        m.block(
+            "trips (names, places, and dates only)",
+            [
+                (
+                    t.ref.key,
+                    t.name + (f" ({t.route})" if t.route else ""),
+                    f"day {t.day_number} of {t.length}"
+                    if t.phase == "ongoing"
+                    else f"starts {t.start_on:%a %d %b}, {t.length} days"
+                    + (
+                        f"; {t.packing_packed} of {t.packing_total} packed"
+                        if t.packing_total
+                        else ""
+                    ),
+                )
+                for t in content.trips.items
+            ],
+        )
+        m.block(
+            "trip bookings today",
+            [
+                (
+                    b.ref.key,
+                    f"{b.title} ({b.trip_name})",
+                    b.kind + (f" at {b.start_time:%H:%M}" if b.start_time else ""),
+                )
+                for b in content.trips.bookings_today
             ],
         )
     if "notes" in allowed and content.notes is not None:

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Trip, TripDestination, TripItineraryItem } from "@orbit/contracts";
+import type { Trip, TripBooking, TripDestination, TripItineraryItem } from "@orbit/contracts";
 import {
   ArrowDown,
   ArrowRight,
@@ -14,28 +14,36 @@ import {
   Pencil,
   Plus,
   Route,
+  Ticket,
   Trash2,
+  Wallet,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useState } from "react";
 
 import { CountryFlag } from "@/components/places/country-flag";
+import { WorldMap } from "@/components/places/world-map";
 import { Button } from "@/components/ui/button";
 import { IconChip } from "@/components/ui/icon-chip";
 import { Input } from "@/components/ui/input";
 import { Menu } from "@/components/ui/menu";
+import { formatMoney } from "@/lib/finance";
 import { countryName, STATUS_LABELS } from "@/lib/places";
 import {
+  bookingKind,
   formatDayHeading,
+  formatTime,
   itemTimeText,
   type ItineraryPlan,
+  nextBooking,
   packedShare,
   TITLE_MAX_LENGTH,
   tripsHref,
 } from "@/lib/trips";
 import { cn } from "@/utils/common";
 
+import { BOOKING_LOOK } from "./trip-bookings";
 import { ProgressRing } from "./trip-parts";
 
 export type DestinationActions = {
@@ -63,7 +71,7 @@ function CardHeader({
   id: string;
   title: string;
   icon: typeof Route;
-  tone: "brand" | "teal" | "violet" | "amber";
+  tone: "brand" | "teal" | "violet" | "amber" | "blue";
   action?: ReactNode;
 }) {
   return (
@@ -84,18 +92,34 @@ function CardHeader({
 export function OverviewView({
   trip,
   plan,
+  bookings,
+  today,
+  related,
   actions,
+  mapStyleUrl,
 }: {
   trip: Trip;
   /** The itinerary, or `null` while it loads. */
   plan: ItineraryPlan | null;
+  /** The bookings, or `null` while they load. */
+  bookings: readonly TripBooking[] | null;
+  today: string;
+  /** Tasks, notes, and documents linked to the trip. */
+  related: ReactNode;
   actions: DestinationActions;
+  /** The online map style, or `null` for the offline map. */
+  mapStyleUrl: string | null;
 }) {
   return (
     <div className="grid items-start gap-6 @4xl/trip:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <RouteCard trip={trip} actions={actions} />
+      <div className="grid min-w-0 gap-6">
+        <RouteCard trip={trip} actions={actions} mapStyleUrl={mapStyleUrl} />
+        {related}
+      </div>
       <div className="grid gap-6">
+        <BookingsCard trip={trip} bookings={bookings} today={today} />
         <PackingCard trip={trip} />
+        <BudgetCard trip={trip} />
         <PlanCard trip={trip} plan={plan} />
         {trip.note ? (
           <section
@@ -112,8 +136,17 @@ export function OverviewView({
 }
 
 /** The destinations as a vertical route: numbered stops joined by a line. */
-function RouteCard({ trip, actions }: { trip: Trip; actions: DestinationActions }) {
+function RouteCard({
+  trip,
+  actions,
+  mapStyleUrl,
+}: {
+  trip: Trip;
+  actions: DestinationActions;
+  mapStyleUrl: string | null;
+}) {
   const { destinations } = trip;
+  const mapped = destinations.filter((destination) => destination.location !== null).length;
   return (
     <section
       aria-labelledby="trip-destinations"
@@ -131,6 +164,15 @@ function RouteCard({ trip, actions }: { trip: Trip; actions: DestinationActions 
           </Button>
         }
       />
+      {mapped > 0 ? (
+        <WorldMap
+          places={destinations}
+          styleUrl={mapStyleUrl}
+          route
+          label={`Map of the route: ${destinations.map((destination) => destination.name).join(", then ")}`}
+          className="aspect-[16/9] w-full"
+        />
+      ) : null}
       {destinations.length === 0 ? (
         <button
           type="button"
@@ -243,6 +285,104 @@ function PackingCard({ trip }: { trip: Trip }) {
   );
 }
 
+/** Spent against the budget, from the trip's own totals: in the budget's currency only. */
+function BudgetCard({ trip }: { trip: Trip }) {
+  const { budget, budget_currency: currency, spent } = trip;
+  const share = budget && currency ? Math.max(spent, 0) / budget : 0;
+  const over = budget !== null && spent > budget;
+  return (
+    <section
+      aria-labelledby="trip-budget-summary"
+      className="space-y-3 rounded-2xl border bg-card p-4 shadow-elevation-1"
+    >
+      <CardHeader
+        id="trip-budget-summary"
+        title="Budget"
+        icon={Wallet}
+        tone="teal"
+        action={<OpenLink href={tripsHref(trip.id, "budget")} label="Open the budget" />}
+      />
+      <div className="flex items-center gap-4">
+        <ProgressRing value={share} label="Budget spent" size="sm">
+          <span className="text-sm font-semibold tabular-nums">{Math.round(share * 100)}%</span>
+        </ProgressRing>
+        <p className={cn("text-sm", over ? "text-destructive" : "text-muted-foreground")}>
+          {budget === null || currency === null
+            ? trip.expense_count > 0
+              ? `${trip.expense_count} ${trip.expense_count === 1 ? "expense" : "expenses"}, no budget yet.`
+              : "No budget yet. Set one to see what’s left as you spend."
+            : over
+              ? `${formatMoney(spent - budget, currency)} over a ${formatMoney(budget, currency)} budget.`
+              : `${formatMoney(spent, currency)} of ${formatMoney(budget, currency)} spent, ${formatMoney(budget - spent, currency)} left.`}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function BookingsCard({
+  trip,
+  bookings,
+  today,
+}: {
+  trip: Trip;
+  bookings: readonly TripBooking[] | null;
+  today: string;
+}) {
+  const next = bookings ? nextBooking(bookings, today) : null;
+  return (
+    <section
+      aria-labelledby="trip-bookings-summary"
+      className="space-y-3 rounded-2xl border bg-card p-4 shadow-elevation-1"
+    >
+      <CardHeader
+        id="trip-bookings-summary"
+        title="Bookings"
+        icon={Ticket}
+        tone="blue"
+        action={<OpenLink href={tripsHref(trip.id, "bookings")} label="Open bookings" />}
+      />
+      {bookings === null ? (
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      ) : bookings.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          No bookings yet. Add flights, stays, and tickets to keep their codes at hand.
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">
+            {bookings.length} {bookings.length === 1 ? "booking" : "bookings"}
+            {next ? ", next:" : ", all behind you."}
+          </p>
+          {next ? <BookingLine booking={next} /> : null}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** A booking in one line: its kind's icon, day, time, and title. */
+function BookingLine({ booking, withDay = true }: { booking: TripBooking; withDay?: boolean }) {
+  const look = BOOKING_LOOK[booking.kind];
+  return (
+    <p className="flex min-w-0 items-center gap-2 text-sm">
+      <look.icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="sr-only">{bookingKind(booking.kind).label}: </span>
+      {withDay ? (
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          {formatDayHeading(booking.starts_on)}
+        </span>
+      ) : null}
+      {booking.start_time ? (
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          {formatTime(booking.start_time)}
+        </span>
+      ) : null}
+      <span className="truncate font-medium">{booking.title}</span>
+    </p>
+  );
+}
+
 function PlanCard({ trip, plan }: { trip: Trip; plan: ItineraryPlan | null }) {
   const days = plan?.days ?? [];
   const planned = days.filter((day) => day.items.length > 0).length;
@@ -316,12 +456,15 @@ function OpenLink({ href, label }: { href: string; label: string }) {
 export function ItineraryView({
   trip,
   plan,
+  bookings,
   today,
   actions,
   onEditTrip,
 }: {
   trip: Trip;
   plan: ItineraryPlan;
+  /** The trip's bookings by the day they start; shown on their days, changed in Bookings. */
+  bookings: ReadonlyMap<string, readonly TripBooking[]>;
   today: string;
   actions: ItemActions;
   onEditTrip: () => void;
@@ -410,6 +553,15 @@ export function ItineraryView({
                   Details
                 </Button>
               </div>
+              {bookings.get(entry.day)?.length ? (
+                <ul aria-label="Bookings" className="space-y-1 border-b bg-muted/30 px-4 py-2.5">
+                  {bookings.get(entry.day)?.map((booking) => (
+                    <li key={booking.id}>
+                      <BookingLine booking={booking} withDay={false} />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {entry.items.length > 0 ? (
                 <ItemTimeline items={entry.items} actions={actions} />
               ) : null}

@@ -3,7 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import type { Place, PlaceStatus } from "@orbit/contracts";
-import type { Feature, FeatureCollection, Geometry, Point } from "geojson";
+import type { Feature, FeatureCollection, Geometry, LineString, Point } from "geojson";
 import type {
   GeoJSONSource,
   Map as MapLibreMap,
@@ -15,13 +15,18 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { CODE_BY_NUMERIC, countryStatuses } from "@/lib/places";
 import { cn } from "@/utils/common";
 
+/** What the map needs of a place: a trip's destinations carry the same fields. */
+export type MapPlace = Pick<Place, "id" | "location" | "status" | "country_code">;
+
 type WorldMapProps = {
-  places: readonly Place[];
+  places: readonly MapPlace[];
   /** The online map style; `null` keeps the map offline (bundled country shapes only). */
   styleUrl: string | null;
   /** What the map shows, for screen readers; the lists beside it carry the detail. */
   label: string;
   onSelectPlace?: (placeId: string) => void;
+  /** Join the places in order with a line, zoom to them, and don't cluster: a trip's route. */
+  route?: boolean;
   className?: string;
 };
 
@@ -29,6 +34,7 @@ type Palette = { land: string; water: string; border: string; visited: string; w
 
 const COUNTRIES_SOURCE = "orbit-countries";
 const PLACES_SOURCE = "orbit-places";
+const ROUTE_SOURCE = "orbit-route";
 
 /** A CSS color (tokens are `oklch`, which MapLibre can't read) as `rgba()`, via one pixel. */
 function toRgba(context: CanvasRenderingContext2D, color: string, fallback: string): string {
@@ -79,7 +85,10 @@ async function loadCountries(): Promise<FeatureCollection> {
   };
 }
 
-function withStatuses(countries: FeatureCollection, places: readonly Place[]): FeatureCollection {
+function withStatuses(
+  countries: FeatureCollection,
+  places: readonly MapPlace[],
+): FeatureCollection {
   const statuses = countryStatuses(places);
   return {
     ...countries,
@@ -91,7 +100,7 @@ function withStatuses(countries: FeatureCollection, places: readonly Place[]): F
 }
 
 function pins(
-  places: readonly Place[],
+  places: readonly MapPlace[],
 ): FeatureCollection<Point, { id: string; status: PlaceStatus }> {
   return {
     type: "FeatureCollection",
@@ -112,6 +121,32 @@ function pins(
   };
 }
 
+/** The line through the places with a position, in their order. */
+function routeLine(places: readonly MapPlace[]): FeatureCollection<LineString> {
+  const coordinates = places.flatMap((place) =>
+    place.location ? [[place.location.longitude, place.location.latitude]] : [],
+  );
+  return {
+    type: "FeatureCollection",
+    features:
+      coordinates.length < 2
+        ? []
+        : [{ type: "Feature", geometry: { type: "LineString", coordinates }, properties: {} }],
+  };
+}
+
+/** The corners around the places with a position, or `null` without any. */
+function placesBounds(places: readonly MapPlace[]): [[number, number], [number, number]] | null {
+  const located = places.flatMap((place) => (place.location ? [place.location] : []));
+  if (located.length === 0) return null;
+  const longitudes = located.map((location) => location.longitude);
+  const latitudes = located.map((location) => location.latitude);
+  return [
+    [Math.min(...longitudes), Math.min(...latitudes)],
+    [Math.max(...longitudes), Math.max(...latitudes)],
+  ];
+}
+
 /** The offline map: just a background; the country shapes are added once it loads. */
 function offlineStyle(palette: Palette): StyleSpecification {
   return {
@@ -123,7 +158,7 @@ function offlineStyle(palette: Palette): StyleSpecification {
   };
 }
 
-function addLayers(map: MapLibreMap, palette: Palette, online: boolean) {
+function addLayers(map: MapLibreMap, palette: Palette, online: boolean, route: boolean) {
   map.addLayer({
     id: "orbit-countries-fill",
     type: "fill",
@@ -150,6 +185,15 @@ function addLayers(map: MapLibreMap, palette: Palette, online: boolean) {
       type: "line",
       source: COUNTRIES_SOURCE,
       paint: { "line-color": palette.water, "line-width": 0.6 },
+    });
+  }
+  if (route) {
+    map.addLayer({
+      id: "orbit-route",
+      type: "line",
+      source: ROUTE_SOURCE,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": palette.visited, "line-width": 2.5, "line-dasharray": [2, 1.5] },
     });
   }
   map.addLayer({
@@ -200,6 +244,8 @@ function applyPalette(map: MapLibreMap, palette: Palette, online: boolean) {
     palette.wished,
   ]);
   map.setPaintProperty("orbit-pins", "circle-stroke-color", palette.water);
+  if (map.getLayer("orbit-route"))
+    map.setPaintProperty("orbit-route", "line-color", palette.visited);
 }
 
 /**
@@ -207,7 +253,14 @@ function applyPalette(map: MapLibreMap, palette: Palette, online: boolean) {
  * with a position. Offline it draws only the bundled country shapes; with online maps it loads
  * tiles from `styleUrl`. MapLibre loads on demand, so pages without a map don't pay for it.
  */
-export function WorldMap({ places, styleUrl, label, onSelectPlace, className }: WorldMapProps) {
+export function WorldMap({
+  places,
+  styleUrl,
+  label,
+  onSelectPlace,
+  route = false,
+  className,
+}: WorldMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const countriesRef = useRef<FeatureCollection | null>(null);
@@ -256,14 +309,17 @@ export function WorldMap({ places, styleUrl, label, onSelectPlace, className }: 
         map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
         map.once("load", () => {
           if (cancelled) return;
+          const latest = currentPlaces();
+          const around = route ? placesBounds(latest) : null;
           map.fitBounds(
-            [
+            around ?? [
               [-170, -50],
               [180, 75],
             ],
-            { padding: 8, animate: false },
+            around
+              ? { padding: 48, maxZoom: online ? 9 : 5, animate: false }
+              : { padding: 8, animate: false },
           );
-          const latest = currentPlaces();
           map.addSource(COUNTRIES_SOURCE, {
             type: "geojson",
             data: withStatuses(countries, latest),
@@ -271,11 +327,12 @@ export function WorldMap({ places, styleUrl, label, onSelectPlace, className }: 
           map.addSource(PLACES_SOURCE, {
             type: "geojson",
             data: pins(latest),
-            cluster: true,
+            cluster: !route,
             clusterRadius: 32,
             clusterMaxZoom: 9,
           });
-          addLayers(map, palette, online);
+          if (route) map.addSource(ROUTE_SOURCE, { type: "geojson", data: routeLine(latest) });
+          addLayers(map, palette, online, route);
           map.on("click", "orbit-pins", (event: MapLayerMouseEvent) => {
             const id = event.features?.[0]?.properties?.id;
             if (typeof id === "string") selectPlace(id);
@@ -311,7 +368,7 @@ export function WorldMap({ places, styleUrl, label, onSelectPlace, className }: 
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  }, [styleUrl, online]);
+  }, [styleUrl, online, route]);
 
   // Keep the shading and pins in step with the places.
   useEffect(() => {
@@ -320,6 +377,7 @@ export function WorldMap({ places, styleUrl, label, onSelectPlace, className }: 
     if (status !== "ready" || !map || !countries) return;
     map.getSource<GeoJSONSource>(COUNTRIES_SOURCE)?.setData(withStatuses(countries, places));
     map.getSource<GeoJSONSource>(PLACES_SOURCE)?.setData(pins(places));
+    map.getSource<GeoJSONSource>(ROUTE_SOURCE)?.setData(routeLine(places));
   }, [places, status]);
 
   return (

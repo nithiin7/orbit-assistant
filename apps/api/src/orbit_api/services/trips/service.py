@@ -1,4 +1,13 @@
-"""Trips: a journey's dates, the places it goes to (from Places), and its day-by-day itinerary.
+"""Trips: a journey's dates, the places it goes to (from Places), its day-by-day itinerary,
+packing list, and bookings.
+
+- Expenses and refunds in Finance count towards a trip through a link; the trip never copies
+  or changes them. Recording an expense from the trip creates it in Finance and links it in one
+  transaction. A transaction counts towards at most one trip.
+- Each trip owns at most one managed reminder ("Managed in Trips"), pointed at the next alert
+  (before the trip starts, and the day before each booking) in the same transaction as every
+  change, and moved on by `after_delivery` once it fires. Deleting the trip deletes it (the
+  foreign key cascades).
 
 Every method takes a `workspace_id` that the caller has already authorized (the `WorkspaceDep`
 API dependency does this), and repositories filter every query by it.
@@ -7,20 +16,38 @@ API dependency does this), and repositories filter every query by it.
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import replace
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Protocol
 
+from orbit_api.services.documents.models import DocumentNotFoundError
+from orbit_api.services.finance.models import TransactionDraft
+from orbit_api.services.finance.service import FinanceService
 from orbit_api.services.places.models import PlaceNotFoundError
+from orbit_api.services.reminders.managed import ReminderStore, point_reminder
+from orbit_api.services.reminders.models import CommitmentLink, Reminder
+from orbit_api.services.reminders.service import OccurrenceScheduler
 from orbit_api.services.transactions import Transaction
 from orbit_api.services.trips.models import (
+    MAX_BOOKINGS,
     MAX_DESTINATIONS,
+    MAX_EXPENSE_SUGGESTIONS,
     MAX_ITINERARY_ITEMS,
     MAX_PACKING_ITEMS,
     MAX_TRIP_DAYS,
+    MAX_TRIP_EXPENSES,
+    Booking,
+    BookingChanges,
+    BookingDraft,
+    BookingNotFoundError,
+    BookingTimesError,
     DestinationNotFoundError,
     DestinationOrderError,
     DuplicateDestinationError,
     DuplicatePackingItemError,
+    ExpenseDraft,
+    ExpenseNotFoundError,
+    ExpenseOnAnotherTripError,
+    ExpenseType,
     ItineraryChanges,
     ItineraryDayError,
     ItineraryDraft,
@@ -32,12 +59,17 @@ from orbit_api.services.trips.models import (
     PackingItem,
     PackingItemNotFoundError,
     Trip,
+    TripBooking,
     TripChanges,
     TripDatesError,
     TripDraft,
+    TripExpense,
     TripLimitError,
     TripNotFoundError,
+    TripSpending,
 )
+from orbit_api.services.trips.reminders import reminder_target
+from orbit_api.services.trips.spending import summarize
 from orbit_api.utils.changes import UNSET
 from orbit_api.utils.clock import utc_now
 
@@ -116,6 +148,61 @@ class TripRepository(Protocol):
         self, workspace_id: uuid.UUID, trip_id: uuid.UUID, packed: bool, now: datetime
     ) -> None: ...
 
+    async def bookings(self, workspace_id: uuid.UUID, trip_id: uuid.UUID) -> list[Booking]:
+        """The trip's bookings by start day and time, untimed first."""
+        ...
+
+    async def all_bookings(self, workspace_id: uuid.UUID) -> list[TripBooking]:
+        """Every booking in the workspace with its trip's name, by start day."""
+        ...
+
+    async def booking(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, booking_id: uuid.UUID
+    ) -> Booking | None: ...
+
+    async def put_booking(self, booking: Booking) -> None:
+        """Insert the booking, or store its fields if it exists."""
+        ...
+
+    async def delete_booking(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, booking_id: uuid.UUID
+    ) -> bool: ...
+
+    async def document_exists(self, workspace_id: uuid.UUID, document_id: uuid.UUID) -> bool:
+        """Whether the document is in the workspace (in the trash or not)."""
+        ...
+
+    async def expenses(self, workspace_id: uuid.UUID, trip_id: uuid.UUID) -> list[TripExpense]:
+        """The expenses and refunds counted towards the trip."""
+        ...
+
+    async def expense_suggestions(
+        self, workspace_id: uuid.UUID, start_on: date, end_on: date, limit: int
+    ) -> list[TripExpense]:
+        """Expenses and refunds on days `start_on` to `end_on` that count towards no trip,
+        newest first."""
+        ...
+
+    async def expense_type(
+        self, workspace_id: uuid.UUID, transaction_id: uuid.UUID
+    ) -> ExpenseType | None:
+        """The transaction's type if it's an expense or refund in the workspace, else `None`."""
+        ...
+
+    async def expense_trip(
+        self, workspace_id: uuid.UUID, transaction_id: uuid.UUID
+    ) -> uuid.UUID | None:
+        """The trip the transaction counts towards, if any."""
+        ...
+
+    async def link_expense(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, transaction_id: uuid.UUID
+    ) -> None: ...
+
+    async def unlink_expense(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, transaction_id: uuid.UUID
+    ) -> bool: ...
+
 
 def _label_key(label: str) -> str:
     """Labels that differ only in case or spacing name the same thing."""
@@ -147,17 +234,92 @@ def _check_day(trip: Trip, day: date) -> None:
         raise ItineraryDayError
 
 
+def _check_booking_times(
+    starts_on: date, start_time: time | None, ends_on: date | None, end_time: time | None
+) -> None:
+    if ends_on is None:
+        if end_time is not None:
+            raise BookingTimesError
+        return
+    if (ends_on - starts_on).days >= MAX_TRIP_DAYS or ends_on < starts_on:
+        raise BookingTimesError
+    if (
+        ends_on == starts_on
+        and start_time is not None
+        and end_time is not None
+        and end_time < start_time
+    ):
+        raise BookingTimesError
+
+
+def _link(trip_id: uuid.UUID) -> CommitmentLink:
+    return CommitmentLink(kind="trip", id=trip_id)
+
+
+class TripReminders:
+    """Keeps each trip's managed reminder pointed at its next alert."""
+
+    def __init__(
+        self,
+        trips: TripRepository,
+        reminders: ReminderStore,
+        occurrences: OccurrenceScheduler,
+        clock: Callable[[], datetime] = utc_now,
+    ) -> None:
+        self._trips = trips
+        self._reminders = reminders
+        self._occurrences = occurrences
+        self._clock = clock
+
+    async def sync(self, trip: Trip) -> None:
+        """Point the trip's reminder at its next alert, within the caller's transaction."""
+        now = self._clock()
+        bookings = await self._trips.bookings(trip.workspace_id, trip.id)
+        await point_reminder(
+            self._reminders,
+            self._occurrences,
+            trip.workspace_id,
+            _link(trip.id),
+            reminder_target(trip, bookings, now),
+            now,
+        )
+
+    async def after_delivery(self, reminder: Reminder, now: datetime) -> None:
+        """Point a delivered reminder at the trip's next alert. Called by the reminder worker
+        inside its delivery transaction, which commits."""
+        link = reminder.commitment
+        if link is None or link.kind != "trip":
+            return
+        trip = await self._trips.get(reminder.workspace_id, link.id)
+        if trip is None:
+            return
+        bookings = await self._trips.bookings(trip.workspace_id, trip.id)
+        await point_reminder(
+            self._reminders,
+            self._occurrences,
+            trip.workspace_id,
+            link,
+            reminder_target(trip, bookings, now),
+            now,
+        )
+
+
 class TripService:
     def __init__(
         self,
         trips: TripRepository,
+        reminders: ReminderStore,
+        occurrences: OccurrenceScheduler,
+        finance: FinanceService,
         transaction: Transaction,
         *,
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
         self._trips = trips
+        self._finance = finance
         self._transaction = transaction
         self._clock = clock
+        self._reminders = TripReminders(trips, reminders, occurrences, clock)
 
     # Trips
 
@@ -185,8 +347,14 @@ class TripService:
             destinations=(),
             created_at=now,
             updated_at=now,
+            reminders=draft.reminders,
+            reminder_time=draft.reminder_time,
+            timezone=draft.timezone,
+            budget=draft.budget[0] if draft.budget else None,
+            budget_currency=draft.budget[1] if draft.budget else None,
         )
         await self._trips.add(trip)
+        await self._reminders.sync(trip)
         await self._transaction.commit()
         return trip
 
@@ -206,16 +374,29 @@ class TripService:
             start_on=start_on,
             end_on=end_on,
             note=trip.note if changes.note is UNSET else changes.note,
+            reminders=trip.reminders if changes.reminders is UNSET else changes.reminders,
+            reminder_time=(
+                trip.reminder_time if changes.reminder_time is UNSET else changes.reminder_time
+            ),
+            timezone=trip.timezone if changes.timezone is UNSET else changes.timezone,
         )
+        if changes.budget is not UNSET:
+            updated = replace(
+                updated,
+                budget=changes.budget[0] if changes.budget else None,
+                budget_currency=changes.budget[1] if changes.budget else None,
+            )
         if updated == trip:
             return trip
         updated = replace(updated, updated_at=self._clock())
         await self._trips.save(updated)
+        await self._reminders.sync(updated)
         await self._transaction.commit()
         return updated
 
     async def delete(self, workspace_id: uuid.UUID, trip_id: uuid.UUID) -> None:
-        """Delete the trip, its destinations, and its itinerary. The places stay."""
+        """Delete the trip, its destinations, itinerary, packing list, bookings, and reminder.
+        The places and any documents stay."""
         if not await self._trips.delete(workspace_id, trip_id):
             raise TripNotFoundError
         await self._transaction.commit()
@@ -437,6 +618,193 @@ class TripService:
         await self._trips.set_all_packed(workspace_id, trip_id, packed, self._clock())
         await self._transaction.commit()
         return await self._trips.packing(workspace_id, trip_id)
+
+    # Bookings
+
+    async def bookings(self, workspace_id: uuid.UUID, trip_id: uuid.UUID) -> list[Booking]:
+        await self.get(workspace_id, trip_id)
+        return await self._trips.bookings(workspace_id, trip_id)
+
+    async def all_bookings(self, workspace_id: uuid.UUID) -> list[TripBooking]:
+        """Every booking in the workspace, for the calendar."""
+        return await self._trips.all_bookings(workspace_id)
+
+    async def add_booking(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, draft: BookingDraft
+    ) -> Booking:
+        """Add a booking. Raises `BookingTimesError`, `DocumentNotFoundError` for a document
+        outside the workspace, or `TripLimitError`."""
+        trip = await self.get(workspace_id, trip_id)
+        _check_booking_times(draft.starts_on, draft.start_time, draft.ends_on, draft.end_time)
+        await self._check_document(workspace_id, draft.document_id)
+        if len(await self._trips.bookings(workspace_id, trip_id)) >= MAX_BOOKINGS:
+            raise TripLimitError
+        now = self._clock()
+        booking = Booking(
+            id=uuid.uuid4(),
+            workspace_id=workspace_id,
+            trip_id=trip_id,
+            kind=draft.kind,
+            title=draft.title,
+            provider=draft.provider,
+            reference=draft.reference,
+            starts_on=draft.starts_on,
+            start_time=draft.start_time,
+            ends_on=draft.ends_on,
+            end_time=draft.end_time,
+            location=draft.location,
+            note=draft.note,
+            document_id=draft.document_id,
+            created_at=now,
+            updated_at=now,
+        )
+        await self._trips.put_booking(booking)
+        await self._reminders.sync(trip)
+        await self._transaction.commit()
+        return booking
+
+    async def update_booking(
+        self,
+        workspace_id: uuid.UUID,
+        trip_id: uuid.UUID,
+        booking_id: uuid.UUID,
+        changes: BookingChanges,
+    ) -> Booking:
+        """Change some of a booking's fields. Clearing the end day clears the end time too."""
+        trip = await self.get(workspace_id, trip_id)
+        booking = await self._trips.booking(workspace_id, trip_id, booking_id)
+        if booking is None:
+            raise BookingNotFoundError
+        ends_on = booking.ends_on if changes.ends_on is UNSET else changes.ends_on
+        end_time = booking.end_time if changes.end_time is UNSET else changes.end_time
+        if ends_on is None and changes.end_time is UNSET:
+            end_time = None
+        updated = replace(
+            booking,
+            kind=booking.kind if changes.kind is UNSET else changes.kind,
+            title=booking.title if changes.title is UNSET else changes.title,
+            provider=booking.provider if changes.provider is UNSET else changes.provider,
+            reference=booking.reference if changes.reference is UNSET else changes.reference,
+            starts_on=booking.starts_on if changes.starts_on is UNSET else changes.starts_on,
+            start_time=booking.start_time if changes.start_time is UNSET else changes.start_time,
+            ends_on=ends_on,
+            end_time=end_time,
+            location=booking.location if changes.location is UNSET else changes.location,
+            note=booking.note if changes.note is UNSET else changes.note,
+            document_id=(
+                booking.document_id if changes.document_id is UNSET else changes.document_id
+            ),
+        )
+        _check_booking_times(updated.starts_on, updated.start_time, updated.ends_on, end_time)
+        if updated.document_id != booking.document_id:
+            await self._check_document(workspace_id, updated.document_id)
+        if updated == booking:
+            return booking
+        updated = replace(updated, updated_at=self._clock())
+        await self._trips.put_booking(updated)
+        await self._reminders.sync(trip)
+        await self._transaction.commit()
+        return updated
+
+    async def delete_booking(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, booking_id: uuid.UUID
+    ) -> None:
+        """Delete the booking; its document stays in Documents."""
+        trip = await self.get(workspace_id, trip_id)
+        if not await self._trips.delete_booking(workspace_id, trip_id, booking_id):
+            raise BookingNotFoundError
+        await self._reminders.sync(trip)
+        await self._transaction.commit()
+
+    async def _check_document(self, workspace_id: uuid.UUID, document_id: uuid.UUID | None) -> None:
+        if document_id is not None and not await self._trips.document_exists(
+            workspace_id, document_id
+        ):
+            raise DocumentNotFoundError
+
+    # Spending
+
+    async def spending(self, workspace_id: uuid.UUID, trip_id: uuid.UUID) -> TripSpending:
+        trip = await self.get(workspace_id, trip_id)
+        expenses = await self._trips.expenses(workspace_id, trip_id)
+        return summarize(trip.budget, trip.budget_currency, expenses)
+
+    async def expense_suggestions(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID
+    ) -> list[TripExpense]:
+        """Expenses and refunds from the day before the trip to the day after it that count
+        towards no trip yet. None for a trip without dates."""
+        trip = await self.get(workspace_id, trip_id)
+        if trip.start_on is None or trip.end_on is None:
+            return []
+        return await self._trips.expense_suggestions(
+            workspace_id,
+            trip.start_on - timedelta(days=1),
+            trip.end_on + timedelta(days=1),
+            MAX_EXPENSE_SUGGESTIONS,
+        )
+
+    async def add_expenses(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, transaction_ids: Sequence[uuid.UUID]
+    ) -> TripSpending:
+        """Count expenses or refunds towards the trip. Ones already on it are left as they are.
+        Raises `ExpenseNotFoundError` for anything that isn't an expense or refund in the
+        workspace, `ExpenseOnAnotherTripError`, or `TripLimitError`."""
+        await self.get(workspace_id, trip_id)
+        fresh: list[uuid.UUID] = []
+        for transaction_id in dict.fromkeys(transaction_ids):
+            if await self._trips.expense_type(workspace_id, transaction_id) is None:
+                raise ExpenseNotFoundError
+            on = await self._trips.expense_trip(workspace_id, transaction_id)
+            if on == trip_id:
+                continue
+            if on is not None:
+                raise ExpenseOnAnotherTripError
+            fresh.append(transaction_id)
+        current = await self._trips.expenses(workspace_id, trip_id)
+        if len(current) + len(fresh) > MAX_TRIP_EXPENSES:
+            raise TripLimitError
+        for transaction_id in fresh:
+            await self._trips.link_expense(workspace_id, trip_id, transaction_id)
+        if fresh:
+            await self._transaction.commit()
+        return await self.spending(workspace_id, trip_id)
+
+    async def remove_expense(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, transaction_id: uuid.UUID
+    ) -> TripSpending:
+        """Stop counting it towards the trip. It stays in Finance."""
+        await self.get(workspace_id, trip_id)
+        if not await self._trips.unlink_expense(workspace_id, trip_id, transaction_id):
+            raise ExpenseNotFoundError
+        await self._transaction.commit()
+        return await self.spending(workspace_id, trip_id)
+
+    async def record_expense(
+        self, workspace_id: uuid.UUID, trip_id: uuid.UUID, draft: ExpenseDraft
+    ) -> TripSpending:
+        """Record a new expense in Finance and count it towards the trip, together. Finance's
+        own errors (an account outside the workspace, a category that isn't an expense one)
+        pass through."""
+        await self.get(workspace_id, trip_id)
+        if len(await self._trips.expenses(workspace_id, trip_id)) >= MAX_TRIP_EXPENSES:
+            raise TripLimitError
+        transaction = await self._finance.create(
+            workspace_id,
+            TransactionDraft(
+                type="expense",
+                amount=draft.amount,
+                occurred_on=draft.occurred_on,
+                description=draft.description,
+                account_id=draft.account_id,
+                category_id=draft.category_id,
+                notes=draft.notes,
+            ),
+            commit=False,
+        )
+        await self._trips.link_expense(workspace_id, trip_id, transaction.id)
+        await self._transaction.commit()
+        return await self.spending(workspace_id, trip_id)
 
     def _new_packing_item(
         self,

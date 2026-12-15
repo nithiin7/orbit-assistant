@@ -14,6 +14,7 @@ import { fitnessHref } from "@/lib/fitness";
 import { habitsHref } from "@/lib/habits";
 import { notesHref } from "@/lib/notes";
 import { peopleHref } from "@/lib/people";
+import { tripsHref } from "@/lib/trips";
 
 /** What each source is called in the briefing. */
 export const MODULE_LABELS: Record<BriefingModule, string> = {
@@ -31,6 +32,7 @@ export const MODULE_LABELS: Record<BriefingModule, string> = {
   shopping: "Shopping",
   investments: "Investments",
   people: "People",
+  trips: "Trips",
 };
 
 /**
@@ -76,6 +78,8 @@ export function briefingHref(
       return financeViewHref("investments");
     case "person":
       return peopleHref("upcoming", ref.id);
+    case "trip":
+      return tripsHref(ref.id);
   }
 }
 

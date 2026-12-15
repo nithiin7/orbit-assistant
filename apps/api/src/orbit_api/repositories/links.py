@@ -23,6 +23,7 @@ from orbit_api.repositories.search.catalog import (
     PLACE,
     SAVINGS_GOAL,
     TASK,
+    TRIP,
 )
 from orbit_api.repositories.search.sources import DescribeContext, EntitySource
 from orbit_api.repositories.transaction import flush
@@ -41,6 +42,7 @@ _SOURCES: Final[dict[LinkKind, EntitySource]] = {
     "person": PERSON,
     "place": PLACE,
     "savings_goal": SAVINGS_GOAL,
+    "trip": TRIP,
     "task": TASK,
     "note": NOTE,
     "document": DOCUMENT,
@@ -50,6 +52,7 @@ _COLUMNS: Final[dict[LinkKind, InstrumentedAttribute[uuid.UUID | None]]] = {
     "person": RecordLinkModel.person_id,
     "place": RecordLinkModel.place_id,
     "savings_goal": RecordLinkModel.savings_goal_id,
+    "trip": RecordLinkModel.trip_id,
     "task": RecordLinkModel.task_id,
     "note": RecordLinkModel.note_id,
     "document": RecordLinkModel.document_id,
@@ -59,6 +62,7 @@ _VALUES: Final[dict[LinkKind, Callable[[RecordLinkModel], uuid.UUID | None]]] = 
     "person": lambda model: model.person_id,
     "place": lambda model: model.place_id,
     "savings_goal": lambda model: model.savings_goal_id,
+    "trip": lambda model: model.trip_id,
     "task": lambda model: model.task_id,
     "note": lambda model: model.note_id,
     "document": lambda model: model.document_id,

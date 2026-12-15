@@ -588,6 +588,7 @@ def build_tools(deps: ToolDeps) -> ToolRegistry:
             *_document_tools(deps),
             *_finance_tools(deps),
             *_people_tools(deps),
+            *_trip_tools(deps),
             *_health_tools(deps),
             *_capture_tools(deps),
             *_briefing_tools(deps),
@@ -1344,6 +1345,34 @@ def _people_tools(deps: ToolDeps) -> list[Tool]:
             PersonHistoryArgs,
         ),
         _Read("Look up a person", PersonHistoryArgs, person_history),
+    )
+    return tools
+
+
+def _trip_tools(deps: ToolDeps) -> list[Tool]:
+    """Trips (read only)."""
+    context = deps.context
+    tools: list[Tool] = []
+    add = _adder(tools)
+
+    async def get_trips(args: NoArgs, ctx: ToolContext) -> ToolOutput:
+        # Budgets and spending need Finance to be readable too.
+        permitted = await deps.readable_modules(ctx)
+        return _blocks(await context.trips(_viewer(ctx), permitted))
+
+    add(
+        _spec(
+            "get_trips",
+            "Trips",
+            "Trips under way and coming up with their destinations, dates, bookings (no "
+            "confirmation codes), and packing progress, then trip ideas and recent past trips. "
+            "Budgets and spending only when Finance is readable.",
+            "trips",
+            "read",
+            "low",
+            NoArgs,
+        ),
+        _Read("Look at trips", NoArgs, get_trips),
     )
     return tools
 

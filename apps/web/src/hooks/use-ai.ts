@@ -17,6 +17,7 @@ import type {
   AiModel,
   AiModelList,
   AiModule,
+  AiPackingIdeas,
   AiPortfolioReview,
   AiPortfolioReviewRequest,
   AiProposal,
@@ -59,6 +60,7 @@ import {
   runAssist,
   streamAiMessage,
   suggestFoods,
+  suggestPacking,
   suggestWorkout,
   testAiProvider,
   updateAiProvider,
@@ -395,6 +397,14 @@ export function useSuggestFoods(workspaceId: string) {
   const { withToken } = useAuth();
   return useMutation<AiFoodIdeas, Error, string>({
     mutationFn: (cuisine) => withToken((t) => suggestFoods(t, workspaceId, { cuisine })),
+  });
+}
+
+/** Packing ideas for a trip; nothing is saved until the person adds the ones they pick. */
+export function useSuggestPacking(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiPackingIdeas, Error, void>({
+    mutationFn: () => withToken((t) => suggestPacking(t, workspaceId, tripId)),
   });
 }
 

@@ -46,6 +46,7 @@ export function briefingContent(overrides: Partial<BriefingContent> = {}): Brief
     shopping: { lists: [], needed: 0 },
     investments: { sips: [], deposits: [] },
     people: { items: [], today: 0, total: 0 },
+    trips: { items: [], bookings_today: [], total: 0 },
     unavailable: [],
     week_priorities: [],
     ...overrides,

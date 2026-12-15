@@ -40,6 +40,7 @@ from orbit_api.repositories.review_plans import build_plan_reader
 from orbit_api.repositories.shopping import SqlShoppingItemRepository, SqlShoppingListRepository
 from orbit_api.repositories.tasks import SqlTaskRepository
 from orbit_api.repositories.transaction import SqlTransaction, flush
+from orbit_api.repositories.trips import build_trip_service
 from orbit_api.services.briefings.aggregation import BriefingAggregator, FitnessHealthSource
 from orbit_api.services.briefings.models import (
     FORMAT_VERSION,
@@ -380,6 +381,7 @@ def build_briefing_aggregator(
             SqlShoppingListRepository(session), SqlShoppingItemRepository(session), transaction
         ),
         people=build_people_service(session),
+        trips=build_trip_service(session, now),
         investments=build_investment_service(session, clock),
         transaction=transaction,
         clock=now,

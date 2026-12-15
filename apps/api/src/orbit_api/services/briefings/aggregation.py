@@ -42,6 +42,8 @@ from orbit_api.services.briefings.models import (
     BriefingShoppingList,
     BriefingSip,
     BriefingTask,
+    BriefingTrip,
+    BriefingTripBooking,
     BriefingWorkout,
     BudgetSection,
     Conflict,
@@ -68,6 +70,7 @@ from orbit_api.services.briefings.models import (
     TaskList,
     TaskSection,
     TimeBlock,
+    TripsSection,
 )
 from orbit_api.services.budgets.models import BudgetView, UtilizationStatus
 from orbit_api.services.calendar.models import CalendarRange, DateWindow, EventOccurrence
@@ -95,6 +98,8 @@ from orbit_api.services.reminders.recurrence import Weekday
 from orbit_api.services.shopping.models import ShoppingListOverview
 from orbit_api.services.tasks.models import Task, TaskPage, TaskPriority, TaskQuery
 from orbit_api.services.transactions import Transaction
+from orbit_api.services.trips.models import Trip, TripBooking
+from orbit_api.services.trips.outlook import bookings_on, coming_up, route_text
 from orbit_api.utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
@@ -180,6 +185,12 @@ class ShoppingSource(Protocol):
 
 class PeopleSource(Protocol):
     async def people(self, workspace_id: uuid.UUID) -> list[Person]: ...
+
+
+class TripSource(Protocol):
+    async def trips(self, workspace_id: uuid.UUID) -> list[Trip]: ...
+
+    async def all_bookings(self, workspace_id: uuid.UUID) -> list[TripBooking]: ...
 
 
 class InvestmentSource(Protocol):
@@ -320,6 +331,7 @@ class _Collected:
     shopping: ShoppingSection | None = None
     investments: InvestmentSection | None = None
     people: PeopleSection | None = None
+    trips: TripsSection | None = None
     upcoming_tasks: TaskList | None = None
 
     def task_ids(self) -> set[uuid.UUID]:
@@ -351,6 +363,7 @@ class BriefingAggregator:
         documents: DocumentSource,
         shopping: ShoppingSource,
         people: PeopleSource,
+        trips: TripSource,
         investments: InvestmentSource,
         transaction: Transaction,
         clock: Callable[[], datetime] = utc_now,
@@ -368,6 +381,7 @@ class BriefingAggregator:
         self._documents = documents
         self._shopping = shopping
         self._people = people
+        self._trips = trips
         self._investments = investments
         self._transaction = transaction
         self._clock = clock
@@ -428,6 +442,7 @@ class BriefingAggregator:
         )
         got.shopping = await load("shopping", lambda: self._shopping_section(workspace_id))
         got.people = await load("people", lambda: self._people_section(workspace_id, day, horizon))
+        got.trips = await load("trips", lambda: self._trips_section(workspace_id, day, horizon))
         got.notes = await load("notes", lambda: self._note_section(workspace_id, got))
         reminders = await load(
             "reminders", lambda: self._reminder_section(workspace_id, window, got)
@@ -478,6 +493,7 @@ class BriefingAggregator:
             documents=got.documents,
             shopping=got.shopping,
             people=got.people,
+            trips=got.trips,
             investments=got.investments,
         )
         return replace(content, summary=summarize(content))
@@ -969,6 +985,43 @@ class BriefingAggregator:
             needed=sum(entry.needed for entry in lists),
         )
 
+    async def _trips_section(
+        self, workspace_id: uuid.UUID, day: date, horizon: int
+    ) -> TripsSection:
+        """Trips under way and starting within the horizon, and today's bookings. Names,
+        places, and dates only."""
+        trips = await self._trips.trips(workspace_id)
+        found = coming_up(trips, day, horizon)
+        items = tuple(
+            BriefingTrip(
+                ref=SourceRef(module="trips", type="trip", id=entry.trip.id),
+                name=entry.trip.name,
+                route=route_text(entry.trip),
+                start_on=entry.trip.start_on or day,
+                end_on=entry.trip.end_on or day,
+                phase=entry.phase,
+                days_away=entry.days_away,
+                day_number=entry.day_number,
+                length=entry.length or 1,
+                packing_total=entry.trip.packing_total,
+                packing_packed=entry.trip.packing_packed,
+            )
+            for entry in found[:ITEM_LIMIT]
+        )
+        names = {trip.id: trip.name for trip in trips}
+        bookings = [entry.booking for entry in await self._trips.all_bookings(workspace_id)]
+        today = tuple(
+            BriefingTripBooking(
+                ref=SourceRef(module="trips", type="trip", id=booking.trip_id),
+                trip_name=names.get(booking.trip_id, ""),
+                kind=booking.kind,
+                title=booking.title,
+                start_time=booking.start_time,
+            )
+            for booking in bookings_on(bookings, day)[:ITEM_LIMIT]
+        )
+        return TripsSection(items=items, bookings_today=today, total=len(found))
+
     async def _people_section(
         self, workspace_id: uuid.UUID, day: date, horizon: int
     ) -> PeopleSection:
@@ -1135,6 +1188,7 @@ class BriefingAggregator:
                 or (link.kind == "document" and link.id in documents)
                 or (link.kind == "deposit" and link.id in deposits)
                 or (link.kind == "person" and got.people is not None)
+                or (link.kind == "trip" and got.trips is not None)
             ):
                 elsewhere += 1
                 continue
@@ -1220,6 +1274,7 @@ def _source_counts(got: _Collected) -> dict[Source, int]:
         "documents": len(got.documents.items) if got.documents else 0,
         "shopping": len(got.shopping.lists) if got.shopping else 0,
         "people": len(got.people.items) if got.people else 0,
+        "trips": len(got.trips.items) + len(got.trips.bookings_today) if got.trips else 0,
         "investments": len(got.investments.sips) + len(got.investments.deposits)
         if got.investments
         else 0,

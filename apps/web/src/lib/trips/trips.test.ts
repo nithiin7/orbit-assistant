@@ -10,6 +10,7 @@ import {
   itemRequestOf,
   itemSchema,
   itemValues,
+  newTripValues,
   planDays,
   travelStats,
   tripPhase,
@@ -17,6 +18,7 @@ import {
   tripSchema,
   tripsHref,
   tripTone,
+  tripValues,
 } from "./trips";
 
 function trip(overrides: Partial<Trip> = {}): Trip {
@@ -30,6 +32,14 @@ function trip(overrides: Partial<Trip> = {}): Trip {
     itinerary_count: 0,
     packing_total: 0,
     packing_packed: 0,
+    booking_count: 0,
+    reminders: true,
+    reminder_time: "09:00:00",
+    timezone: "UTC",
+    budget: null,
+    budget_currency: null,
+    spent: 0,
+    expense_count: 0,
     created_at: "2026-12-01T00:00:00Z",
     updated_at: "2026-12-01T00:00:00Z",
     ...overrides,
@@ -117,7 +127,14 @@ describe("defaultItemDay", () => {
 
 describe("trip form", () => {
   it("needs both dates or neither, in order", () => {
-    const base = { name: "Japan", note: "" };
+    const base = {
+      name: "Japan",
+      note: "",
+      reminders: true,
+      reminderTime: "09:00",
+      budget: "",
+      budgetCurrency: "INR" as const,
+    };
     expect(tripSchema.isValidSync({ ...base, startOn: "", endOn: "" })).toBe(true);
     expect(tripSchema.isValidSync({ ...base, startOn: "2027-04-01", endOn: "" })).toBe(false);
     expect(tripSchema.isValidSync({ ...base, startOn: "2027-04-02", endOn: "2027-04-01" })).toBe(
@@ -128,12 +145,47 @@ describe("trip form", () => {
     );
   });
 
-  it("sends empty dates as null", () => {
-    expect(tripRequestOf({ name: " Japan ", startOn: "", endOn: "", note: "" })).toEqual({
+  it("sends empty dates as null, and the reminder time with seconds", () => {
+    expect(
+      tripRequestOf({
+        name: " Japan ",
+        startOn: "",
+        endOn: "",
+        note: "",
+        reminders: false,
+        reminderTime: "07:30",
+        budget: "",
+        budgetCurrency: "INR",
+      }),
+    ).toEqual({
       name: "Japan",
       start_on: null,
       end_on: null,
       note: "",
+      reminders: false,
+      reminder_time: "07:30:00",
+      budget: null,
+      budget_currency: null,
+    });
+  });
+
+  it("sends a typed budget in minor units with its currency, and a blank one as none", () => {
+    const values = { ...newTripValues(), name: "Japan", budget: "1,50,000.50" };
+    expect(tripRequestOf({ ...values, budgetCurrency: "INR" })).toMatchObject({
+      budget: 150_000_50,
+      budget_currency: "INR",
+    });
+    expect(tripRequestOf({ ...values, budget: "200", budgetCurrency: "JPY" })).toMatchObject({
+      budget: 200,
+      budget_currency: "JPY",
+    });
+    expect(tripSchema.isValidSync({ ...values, budget: "12.5.0" })).toBe(false);
+    expect(tripSchema.isValidSync({ ...values, budget: "10.50", budgetCurrency: "JPY" })).toBe(
+      false,
+    );
+    expect(tripValues(trip({ budget: 2_000_00, budget_currency: "EUR" }))).toMatchObject({
+      budget: "2000.00",
+      budgetCurrency: "EUR",
     });
   });
 });
