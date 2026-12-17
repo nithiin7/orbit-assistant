@@ -9,6 +9,7 @@ import {
   Clapperboard,
   Dumbbell,
   FileLock2,
+  FolderKanban,
   HeartPulse,
   Landmark,
   type LucideIcon,
@@ -59,6 +60,7 @@ export const ENTITY_ICONS: Readonly<Record<SearchEntityType, LucideIcon>> = {
   person: Users,
   vehicle: Car,
   trip: Plane,
+  project: FolderKanban,
 };
 
 const updatedFormat = new Intl.DateTimeFormat(undefined, {

@@ -16,12 +16,12 @@ function record(overrides: Partial<RelatedRecord> & Pick<RelatedRecord, "kind">)
 }
 
 describe("links", () => {
-  it("links people, places, goals, and trips only to tasks, notes, and documents", () => {
-    for (const kind of ["person", "place", "savings_goal", "trip"] as const) {
+  it("links people, places, goals, trips, and projects only to tasks, notes, and documents", () => {
+    for (const kind of ["person", "place", "savings_goal", "trip", "project"] as const) {
       expect(linkableKinds(kind)).toEqual(["task", "note", "document"]);
     }
     for (const kind of ["task", "note", "document"] as const) {
-      expect(linkableKinds(kind)).toEqual(["person", "place", "savings_goal", "trip"]);
+      expect(linkableKinds(kind)).toEqual(["person", "place", "savings_goal", "trip", "project"]);
     }
   });
 

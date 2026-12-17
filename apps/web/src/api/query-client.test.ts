@@ -21,6 +21,7 @@ describe("summary queries", () => {
     expect(isSummaryQueryKey(["workspaces", "w1", "dashboard", "today", "UTC"])).toBe(true);
     expect(isSummaryQueryKey(["workspaces", "w1", "search", { q: "rent" }])).toBe(true);
     expect(isSummaryQueryKey(["workspaces", "w1", "tasks", "list"])).toBe(false);
+    expect(isSummaryQueryKey(["workspaces", "w1", "projects", "list"])).toBe(true);
     expect(isSummaryQueryKey(["me", "dashboard"])).toBe(false);
     expect(isSummaryQueryKey(["workspaces", "w1", "ai", "insights", "UTC"])).toBe(true);
     expect(isSummaryQueryKey(["workspaces", "w1", "ai", "conversations"])).toBe(false);

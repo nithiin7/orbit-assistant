@@ -86,6 +86,7 @@ Backups (see [Backups](#backups)):
 | Variable                           | Default                           | Purpose                                                                  |
 | ---------------------------------- | --------------------------------- | ------------------------------------------------------------------------ |
 | `ORBIT_BACKUPS_PATH`               | `backups/` beside the SQLite file | Folder for stored backups and staged uploads (cloud: `apps/api/.data/…`) |
+| `ORBIT_PROJECTS_ROOTS`             | home folder (local), none (cloud) | JSON list of folders Projects may scan for git repos and read stats from |
 | `ORBIT_BACKUP_UPLOAD_MAX_BYTES`    | `2147483648` (2 GB)               | Largest backup or export that can be uploaded to restore or import       |
 | `ORBIT_BACKUP_MAX_EXTRACTED_BYTES` | `21474836480` (20 GB)             | Most an uploaded archive may expand to (guards against ZIP bombs)        |
 
@@ -107,18 +108,18 @@ AI (see [AI providers](#ai-providers)):
 
 Integrations (see [Integrations](#integrations) and [integrations.md](integrations.md)):
 
-| Variable                          | Default                                       | Purpose                                                                                                                         |
-| --------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `ORBIT_INTEGRATIONS_ENABLED`      | `true`                                        | Server-wide switch for connecting accounts and synchronizing                                                                    |
-| `ORBIT_GOOGLE_CLIENT_ID`          | unset                                         | Google OAuth client; Google is offered only when set                                                                            |
-| `ORBIT_GOOGLE_CLIENT_SECRET`      | unset                                         | Google OAuth client secret. Secret; server-side only                                                                            |
-| `ORBIT_MICROSOFT_CLIENT_ID`       | unset                                         | Microsoft (Entra ID) application ID; Microsoft is offered only when set                                                         |
-| `ORBIT_MICROSOFT_CLIENT_SECRET`   | unset                                         | Client secret for a confidential (web) app; omit for a public client. Secret                                                    |
-| `ORBIT_MICROSOFT_TENANT`          | `common`                                      | `common`, `organizations`, `consumers`, or a tenant ID                                                                          |
-| `ORBIT_INTEGRATIONS_REDIRECT_URL` | `http://localhost:3000/integrations/callback` | The web app's callback page, registered exactly with each provider; `https` in production except on loopback                    |
-| `ORBIT_INTEGRATIONS_SECRET_KEY`   | unset                                         | Fernet key encrypting tokens. Unset: local mode creates `integrations-secret.key` beside the database; cloud mode can't connect |
-| `ORBIT_INTEGRATIONS_WEBHOOK_URL`  | unset                                         | Public `https` address of `/api/v1/integrations/webhooks` for push notifications; unset polls                                   |
-| `ORBIT_INTEGRATIONS_POLL_SECONDS` | `30`                                          | How often the worker looks for due synchronization work (5 to 3600)                                                             |
+| Variable                          | Default                                       | Purpose                                                                                                                                                                              |
+| --------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ORBIT_INTEGRATIONS_ENABLED`      | `true`                                        | Server-wide switch for connecting accounts and synchronizing                                                                                                                         |
+| `ORBIT_GOOGLE_CLIENT_ID`          | unset                                         | Google OAuth client; Google is offered only when set                                                                                                                                 |
+| `ORBIT_GOOGLE_CLIENT_SECRET`      | unset                                         | Google OAuth client secret. Secret; server-side only                                                                                                                                 |
+| `ORBIT_MICROSOFT_CLIENT_ID`       | unset                                         | Microsoft (Entra ID) application ID; Microsoft is offered only when set                                                                                                              |
+| `ORBIT_MICROSOFT_CLIENT_SECRET`   | unset                                         | Client secret for a confidential (web) app; omit for a public client. Secret                                                                                                         |
+| `ORBIT_MICROSOFT_TENANT`          | `common`                                      | `common`, `organizations`, `consumers`, or a tenant ID                                                                                                                               |
+| `ORBIT_INTEGRATIONS_REDIRECT_URL` | `http://localhost:3000/integrations/callback` | The web app's callback page, registered exactly with each provider; `https` in production except on loopback                                                                         |
+| `ORBIT_INTEGRATIONS_SECRET_KEY`   | unset                                         | Fernet key encrypting tokens (integration accounts and Projects code host tokens). Unset: local mode creates `integrations-secret.key` beside the database; cloud mode can't connect |
+| `ORBIT_INTEGRATIONS_WEBHOOK_URL`  | unset                                         | Public `https` address of `/api/v1/integrations/webhooks` for push notifications; unset polls                                                                                        |
+| `ORBIT_INTEGRATIONS_POLL_SECONDS` | `30`                                          | How often the worker looks for due synchronization work (5 to 3600)                                                                                                                  |
 
 Market data (see [architecture.md](architecture.md#valuation-strategy)):
 

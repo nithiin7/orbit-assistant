@@ -31,6 +31,8 @@ export function isSummaryQueryKey(key: QueryKey): boolean {
     key[2] === "search" ||
     // Related records show other modules' titles and statuses.
     key[2] === "links" ||
+    // Projects count their related tasks.
+    key[2] === "projects" ||
     (key[2] === "ai" && (key[3] === "insights" || key[3] === "search"))
   );
 }

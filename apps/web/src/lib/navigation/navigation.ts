@@ -7,6 +7,7 @@ import {
   CheckSquare,
   Clapperboard,
   FileLock2,
+  FolderKanban,
   HeartPulse,
   LayoutDashboard,
   type LucideIcon,
@@ -128,6 +129,13 @@ export const navItems: readonly NavItem[] = [
     href: "/documents",
     icon: FileLock2,
     description: "Store, organize, and find your important documents, and track when they expire.",
+    group: "collections",
+  },
+  {
+    title: "Projects",
+    href: "/projects",
+    icon: FolderKanban,
+    description: "What you’re building: repositories, quick links, milestones, and progress.",
     group: "collections",
   },
   {

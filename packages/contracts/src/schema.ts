@@ -2262,6 +2262,362 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List projects */
+        get: operations["list_projects_api_v1_workspaces__workspace_id__projects_get"];
+        put?: never;
+        /** Create a project */
+        post: operations["create_project_api_v1_workspaces__workspace_id__projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/local/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether projects can be found on this computer */
+        get: operations["local_status_api_v1_workspaces__workspace_id__projects_local_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/local/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find git repositories in a folder
+         * @description Looks a few levels down, skipping hidden, dependency, and build folders. Reads each
+         *     repository's `origin` address (credentials removed); nothing is saved.
+         */
+        post: operations["scan_local_api_v1_workspaces__workspace_id__projects_local_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/local/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add projects from git repositories on this computer
+         * @description One project per folder, named after it, with its `origin` as the repository. Folders a
+         *     project already uses are skipped; the response lists only the projects added.
+         */
+        post: operations["import_local_api_v1_workspaces__workspace_id__projects_local_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List connected code host accounts */
+        get: operations["list_hosts_api_v1_workspaces__workspace_id__projects_hosts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/hosts/{host}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Connect a code host account
+         * @description Checks the token with the host, then stores it encrypted, replacing any earlier one. Use
+         *     a read-only token; it is never returned.
+         */
+        put: operations["connect_host_api_v1_workspaces__workspace_id__projects_hosts__host__put"];
+        post?: never;
+        /**
+         * Disconnect a code host account
+         * @description Forgets the token. Projects imported from the host stay, with their last numbers.
+         */
+        delete: operations["disconnect_host_api_v1_workspaces__workspace_id__projects_hosts__host__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/hosts/{host}/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the repositories a code host account can read */
+        get: operations["list_host_repositories_api_v1_workspaces__workspace_id__projects_hosts__host__repositories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/hosts/{host}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add projects from code host repositories
+         * @description One project per repository, with its name, description, address, website, and topics
+         *     as tags. Repositories already imported are skipped; the response lists only the projects
+         *     added.
+         */
+        post: operations["import_host_repositories_api_v1_workspaces__workspace_id__projects_hosts__host__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/hosts/{host}/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a repository on a code host
+         * @description Creates an empty repository with the connected account's token (which must be allowed to
+         *     create repositories), then adds a project for it, or links it to `project_id`.
+         */
+        post: operations["create_host_repository_api_v1_workspaces__workspace_id__projects_hosts__host__create_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a project */
+        get: operations["get_project_api_v1_workspaces__workspace_id__projects__project_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a project
+         * @description Deletes its links and milestones. Related tasks, notes, and documents stay.
+         */
+        delete: operations["delete_project_api_v1_workspaces__workspace_id__projects__project_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update a project */
+        patch: operations["update_project_api_v1_workspaces__workspace_id__projects__project_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a quick link to a project */
+        post: operations["create_link_api_v1_workspaces__workspace_id__projects__project_id__links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a project's quick link */
+        delete: operations["delete_link_api_v1_workspaces__workspace_id__projects__project_id__links__link_id__delete"];
+        options?: never;
+        head?: never;
+        /** Change a project's quick link */
+        patch: operations["update_link_api_v1_workspaces__workspace_id__projects__project_id__links__link_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a milestone to a project */
+        post: operations["create_milestone_api_v1_workspaces__workspace_id__projects__project_id__milestones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/milestones/{milestone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a milestone */
+        delete: operations["delete_milestone_api_v1_workspaces__workspace_id__projects__project_id__milestones__milestone_id__delete"];
+        options?: never;
+        head?: never;
+        /** Change a milestone */
+        patch: operations["update_milestone_api_v1_workspaces__workspace_id__projects__project_id__milestones__milestone_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/git": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a project's git stats
+         * @description Read from the project's folder on request: branch, last commit, uncommitted changes,
+         *     commits ahead and behind, weekly activity, and languages. Nothing is stored. 409 if the
+         *     project has no folder.
+         */
+        get: operations["get_git_stats_api_v1_workspaces__workspace_id__projects__project_id__git_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/remote/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh a project's numbers from its code host
+         * @description A failed refresh is recorded on the remote (`sync_error`) and keeps the old numbers. 409
+         *     if the project wasn't imported from a code host.
+         */
+        post: operations["sync_remote_api_v1_workspaces__workspace_id__projects__project_id__remote_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/readme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a project's README
+         * @description From the project's folder on this computer when it has an allowed one with a README,
+         *     otherwise from the code host it was imported from. At most 256 KB; nothing is stored.
+         */
+        get: operations["get_readme_api_v1_workspaces__workspace_id__projects__project_id__readme_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clone a project's repository to this computer
+         * @description Runs `git clone` (HTTPS or SSH, no submodules, up to five minutes) with your own git
+         *     credentials into a new folder inside `folder`, then makes it the project's folder.
+         */
+        post: operations["clone_project_api_v1_workspaces__workspace_id__projects__project_id__clone_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
         parameters: {
             query?: never;
@@ -12886,6 +13242,19 @@ export interface components {
              */
             source: "manual" | "measurement" | "workout";
         };
+        /** CloneProjectRequest */
+        CloneProjectRequest: {
+            /**
+             * Folder
+             * @description The folder to clone into, inside an allowed one.
+             */
+            folder: string;
+            /**
+             * Name
+             * @description The new folder's name; the repository's name by default.
+             */
+            name?: string | null;
+        };
         /**
          * CloseDepositRequest
          * @description Close at maturity or early. `amount` is everything received: above the principal is
@@ -12910,6 +13279,82 @@ export interface components {
             settlement: "investment_account" | "account";
             /** Cash Account Id */
             cash_account_id?: string | null;
+        };
+        /** CodeHostAccountResponse */
+        CodeHostAccountResponse: {
+            /**
+             * Host
+             * @enum {string}
+             */
+            host: "github" | "bitbucket" | "huggingface";
+            /**
+             * Account Name
+             * @description The account's name on the host.
+             */
+            account_name: string;
+            /**
+             * Connected At
+             * Format: date-time
+             */
+            connected_at: string;
+        };
+        /** CodeHostAccountsResponse */
+        CodeHostAccountsResponse: {
+            /**
+             * Accounts
+             * @description Connected hosts only.
+             */
+            accounts: components["schemas"]["CodeHostAccountResponse"][];
+        };
+        /** CodeHostRepositoriesResponse */
+        CodeHostRepositoriesResponse: {
+            /**
+             * Repositories
+             * @description Most recently changed first.
+             */
+            repositories: components["schemas"]["CodeHostRepositoryResponse"][];
+        };
+        /** CodeHostRepositoryRef */
+        CodeHostRepositoryRef: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "repository" | "model" | "dataset" | "space";
+            /**
+             * Full Name
+             * @description `owner/name`.
+             */
+            full_name: string;
+        };
+        /** CodeHostRepositoryResponse */
+        CodeHostRepositoryResponse: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "repository" | "model" | "dataset" | "space";
+            /** Full Name */
+            full_name: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Private */
+            private: boolean;
+            /** Html Url */
+            html_url: string;
+            /** Language */
+            language: string | null;
+            /** Pushed At */
+            pushed_at: string | null;
+            /** Metrics */
+            metrics: components["schemas"]["RemoteMetricResponse"][];
+            /**
+             * Project Id
+             * @description The project already imported from it.
+             */
+            project_id: string | null;
         };
         /** CommitmentSummaryResponse */
         CommitmentSummaryResponse: {
@@ -12958,6 +13403,19 @@ export interface components {
             code?: string | null;
             /** Error */
             error?: string | null;
+        };
+        /** ConnectCodeHostRequest */
+        ConnectCodeHostRequest: {
+            /**
+             * Token
+             * @description A read-only personal access token. Never returned.
+             */
+            token: string;
+            /**
+             * Username
+             * @description Bitbucket only: the Atlassian account email.
+             */
+            username?: string | null;
         };
         /** ContributionListResponse */
         ContributionListResponse: {
@@ -13264,6 +13722,42 @@ export interface components {
              * @enum {string}
              */
             type: "income" | "expense";
+        };
+        /** CreateCodeHostRepositoryRequest */
+        CreateCodeHostRepositoryRequest: {
+            /**
+             * Kind
+             * @description `repository` on GitHub and Bitbucket; `model`, `dataset`, or `space` on Hugging Face.
+             * @enum {string}
+             */
+            kind: "repository" | "model" | "dataset" | "space";
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Private
+             * @default true
+             */
+            private: boolean;
+            /**
+             * Owner
+             * @description An organization (GitHub, Hugging Face) or workspace (Bitbucket, required).
+             */
+            owner?: string | null;
+            /**
+             * Sdk
+             * @description Hugging Face Spaces only.
+             */
+            sdk?: ("gradio" | "streamlit" | "docker" | "static") | null;
+            /**
+             * Project Id
+             * @description Link the new repository to this project (which has none yet) instead of adding a project.
+             */
+            project_id?: string | null;
         };
         /**
          * CreateContributionRequest
@@ -14107,6 +14601,55 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** CreateProjectLinkRequest */
+        CreateProjectLinkRequest: {
+            /** Label */
+            label: string;
+            /** Url */
+            url: string;
+        };
+        /** CreateProjectMilestoneRequest */
+        CreateProjectMilestoneRequest: {
+            /** Title */
+            title: string;
+            /** Due On */
+            due_on?: string | null;
+        };
+        /** CreateProjectRequest */
+        CreateProjectRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "paused" | "archived";
+            /**
+             * Favorite
+             * @default false
+             */
+            favorite: boolean;
+            /**
+             * Color
+             * @default blue
+             * @enum {string}
+             */
+            color: "blue" | "green" | "amber" | "rose" | "violet" | "teal" | "orange" | "slate";
+            /** Tags */
+            tags?: string[];
+            /** Repo Url */
+            repo_url?: string | null;
+            /** Local Path */
+            local_path?: string | null;
+            /** Homepage Url */
+            homepage_url?: string | null;
         };
         /**
          * CreateRecurringPaymentRequest
@@ -15903,7 +16446,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips";
+            module: "tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips" | "projects";
             /** Label */
             label: string;
             /** Formats */
@@ -15912,7 +16455,7 @@ export interface components {
         /** ExportModuleRequest */
         ExportModuleRequest: {
             /** Module */
-            module: ("tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips") | null;
+            module: ("tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips" | "projects") | null;
             /**
              * Format
              * @enum {string}
@@ -17176,12 +17719,22 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ImportCodeHostRepositoriesRequest */
+        ImportCodeHostRepositoriesRequest: {
+            /** Repositories */
+            repositories: components["schemas"]["CodeHostRepositoryRef"][];
+        };
         /** ImportFileRequest */
         ImportFileRequest: {
             /** Folder Id */
             folder_id?: string | null;
             /** Category Id */
             category_id?: string | null;
+        };
+        /** ImportLocalProjectsRequest */
+        ImportLocalProjectsRequest: {
+            /** Folders */
+            folders: string[];
         };
         /**
          * ImportStatementRequest
@@ -17887,6 +18440,25 @@ export interface components {
             item_ids: string[];
         };
         JsonValue: unknown;
+        /** LanguageShareResponse */
+        LanguageShareResponse: {
+            /** Language */
+            language: string;
+            /** Files */
+            files: number;
+        };
+        /** LastCommitResponse */
+        LastCommitResponse: {
+            /** Sha */
+            sha: string;
+            /** Subject */
+            subject: string;
+            /**
+             * Committed At
+             * Format: date-time
+             */
+            committed_at: string;
+        };
         /** LineResponse */
         LineResponse: {
             /**
@@ -18106,6 +18678,52 @@ export interface components {
              * @description Whether a new local account can be created.
              */
             registration_open: boolean;
+        };
+        /** LocalProjectsStatusResponse */
+        LocalProjectsStatusResponse: {
+            /**
+             * Enabled
+             * @description Whether the server lets Projects read any folders.
+             */
+            enabled: boolean;
+            /**
+             * Roots
+             * @description The folders repositories may be found and read in.
+             */
+            roots: string[];
+            /**
+             * Git Available
+             * @description Whether git is installed on the server.
+             */
+            git_available: boolean;
+        };
+        /** LocalRepositoriesResponse */
+        LocalRepositoriesResponse: {
+            /**
+             * Repositories
+             * @description Sorted by path.
+             */
+            repositories: components["schemas"]["LocalRepositoryResponse"][];
+        };
+        /** LocalRepositoryResponse */
+        LocalRepositoryResponse: {
+            /** Path */
+            path: string;
+            /**
+             * Name
+             * @description The folder's name, used as the project's name.
+             */
+            name: string;
+            /**
+             * Repo Url
+             * @description `origin` without credentials, if usable.
+             */
+            repo_url: string | null;
+            /**
+             * Project Id
+             * @description The project already using this folder.
+             */
+            project_id: string | null;
         };
         /** LocalSessionResponse */
         LocalSessionResponse: {
@@ -20331,6 +20949,236 @@ export interface components {
             /** Episode */
             episode: number;
         };
+        /** ProjectGitStatsResponse */
+        ProjectGitStatsResponse: {
+            /**
+             * Branch
+             * @description Null when HEAD is detached.
+             */
+            branch: string | null;
+            /** @description Null before the first commit. */
+            last_commit: components["schemas"]["LastCommitResponse"] | null;
+            /** Commit Count */
+            commit_count: number;
+            /**
+             * Uncommitted
+             * @description Changed, added, and untracked files.
+             */
+            uncommitted: number;
+            /**
+             * Ahead
+             * @description Commits ahead of the upstream; null without one.
+             */
+            ahead: number | null;
+            /**
+             * Behind
+             * @description Commits behind the upstream; null without one.
+             */
+            behind: number | null;
+            /**
+             * Weekly Commits
+             * @description Commits per week, oldest first.
+             */
+            weekly_commits: number[];
+            /**
+             * Languages
+             * @description Tracked files, most first.
+             */
+            languages: components["schemas"]["LanguageShareResponse"][];
+            /** File Count */
+            file_count: number;
+        };
+        /** ProjectLinkResponse */
+        ProjectLinkResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Url */
+            url: string;
+        };
+        /** ProjectMilestoneResponse */
+        ProjectMilestoneResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Due On */
+            due_on: string | null;
+            /**
+             * Done At
+             * @description When it was marked done; null while to do.
+             */
+            done_at: string | null;
+        };
+        /** ProjectReadmeResponse */
+        ProjectReadmeResponse: {
+            /**
+             * Source
+             * @description `folder` (this computer) or `host`.
+             * @enum {string}
+             */
+            source: "folder" | "host";
+            /**
+             * Name
+             * @description The file's name.
+             */
+            name: string;
+            /**
+             * Content
+             * @description Markdown, as written.
+             */
+            content: string;
+            /**
+             * Truncated
+             * @description Whether only the start of a long README is included.
+             */
+            truncated: boolean;
+            /**
+             * Html Url
+             * @description Its page on the host, when read from one.
+             */
+            html_url: string | null;
+        };
+        /** ProjectRemoteResponse */
+        ProjectRemoteResponse: {
+            /**
+             * Host
+             * @enum {string}
+             */
+            host: "github" | "bitbucket" | "huggingface";
+            /**
+             * Kind
+             * @description `repository` on GitHub and Bitbucket.
+             * @enum {string}
+             */
+            kind: "repository" | "model" | "dataset" | "space";
+            /**
+             * Full Name
+             * @description `owner/name`.
+             */
+            full_name: string;
+            /** Private */
+            private: boolean;
+            /**
+             * Html Url
+             * @description Its page on the host.
+             */
+            html_url: string;
+            /** Default Branch */
+            default_branch: string | null;
+            /** Language */
+            language: string | null;
+            /**
+             * Pushed At
+             * @description The last push or change.
+             */
+            pushed_at: string | null;
+            /** Metrics */
+            metrics: components["schemas"]["RemoteMetricResponse"][];
+            /**
+             * Synced At
+             * Format: date-time
+             * @description When the host was last asked.
+             */
+            synced_at: string;
+            /**
+             * Sync Error
+             * @description Why the last refresh failed; the numbers are from the last success.
+             */
+            sync_error: ("access_denied" | "not_found" | "unavailable") | null;
+        };
+        /** ProjectResponse */
+        ProjectResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @description Empty when not given.
+             */
+            description: string;
+            /**
+             * Status
+             * @description `active`: being worked on; `paused`: on hold; `archived`: done or dropped.
+             * @enum {string}
+             */
+            status: "active" | "paused" | "archived";
+            /** Favorite */
+            favorite: boolean;
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "blue" | "green" | "amber" | "rose" | "violet" | "teal" | "orange" | "slate";
+            /** Tags */
+            tags: string[];
+            /**
+             * Repo Url
+             * @description A web address or an SSH remote.
+             */
+            repo_url: string | null;
+            /**
+             * Local Path
+             * @description The folder on this computer.
+             */
+            local_path: string | null;
+            /**
+             * Homepage Url
+             * @description The live site.
+             */
+            homepage_url: string | null;
+            /**
+             * Links
+             * @description Quick links, in order.
+             */
+            links: components["schemas"]["ProjectLinkResponse"][];
+            /**
+             * Milestones
+             * @description In order.
+             */
+            milestones: components["schemas"]["ProjectMilestoneResponse"][];
+            /**
+             * Task Total
+             * @description Tasks related to the project.
+             */
+            task_total: number;
+            /**
+             * Task Done
+             * @description Related tasks that are completed.
+             */
+            task_done: number;
+            /** @description The code host repository it was imported from, if any. */
+            remote: components["schemas"]["ProjectRemoteResponse"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ProjectsResponse */
+        ProjectsResponse: {
+            /**
+             * Projects
+             * @description Favourites first, then by name.
+             */
+            projects: components["schemas"]["ProjectResponse"][];
+        };
         /** PushStatusResponse */
         PushStatusResponse: {
             /**
@@ -20860,7 +21708,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
+            kind: "person" | "place" | "savings_goal" | "trip" | "project" | "task" | "note" | "document";
             /**
              * Id
              * Format: uuid
@@ -21082,6 +21930,16 @@ export interface components {
             /** Url */
             url: string | null;
             imported: components["schemas"]["IntegrationLinkResponse"] | null;
+        };
+        /** RemoteMetricResponse */
+        RemoteMetricResponse: {
+            /**
+             * Key
+             * @description `stars`, `forks`, `open_issues`, `open_pull_requests`, `likes`, or `downloads`; others may be added.
+             */
+            key: string;
+            /** Value */
+            value: number;
         };
         /** RemovePushSubscriptionRequest */
         RemovePushSubscriptionRequest: {
@@ -21658,12 +22516,12 @@ export interface components {
              * Module
              * @description Repeat to search only some modules.
              */
-            module?: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips")[];
+            module?: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips" | "projects")[];
             /**
              * Type
              * @description Repeat to search only some record types.
              */
-            type?: ("task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle" | "trip")[];
+            type?: ("task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle" | "trip" | "project")[];
             /**
              * Date From
              * @description The record's own date: due date, event, transaction, …
@@ -21748,6 +22606,14 @@ export interface components {
             query?: string | null;
             filters?: components["schemas"]["SavedSearchFilters"] | null;
         };
+        /** ScanLocalProjectsRequest */
+        ScanLocalProjectsRequest: {
+            /**
+             * Folder
+             * @description A folder inside one of the allowed folders.
+             */
+            folder: string;
+        };
         /**
          * ScheduleWorkoutRequest
          * @description Creates an ordinary calendar event for the workout and links it.
@@ -21819,7 +22685,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips";
+            module: "tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips" | "projects";
             /**
              * Total
              * @description Matches under every filter except the module filter.
@@ -23907,12 +24773,12 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips";
+            module: "tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips" | "projects";
             /**
              * Entity Type
              * @enum {string}
              */
-            entity_type: "task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle" | "trip";
+            entity_type: "task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle" | "trip" | "project";
             /**
              * Id
              * Format: uuid
@@ -24004,7 +24870,7 @@ export interface components {
              * Unavailable
              * @description Modules that couldn't be searched.
              */
-            unavailable: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips")[];
+            unavailable: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips" | "projects")[];
         };
         /** UnlockWithDeviceRequest */
         UnlockWithDeviceRequest: {
@@ -24723,6 +25589,50 @@ export interface components {
             timezone?: string | null;
             /** Setup Status */
             setup_status?: ("pending" | "deferred" | "done") | null;
+        };
+        /** UpdateProjectLinkRequest */
+        UpdateProjectLinkRequest: {
+            /** Label */
+            label?: string | null;
+            /** Url */
+            url?: string | null;
+        };
+        /**
+         * UpdateProjectMilestoneRequest
+         * @description Rename, reschedule, or tick off a milestone. `due_on: null` clears the date.
+         */
+        UpdateProjectMilestoneRequest: {
+            /** Title */
+            title?: string | null;
+            /** Due On */
+            due_on?: string | null;
+            /** Done */
+            done?: boolean | null;
+        };
+        /**
+         * UpdateProjectRequest
+         * @description Change some of a project's fields. Omitted fields keep their values; null clears the
+         *     repository, folder, or homepage.
+         */
+        UpdateProjectRequest: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Status */
+            status?: ("active" | "paused" | "archived") | null;
+            /** Favorite */
+            favorite?: boolean | null;
+            /** Color */
+            color?: ("blue" | "green" | "amber" | "rose" | "violet" | "teal" | "orange" | "slate") | null;
+            /** Tags */
+            tags?: string[] | null;
+            /** Repo Url */
+            repo_url?: string | null;
+            /** Local Path */
+            local_path?: string | null;
+            /** Homepage Url */
+            homepage_url?: string | null;
         };
         /** UpdatePushPreferencesRequest */
         UpdatePushPreferencesRequest: {
@@ -33876,13 +34786,1341 @@ export interface operations {
             };
         };
     };
+    list_projects_api_v1_workspaces__workspace_id__projects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_project_api_v1_workspaces__workspace_id__projects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProjectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or project holds as many as it can. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    local_status_api_v1_workspaces__workspace_id__projects_local_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalProjectsStatusResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scan_local_api_v1_workspaces__workspace_id__projects_local_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanLocalProjectsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalRepositoriesResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The server lets Projects read no folders, or a limit was reached. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The folder is outside the allowed folders or isn't a repository. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Git isn't available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    import_local_api_v1_workspaces__workspace_id__projects_local_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportLocalProjectsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The server lets Projects read no folders, or a limit was reached. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The folder is outside the allowed folders or isn't a repository. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Git isn't available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_hosts_api_v1_workspaces__workspace_id__projects_hosts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeHostAccountsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_host_api_v1_workspaces__workspace_id__projects_hosts__host__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `github`, `bitbucket`, or `huggingface`. */
+                host: "github" | "bitbucket" | "huggingface";
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectCodeHostRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeHostAccountResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No account is connected, tokens can't be stored, or a limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host refused the token, or a repository wasn't found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host didn't answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    disconnect_host_api_v1_workspaces__workspace_id__projects_hosts__host__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `github`, `bitbucket`, or `huggingface`. */
+                host: "github" | "bitbucket" | "huggingface";
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No account is connected, tokens can't be stored, or a limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host refused the token, or a repository wasn't found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host didn't answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_host_repositories_api_v1_workspaces__workspace_id__projects_hosts__host__repositories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `github`, `bitbucket`, or `huggingface`. */
+                host: "github" | "bitbucket" | "huggingface";
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeHostRepositoriesResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No account is connected, tokens can't be stored, or a limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host refused the token, or a repository wasn't found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host didn't answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    import_host_repositories_api_v1_workspaces__workspace_id__projects_hosts__host__import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `github`, `bitbucket`, or `huggingface`. */
+                host: "github" | "bitbucket" | "huggingface";
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportCodeHostRepositoriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No account is connected, tokens can't be stored, or a limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host refused the token, or a repository wasn't found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host didn't answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_host_repository_api_v1_workspaces__workspace_id__projects_hosts__host__create_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `github`, `bitbucket`, or `huggingface`. */
+                host: "github" | "bitbucket" | "huggingface";
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCodeHostRepositoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No account is connected, tokens can't be stored, or a limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host refused the token, or a repository wasn't found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host didn't answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_project_api_v1_workspaces__workspace_id__projects__project_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_project_api_v1_workspaces__workspace_id__projects__project_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_project_api_v1_workspaces__workspace_id__projects__project_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProjectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_link_api_v1_workspaces__workspace_id__projects__project_id__links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProjectLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or project holds as many as it can. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_link_api_v1_workspaces__workspace_id__projects__project_id__links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                /** @description The link's ID. */
+                link_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_link_api_v1_workspaces__workspace_id__projects__project_id__links__link_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                /** @description The link's ID. */
+                link_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProjectLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_milestone_api_v1_workspaces__workspace_id__projects__project_id__milestones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProjectMilestoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace or project holds as many as it can. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_milestone_api_v1_workspaces__workspace_id__projects__project_id__milestones__milestone_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                /** @description The milestone's ID. */
+                milestone_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_milestone_api_v1_workspaces__workspace_id__projects__project_id__milestones__milestone_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                /** @description The milestone's ID. */
+                milestone_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProjectMilestoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_git_stats_api_v1_workspaces__workspace_id__projects__project_id__git_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectGitStatsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The server lets Projects read no folders, or a limit was reached. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The folder is outside the allowed folders or isn't a repository. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Git isn't available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sync_remote_api_v1_workspaces__workspace_id__projects__project_id__remote_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No account is connected, tokens can't be stored, or a limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host refused the token, or a repository wasn't found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host didn't answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_readme_api_v1_workspaces__workspace_id__projects__project_id__readme_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReadmeResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The project or its README isn't there. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No account is connected, tokens can't be stored, or a limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host refused the token, or a repository wasn't found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host didn't answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    clone_project_api_v1_workspaces__workspace_id__projects__project_id__clone_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloneProjectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No account is connected, tokens can't be stored, or a limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host refused the token, or a repository wasn't found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host didn't answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Git isn't available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_related_api_v1_workspaces__workspace_id__links__kind___record_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description The record's kind. */
-                kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
+                kind: "person" | "place" | "savings_goal" | "trip" | "project" | "task" | "note" | "document";
                 /** @description The record's ID. */
                 record_id: string;
                 workspace_id: string;
@@ -33931,11 +36169,11 @@ export interface operations {
             header?: never;
             path: {
                 /** @description The record's kind. */
-                kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
+                kind: "person" | "place" | "savings_goal" | "trip" | "project" | "task" | "note" | "document";
                 /** @description The record's ID. */
                 record_id: string;
                 /** @description The other record's kind. */
-                other_kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
+                other_kind: "person" | "place" | "savings_goal" | "trip" | "project" | "task" | "note" | "document";
                 /** @description The other record's ID. */
                 other_id: string;
                 workspace_id: string;
@@ -33982,11 +36220,11 @@ export interface operations {
             header?: never;
             path: {
                 /** @description The record's kind. */
-                kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
+                kind: "person" | "place" | "savings_goal" | "trip" | "project" | "task" | "note" | "document";
                 /** @description The record's ID. */
                 record_id: string;
                 /** @description The other record's kind. */
-                other_kind: "person" | "place" | "savings_goal" | "trip" | "task" | "note" | "document";
+                other_kind: "person" | "place" | "savings_goal" | "trip" | "project" | "task" | "note" | "document";
                 /** @description The other record's ID. */
                 other_id: string;
                 workspace_id: string;
@@ -52577,9 +54815,9 @@ export interface operations {
         parameters: {
             query: {
                 /** @description Repeat to search only some modules. */
-                module?: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips")[];
+                module?: ("tasks" | "notes" | "calendar" | "reminders" | "finance" | "habits" | "documents" | "health" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips" | "projects")[];
                 /** @description Repeat to search only some record types. */
-                type?: ("task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle" | "trip")[];
+                type?: ("task" | "note" | "event" | "reminder" | "account" | "transaction" | "loan" | "subscription" | "bill" | "holding" | "deposit" | "asset" | "budget" | "savings_goal" | "habit" | "routine" | "document" | "exercise" | "workout" | "workout_template" | "fitness_goal" | "measurement" | "watch_item" | "bookmark" | "place" | "person" | "vehicle" | "trip" | "project")[];
                 /** @description The record's own date: due date, event, transaction, … */
                 date_from?: string | null;
                 date_to?: string | null;

@@ -1,5 +1,5 @@
 """Links between records in different modules: a task, note, or document related to a person,
-a place, a savings goal, or a trip."""
+a place, a savings goal, a trip, or a project."""
 
 import uuid
 from datetime import datetime
@@ -22,6 +22,7 @@ SUBJECT_COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("place_id", "places", "place"),
     ("savings_goal_id", "finance_savings_goals", "savings_goal"),
     ("trip_id", "trips", "trip"),
+    ("project_id", "projects", "project"),
 )
 # (column, table, suffix) for the record linked to it.
 ITEM_COLUMNS: tuple[tuple[str, str, str], ...] = (
@@ -40,7 +41,7 @@ def exactly_one(columns: tuple[tuple[str, str, str], ...]) -> str:
 
 
 class RecordLinkModel(Base):
-    """A task, note, or document related to a person, place, savings goal, or trip.
+    """A task, note, or document related to a person, place, savings goal, trip, or project.
 
     One nullable column per kind on each side, each a composite foreign key that cascades, so a
     link never crosses workspaces and disappears with either record. Exactly one subject and
@@ -76,6 +77,7 @@ class RecordLinkModel(Base):
     place_id: Mapped[uuid.UUID | None] = mapped_column()
     savings_goal_id: Mapped[uuid.UUID | None] = mapped_column()
     trip_id: Mapped[uuid.UUID | None] = mapped_column()
+    project_id: Mapped[uuid.UUID | None] = mapped_column()
     task_id: Mapped[uuid.UUID | None] = mapped_column()
     note_id: Mapped[uuid.UUID | None] = mapped_column()
     document_id: Mapped[uuid.UUID | None] = mapped_column()
