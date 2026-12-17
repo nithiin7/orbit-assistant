@@ -2464,11 +2464,15 @@ Both are routes for the person only, never agent tools.
 
 ### Web
 
-List page with a side rail (All, which leaves out archived projects, Favourites, Active, Paused,
-Archived), search, a "New project" menu (Blank project; From this computer: pick a folder,
+List page with a side rail (Overview, the default: a hero with overall progress and counts,
+milestones coming up with overdue ones first, recently added projects, favourites, and where the
+code lives, all worked out from the project list; All, which leaves out archived projects,
+Favourites, Active, Paused, Archived), search, a sort (name A–Z by default, ignoring case and accents; Z–A, favourites
+first, or newest first), a "New project" menu (Blank project; From this computer: pick a folder,
 find repositories, choose which to add; From GitHub, Bitbucket, or Hugging Face: connect with a
 token the first time, then filter and choose repositories; New repository: create one on a
-connected host and open its project), and cards showing progress (milestones and linked tasks done), an "Open in"
+connected host and open its project), and cards showing a logo (initials on the project's colour, badged for a repository, Hugging
+Face, or a folder; nothing is fetched), progress (milestones and linked tasks done), an "Open in"
 menu, the live site, and the first quick links. The detail page's rail has Overview (code card
 with the repository link, copyable `git clone` command, Clone in VS Code or Cursor, and Clone to
 this computer when there's no folder yet; the actions menu has "Create repository…" for a
