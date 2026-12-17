@@ -99,7 +99,7 @@ function slot(fields: Partial<MedicationSlot> = {}): MedicationSlot {
 }
 
 function day(fields: Partial<MedicationDay> = {}): MedicationDay {
-  return { date: TODAY, slots: [], as_needed: [], ...fields };
+  return { date: TODAY, slots: [], as_needed: [], extra_doses: [], ...fields };
 }
 
 function render() {
@@ -217,6 +217,122 @@ describe("MedicationsView", () => {
 
     await user.click(within(doses).getByRole("button", { name: "Undo Metformin 500 mg at 08:00" }));
     await vi.waitFor(() => expect(undone).toHaveLength(1));
+  });
+
+  it("logs a dose off the schedule and shows it as an extra", async () => {
+    const user = userEvent.setup();
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${TODAY}T15:00:00Z`) });
+    const logged: unknown[] = [];
+    const undone: string[] = [];
+    let extras: MedicationDose[] = [];
+    mockApi({
+      ...session,
+      [`GET ${MA}`]: json({ medications: [summary()] }),
+      [`GET ${MA}/history`]: json({ days: [], doses: [] }),
+      [`GET ${MA}/day`]: () =>
+        Response.json(
+          day({
+            slots: [
+              slot({ status: "taken", dose: dose() }),
+              slot({ scheduled_time: "20:00:00", at: `${TODAY}T20:00:00Z`, status: "upcoming" }),
+            ],
+            extra_doses: extras,
+          }),
+        ),
+      [`GET /api/v1/workspaces/${personal.id}/reminders`]: json({ reminders: [] }),
+      [`POST ${MA}/m1/doses`]: (request: MockRequest) => {
+        logged.push(request.body);
+        const extra = dose({
+          id: "x1",
+          scheduled_on: null,
+          scheduled_time: null,
+          taken_at: `${TODAY}T14:00:00Z`,
+        });
+        extras = [extra];
+        return Response.json(extra, { status: 201 });
+      },
+      [`DELETE ${MA}/m1/doses/x1`]: (request: MockRequest) => {
+        undone.push(request.path);
+        extras = [];
+        return new Response(null, { status: 204 });
+      },
+    });
+
+    try {
+      await render();
+      expect(
+        await screen.findByRole("heading", { name: "Next: Metformin 500 mg at 20:00" }),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Log a dose" }));
+      const dialog = await screen.findByRole("dialog", { name: "Log a dose" });
+      // The open evening dose is the likely one; this time it's an extra.
+      expect(within(dialog).getByRole("radio", { name: /20:00 dose/ })).toBeChecked();
+      await user.click(within(dialog).getByRole("radio", { name: /An extra dose/ }));
+      const time = within(dialog).getByLabelText("Taken at");
+      await user.clear(time);
+      await user.type(time, "16:00");
+      await user.click(within(dialog).getByRole("button", { name: "Log dose" }));
+      expect(await within(dialog).findByText("Choose a time that has passed.")).toBeInTheDocument();
+      await user.clear(time);
+      await user.type(time, "14:00");
+      await user.click(within(dialog).getByRole("button", { name: "Log dose" }));
+      await vi.waitFor(() => expect(logged).toHaveLength(1));
+      expect(logged[0]).toEqual({
+        status: "taken",
+        scheduled_on: null,
+        scheduled_time: null,
+        taken_at: `${TODAY}T14:00:00.000Z`,
+        amount_milli: null,
+        note: "",
+      });
+
+      const doses = screen.getByRole("region", { name: "Today’s doses" });
+      await user.click(
+        await within(doses).findByRole("button", {
+          name: "Undo the extra Metformin 500 mg at 14:00",
+        }),
+      );
+      await vi.waitFor(() => expect(undone).toHaveLength(1));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("takes a later dose early from the log dialog", async () => {
+    const user = userEvent.setup();
+    const logged: unknown[] = [];
+    mockApi({
+      ...session,
+      [`GET ${MA}`]: json({ medications: [summary()] }),
+      [`GET ${MA}/history`]: json({ days: [], doses: [] }),
+      [`GET ${MA}/day`]: json(
+        day({
+          date: "2026-03-03",
+          slots: [slot({ scheduled_on: "2026-03-03", status: "missed" })],
+        }),
+      ),
+      [`GET /api/v1/workspaces/${personal.id}/reminders`]: json({ reminders: [] }),
+      [`POST ${MA}/m1/doses`]: (request: MockRequest) => {
+        logged.push(request.body);
+        return Response.json(dose(), { status: 201 });
+      },
+    });
+
+    await render();
+    await user.click(await screen.findByRole("button", { name: "Previous day" }));
+    await user.click(await screen.findByRole("button", { name: "Log a dose" }));
+    const dialog = await screen.findByRole("dialog", { name: "Log a dose" });
+    expect(within(dialog).getByRole("radio", { name: /08:00 dose/ })).toBeChecked();
+    expect(within(dialog).getByLabelText("Taken at")).toHaveValue("08:00");
+    await user.click(within(dialog).getByRole("button", { name: "Log dose" }));
+    await vi.waitFor(() => expect(logged).toHaveLength(1));
+    expect(logged[0]).toEqual(
+      expect.objectContaining({
+        scheduled_on: "2026-03-03",
+        scheduled_time: "08:00:00",
+        taken_at: "2026-03-03T08:00:00.000Z",
+      }),
+    );
   });
 
   it("logs as-needed doses against their daily guide", async () => {

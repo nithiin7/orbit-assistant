@@ -430,6 +430,9 @@ class MedicationDayResponse(BaseModel):
     date: Day
     slots: list[MedicationSlotResponse] = Field(description="Scheduled doses, by time.")
     as_needed: list[MedicationAsNeededResponse]
+    extra_doses: list[MedicationDoseResponse] = Field(
+        description="Doses of scheduled medications taken off their schedule that day, by time."
+    )
 
     @classmethod
     def of(cls, plan: DayPlan) -> "MedicationDayResponse":
@@ -443,6 +446,7 @@ class MedicationDayResponse(BaseModel):
                 )
                 for summary, doses in plan.as_needed
             ],
+            extra_doses=[MedicationDoseResponse.of(dose) for dose in plan.extras],
         )
 
 

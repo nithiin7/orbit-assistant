@@ -70544,13 +70544,22 @@
             },
             "type": "array",
             "title": "As Needed"
+          },
+          "extra_doses": {
+            "items": {
+              "$ref": "#/components/schemas/MedicationDoseResponse"
+            },
+            "type": "array",
+            "title": "Extra Doses",
+            "description": "Doses of scheduled medications taken off their schedule that day, by time."
           }
         },
         "type": "object",
         "required": [
           "date",
           "slots",
-          "as_needed"
+          "as_needed",
+          "extra_doses"
         ],
         "title": "MedicationDayResponse"
       },

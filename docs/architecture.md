@@ -2796,12 +2796,18 @@ backed up with Health (`fitness`).
   stock adds "Running low: refill soon." It opens `/health?view=medications`.
 - **API** under `/api/v1/workspaces/{workspace_id}/medications`: list (`?archived=`), create,
   get, patch (`archived`), delete, `/{id}/refill`, `/{id}/doses` (log), `/{id}/doses/{dose}`
-  (undo), `/day?date=` (scheduled slots by time, plus as-needed doses that day) and
+  (undo), `/day?date=` (scheduled slots by time, as-needed doses that day, and
+  `extra_doses`: doses of scheduled medications logged without a slot) and
   `/history?start=&end=` (per-day scheduled, taken, skipped, missed, ≤ 366 days, and the doses).
-- **Web**: Health → Medications (`?view=medications`): the day's doses by time with Taken, Skip,
-  and Undo, as-needed medications with "Log a dose" against their daily guide, and the
-  medications with schedule, stock, and a Refill soon badge; a menu edits, refills, stops, or
-  deletes (confirmed).
+- **Web**: Health → Medications (`?view=medications`): a summary card (doses taken ring, the
+  next dose, refill shortcuts for low stock), the day's doses grouped by part of the day
+  (morning, afternoon, evening, night) with Taken (or "Take early"), Skip, and Undo, extra doses
+  in line, as-needed medications with "Log a dose" against their daily guide, and the
+  medications with schedule, a stock bar, the next dose, and a Refill soon badge; a menu logs a
+  dose, edits, refills, stops, or deletes (confirmed). **Log a dose** (any day, any medication)
+  asks the time taken (not in the future), the amount, and a note; for a scheduled medication it
+  counts as one of the day's open doses (the due or missed one, else the next, by default) or
+  as an extra dose (`dayTotals`, `likelySlot`, `toLogDoseRequest` in `lib/medications`).
   "Last 30 days" shows taken % (taken over taken, skipped, and missed; today's doses still to
   come don't count), days in a row with every dose taken (empty days are passed over, today
   doesn't break it), missed and skipped counts, and a cell per day (`adherenceSummary` in
