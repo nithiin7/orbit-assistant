@@ -1,8 +1,9 @@
 "use client";
 
-import type { Project } from "@orbit/contracts";
+import type { CodeHost, Project } from "@orbit/contracts";
 import {
   Archive,
+  CloudDownload,
   FolderGit2,
   FolderKanban,
   LayoutGrid,
@@ -26,6 +27,7 @@ import { Menu } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProjectMutations, useProjects } from "@/hooks/use-projects";
 import {
+  CODE_HOSTS,
   parseProjectsView,
   projectProgress,
   PROJECTS_VIEWS,
@@ -43,6 +45,7 @@ import {
 import { useWorkspaces } from "@/providers/workspace";
 import { cn } from "@/utils/common";
 
+import { ImportHostDialog } from "./import-host-dialog";
 import { ImportLocalDialog } from "./import-local-dialog";
 import { ProjectDialog } from "./project-dialogs";
 import {
@@ -92,6 +95,7 @@ function ProjectsPage({ workspaceId, view }: { workspaceId: string; view: Projec
   const mutations = useProjectMutations(workspaceId);
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [importingFrom, setImportingFrom] = useState<CodeHost | null>(null);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -135,6 +139,16 @@ function ProjectsPage({ workspaceId, view }: { workspaceId: string; view: Projec
           icon: FolderGit2,
           onSelect: () => setImporting(true),
         },
+        ...(["github", "bitbucket", "huggingface"] as const).map((host) => ({
+          id: host,
+          label: `From ${CODE_HOSTS[host].label}`,
+          description:
+            host === "huggingface"
+              ? "Add your models, datasets, and Spaces."
+              : "Add repositories from your account.",
+          icon: CloudDownload,
+          onSelect: () => setImportingFrom(host),
+        })),
       ]}
     >
       <Plus aria-hidden="true" />
@@ -217,6 +231,20 @@ function ProjectsPage({ workspaceId, view }: { workspaceId: string; view: Projec
             )
           }
           onClose={() => setImporting(false)}
+        />
+      ) : null}
+      {importingFrom ? (
+        <ImportHostDialog
+          workspaceId={workspaceId}
+          host={importingFrom}
+          onImported={(count) =>
+            setAnnouncement(
+              count === 0
+                ? "Those repositories were already projects."
+                : `Added ${count} ${count === 1 ? "project" : "projects"}.`,
+            )
+          }
+          onClose={() => setImportingFrom(null)}
         />
       ) : null}
     </Shell>

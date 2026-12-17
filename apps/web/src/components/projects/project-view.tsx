@@ -65,6 +65,7 @@ import {
   ProjectTile,
   SERVICE_ICONS,
 } from "./project-parts";
+import { RemoteCard } from "./project-remote";
 
 const VIEW_ICONS: Record<ProjectView, LucideIcon> = {
   overview: LayoutGrid,
@@ -380,6 +381,7 @@ function OverviewView({
     <div className="grid items-start gap-6 @4xl/project:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="grid gap-6">
         <CodeCard project={project} onEdit={onEdit} onCopied={onCopied} />
+        {project.remote ? <RemoteCard workspaceId={workspaceId} project={project} /> : null}
         {project.local_path ? <GitCard workspaceId={workspaceId} projectId={project.id} /> : null}
         <LinksCard project={project} actions={linkActions} />
       </div>

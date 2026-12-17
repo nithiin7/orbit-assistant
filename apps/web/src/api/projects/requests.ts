@@ -1,7 +1,13 @@
 import type {
+  CodeHost,
+  CodeHostAccount,
+  CodeHostAccounts,
+  CodeHostRepositories,
+  ConnectCodeHostRequest,
   CreateProjectLinkRequest,
   CreateProjectMilestoneRequest,
   CreateProjectRequest,
+  ImportCodeHostRepositoriesRequest,
   ImportLocalProjectsRequest,
   LocalProjectsStatus,
   LocalRepositories,
@@ -192,5 +198,74 @@ export function getGitStats(
   return request<ProjectGitStats>(projectPath(workspaceId, projectId, "/git"), {
     token,
     signal,
+  });
+}
+
+// Code hosts (GitHub, Bitbucket, Hugging Face)
+
+function hostPath(workspaceId: string, host: CodeHost, suffix = ""): string {
+  return projectsPath(workspaceId, `/hosts/${encodeURIComponent(host)}${suffix}`);
+}
+
+/** The connected code host accounts. Tokens are never returned. */
+export function listCodeHosts(
+  token: string,
+  workspaceId: string,
+  { signal }: Signal = {},
+): Promise<CodeHostAccounts> {
+  return request<CodeHostAccounts>(projectsPath(workspaceId, "/hosts"), { token, signal });
+}
+
+/** Check a read-only token with the host and store it, replacing any earlier one. */
+export function connectCodeHost(
+  token: string,
+  workspaceId: string,
+  host: CodeHost,
+  body: ConnectCodeHostRequest,
+): Promise<CodeHostAccount> {
+  return request<CodeHostAccount>(hostPath(workspaceId, host), { method: "PUT", body, token });
+}
+
+/** Forget the token; imported projects stay. */
+export function disconnectCodeHost(token: string, workspaceId: string, host: CodeHost) {
+  return request<void>(hostPath(workspaceId, host), { method: "DELETE", token });
+}
+
+/** The repositories the account can read, each with the project already imported from it. */
+export function listCodeHostRepositories(
+  token: string,
+  workspaceId: string,
+  host: CodeHost,
+  { signal }: Signal = {},
+): Promise<CodeHostRepositories> {
+  return request<CodeHostRepositories>(hostPath(workspaceId, host, "/repositories"), {
+    token,
+    signal,
+  });
+}
+
+/** One project per repository; the response lists only the projects added. */
+export function importCodeHostRepositories(
+  token: string,
+  workspaceId: string,
+  host: CodeHost,
+  body: ImportCodeHostRepositoriesRequest,
+): Promise<Projects> {
+  return request<Projects>(hostPath(workspaceId, host, "/import"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Read the project's numbers from its host again; a failure is recorded on the project. */
+export function syncProjectRemote(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+): Promise<Project> {
+  return request<Project>(projectPath(workspaceId, projectId, "/remote/sync"), {
+    method: "POST",
+    token,
   });
 }

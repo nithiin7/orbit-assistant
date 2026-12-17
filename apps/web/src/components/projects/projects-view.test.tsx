@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
-import { project, projectLink } from "@/test/projects";
+import { hostRepository, project, projectLink } from "@/test/projects";
 import { renderSignedIn } from "@/test/session";
 
 import { ProjectsPanel } from "./projects-view";
@@ -228,6 +228,93 @@ describe("ProjectsPanel", () => {
     await user.click(screen.getByRole("menuitem", { name: /From this computer/ }));
 
     expect(await screen.findByText(/Set ORBIT_PROJECTS_ROOTS/)).toBeInTheDocument();
+  });
+
+  it("connects GitHub with a token, then imports chosen repositories", async () => {
+    const user = userEvent.setup();
+    const connected: unknown[] = [];
+    const imported: unknown[] = [];
+    let accounts: unknown[] = [];
+    mockApi({
+      ...session,
+      [`GET ${PROJECTS}`]: json({ projects: [project()] }),
+      [`GET ${PROJECTS}/hosts`]: () => Response.json({ accounts }),
+      [`PUT ${PROJECTS}/hosts/github`]: (request: MockRequest) => {
+        connected.push(request.body);
+        accounts = [{ host: "github", account_name: "ada", connected_at: "2026-12-01T00:00:00Z" }];
+        return Response.json(accounts[0]);
+      },
+      [`GET ${PROJECTS}/hosts/github/repositories`]: json({
+        repositories: [
+          hostRepository({
+            full_name: "ada/app",
+            private: true,
+            metrics: [{ key: "stars", value: 3 }],
+          }),
+          hostRepository({ full_name: "ada/orbit", project_id: "p1" }),
+        ],
+      }),
+      [`POST ${PROJECTS}/hosts/github/import`]: (request: MockRequest) => {
+        imported.push(request.body);
+        return Response.json({ projects: [project({ id: "app", name: "app" })] }, { status: 201 });
+      },
+    });
+
+    await renderSignedIn(<ProjectsPanel />);
+
+    await user.click(await screen.findByRole("button", { name: "New project" }));
+    await user.click(screen.getByRole("menuitem", { name: /From GitHub/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Import from GitHub" });
+    await user.click(await within(dialog).findByRole("button", { name: "Connect" }));
+    expect(await within(dialog).findByText("Paste the token.")).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Token"), "ghp_token");
+    await user.click(within(dialog).getByRole("button", { name: "Connect" }));
+
+    expect(await within(dialog).findByText("ada/app")).toBeInTheDocument();
+    expect(connected).toEqual([{ token: "ghp_token", username: null }]);
+    expect(within(dialog).getByText(/Connected to GitHub as/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Private")).toBeInTheDocument();
+    expect(within(dialog).getByText(/3 stars/)).toBeInTheDocument();
+    expect(within(dialog).getByText("Already added")).toBeInTheDocument();
+
+    await user.type(within(dialog).getByRole("searchbox", { name: "Filter repositories" }), "app");
+    expect(within(dialog).queryByText("ada/orbit")).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("checkbox"));
+    await user.click(within(dialog).getByRole("button", { name: "Add 1" }));
+
+    await vi.waitFor(() =>
+      expect(imported).toEqual([{ repositories: [{ kind: "repository", full_name: "ada/app" }] }]),
+    );
+    expect(await screen.findByText("Added 1 project.")).toBeInTheDocument();
+  });
+
+  it("asks Bitbucket for the account email and shows a refused token", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      ...session,
+      [`GET ${PROJECTS}`]: json({ projects: [project()] }),
+      [`GET ${PROJECTS}/hosts`]: json({ accounts: [] }),
+      [`PUT ${PROJECTS}/hosts/bitbucket`]: json(
+        { detail: "The host refused the token. Check it and its permissions, then connect again." },
+        422,
+      ),
+    });
+
+    await renderSignedIn(<ProjectsPanel />);
+
+    await user.click(await screen.findByRole("button", { name: "New project" }));
+    await user.click(screen.getByRole("menuitem", { name: /From Bitbucket/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Import from Bitbucket" });
+    await user.type(await within(dialog).findByLabelText("Token"), "token");
+    await user.click(within(dialog).getByRole("button", { name: "Connect" }));
+    expect(
+      await within(dialog).findByText("Enter the email of your Atlassian account."),
+    ).toBeInTheDocument();
+
+    await user.type(within(dialog).getByLabelText("Atlassian account email"), "ada@example.com");
+    await user.click(within(dialog).getByRole("button", { name: "Connect" }));
+
+    expect(await within(dialog).findByText(/The host refused the token/)).toBeInTheDocument();
   });
 
   it("offers a retry when the projects can't load", async () => {

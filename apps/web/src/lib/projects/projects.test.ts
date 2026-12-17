@@ -4,10 +4,12 @@ import { milestone, project } from "@/test/projects";
 
 import {
   activityHeights,
+  connectHostSchema,
   editorCloneUrl,
   editorFolderUrl,
   isRepoUrl,
   linkService,
+  metricLabel,
   projectProgress,
   projectsHref,
   projectsInView,
@@ -16,6 +18,7 @@ import {
   repoName,
   repoWebUrl,
   searchProjects,
+  syncErrorMessage,
   timeAgo,
   toProjectRequest,
 } from "./projects";
@@ -129,5 +132,28 @@ describe("projects", () => {
     expect(timeAgo("2026-12-17T11:59:30Z", now)).toBe("just now");
     expect(timeAgo("2026-12-17T09:00:00Z", now)).toBe("3 hours ago");
     expect(timeAgo("2026-12-14T12:00:00Z", now)).toBe("3 days ago");
+  });
+});
+
+describe("code hosts", () => {
+  it("labels the host's numbers", () => {
+    expect(metricLabel({ key: "stars", value: 1 })).toBe("1 star");
+    expect(metricLabel({ key: "open_issues", value: 3 })).toBe("3 open issues");
+    expect(metricLabel({ key: "downloads", value: 12_400 })).toBe("12K downloads");
+    expect(metricLabel({ key: "new_thing", value: 2 })).toBe("2 new thing");
+  });
+
+  it("explains a failed refresh", () => {
+    expect(syncErrorMessage(null)).toBeNull();
+    expect(syncErrorMessage("access_denied")).toMatch(/Connect the account again/);
+  });
+
+  it("needs an email for Bitbucket only", () => {
+    expect(connectHostSchema("github").isValidSync({ token: "t", username: "" })).toBe(true);
+    expect(connectHostSchema("bitbucket").isValidSync({ token: "t", username: "" })).toBe(false);
+    expect(
+      connectHostSchema("bitbucket").isValidSync({ token: "t", username: "ada@example.com" }),
+    ).toBe(true);
+    expect(connectHostSchema("github").isValidSync({ token: " ", username: "" })).toBe(false);
   });
 });

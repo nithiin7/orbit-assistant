@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
-import { milestone, project, projectLink } from "@/test/projects";
+import { milestone, project, projectLink, projectRemote } from "@/test/projects";
 import { renderSignedIn } from "@/test/session";
 
 import { ProjectPanel } from "./project-view";
@@ -127,6 +127,46 @@ describe("ProjectPanel", () => {
     expect(await within(git).findByRole("alert")).toHaveTextContent(
       "That folder isn't a git repository.",
     );
+  });
+
+  it("shows the code host's numbers and refreshes them", async () => {
+    const user = userEvent.setup();
+    let synced = 0;
+    let current = project({ remote: projectRemote() });
+    mockApi({
+      ...session,
+      [`GET ${PROJECT}`]: () => Response.json(current),
+      [`POST ${PROJECT}/remote/sync`]: () => {
+        synced += 1;
+        current = project({
+          remote: projectRemote({
+            private: true,
+            metrics: [{ key: "stars", value: 40 }],
+            sync_error: "unavailable",
+          }),
+        });
+        return Response.json(current);
+      },
+    });
+
+    await renderSignedIn(<ProjectPanel projectId="p1" />);
+
+    const remote = await screen.findByRole("region", { name: "GitHub" });
+    expect(within(remote).getByRole("link", { name: /ada\/orbit/ })).toHaveAttribute(
+      "href",
+      "https://github.com/ada/orbit",
+    );
+    expect(within(remote).getByText("Public")).toBeInTheDocument();
+    expect(within(remote).getByText("12 stars")).toBeInTheDocument();
+    expect(within(remote).getByText("1 fork")).toBeInTheDocument();
+    expect(within(remote).getByText("TypeScript")).toBeInTheDocument();
+
+    await user.click(within(remote).getByRole("button", { name: "Refresh from GitHub" }));
+
+    expect(await within(remote).findByText("40 stars")).toBeInTheDocument();
+    expect(synced).toBe(1);
+    expect(within(remote).getByText("Private")).toBeInTheDocument();
+    expect(within(remote).getByText(/The host didn’t answer last time/)).toBeInTheDocument();
   });
 
   it("adds a quick link", async () => {

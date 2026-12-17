@@ -1,8 +1,12 @@
 import type {
+  CodeHost,
   CreateProjectRequest,
   Project,
   ProjectColor,
+  ProjectRemote,
   ProjectStatus,
+  RemoteKind,
+  RemoteMetric,
   UpdateProjectRequest,
 } from "@orbit/contracts";
 import { boolean, type InferType, mixed, object, string } from "yup";
@@ -452,4 +456,93 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
     if (seconds >= size) return format.format(-Math.floor(seconds / size), unit);
   }
   return "just now";
+}
+
+// Code hosts
+
+export const TOKEN_MAX_LENGTH = 1000;
+export const USERNAME_MAX_LENGTH = 200;
+
+export type CodeHostInfo = {
+  label: string;
+  /** Where to make a token. */
+  tokenUrl: string;
+  /** What the token needs, in a sentence. */
+  tokenHint: string;
+  /** Bitbucket tokens are used with the Atlassian account email. */
+  needsUsername: boolean;
+};
+
+export const CODE_HOSTS: Readonly<Record<CodeHost, CodeHostInfo>> = {
+  github: {
+    label: "GitHub",
+    tokenUrl: "https://github.com/settings/personal-access-tokens",
+    tokenHint:
+      "A fine-grained token with read-only Metadata access to the repositories you want (or a classic token with repo scope for private ones).",
+    needsUsername: false,
+  },
+  bitbucket: {
+    label: "Bitbucket",
+    tokenUrl: "https://id.atlassian.com/manage-profile/security/api-tokens",
+    tokenHint:
+      "An Atlassian API token with read scopes for account, repositories, and pull requests.",
+    needsUsername: true,
+  },
+  huggingface: {
+    label: "Hugging Face",
+    tokenUrl: "https://huggingface.co/settings/tokens",
+    tokenHint: "A token with the Read role.",
+    needsUsername: false,
+  },
+};
+
+export function connectHostSchema(host: CodeHost) {
+  const needsUsername = CODE_HOSTS[host].needsUsername;
+  return object({
+    token: singleLineText(TOKEN_MAX_LENGTH).required("Paste the token."),
+    username: needsUsername
+      ? singleLineText(USERNAME_MAX_LENGTH)
+          .required("Enter the email of your Atlassian account.")
+          .email("Enter an email address.")
+      : singleLineText(USERNAME_MAX_LENGTH),
+  });
+}
+
+export type ConnectHostValues = InferType<ReturnType<typeof connectHostSchema>>;
+
+const KIND_LABELS: Readonly<Record<RemoteKind, string>> = {
+  repository: "Repository",
+  model: "Model",
+  dataset: "Dataset",
+  space: "Space",
+};
+
+export function remoteKindLabel(kind: RemoteKind): string {
+  return KIND_LABELS[kind];
+}
+
+const METRIC_LABELS: Readonly<Record<string, [one: string, many: string]>> = {
+  stars: ["star", "stars"],
+  forks: ["fork", "forks"],
+  open_issues: ["open issue", "open issues"],
+  open_pull_requests: ["open pull request", "open pull requests"],
+  likes: ["like", "likes"],
+  downloads: ["download", "downloads"],
+};
+
+/** "12 stars", "1 fork", "3.4K downloads"; unknown keys use the key itself. */
+export function metricLabel({ key, value }: RemoteMetric): string {
+  const [one, many] = METRIC_LABELS[key] ?? [key.replaceAll("_", " "), key.replaceAll("_", " ")];
+  const count = new Intl.NumberFormat(undefined, { notation: "compact" }).format(value);
+  return `${count} ${value === 1 ? one : many}`;
+}
+
+const SYNC_ERRORS: Readonly<Record<NonNullable<ProjectRemote["sync_error"]>, string>> = {
+  access_denied: "The token can’t read this anymore. Connect the account again.",
+  not_found: "The host no longer has this repository, or it was renamed.",
+  unavailable: "The host didn’t answer last time. Showing the last numbers.",
+};
+
+export function syncErrorMessage(error: ProjectRemote["sync_error"]): string | null {
+  return error === null ? null : SYNC_ERRORS[error];
 }

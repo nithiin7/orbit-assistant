@@ -160,7 +160,7 @@ function GitDetails({ stats }: { stats: ProjectGitStats }) {
   );
 }
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+export function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0 rounded-xl bg-muted/50 px-3 py-2">
       <dt className="text-xs text-muted-foreground">{label}</dt>

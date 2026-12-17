@@ -1,10 +1,13 @@
 "use client";
 
 import type {
+  CodeHost,
+  ConnectCodeHostRequest,
   CreateProjectLinkRequest,
   CreateProjectMilestoneRequest,
   CreateProjectRequest,
   Project,
+  RemoteKind,
   UpdateProjectLinkRequest,
   UpdateProjectMilestoneRequest,
   UpdateProjectRequest,
@@ -14,17 +17,23 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addProjectLink,
   addProjectMilestone,
+  codeHostRepositoriesOptions,
+  codeHostsOptions,
+  connectCodeHost,
   createProject,
   deleteProject,
   deleteProjectLink,
   deleteProjectMilestone,
+  disconnectCodeHost,
   gitStatsOptions,
+  importCodeHostRepositories,
   importLocalFolders,
   localStatusOptions,
   projectKeys,
   projectOptions,
   projectsOptions,
   scanLocalFolder,
+  syncProjectRemote,
   updateProject,
   updateProjectLink,
   updateProjectMilestone,
@@ -181,4 +190,69 @@ export function useLocalImport(workspaceId: string) {
     },
   });
   return { scan, importFolders };
+}
+
+/** The connected code host accounts. */
+export function useCodeHosts(workspaceId: string) {
+  const { withToken } = useAuth();
+  const query = useQuery(codeHostsOptions(withToken, workspaceId));
+  return { accounts: queryResource(query, "Couldn’t load the connected accounts.") };
+}
+
+/** The repositories a connected account can read; only fetched once it's connected. */
+export function useCodeHostRepositories(workspaceId: string, host: CodeHost, enabled: boolean) {
+  const { withToken } = useAuth();
+  const query = useQuery({
+    ...codeHostRepositoriesOptions(withToken, workspaceId, host),
+    enabled,
+    // Each fetch asks the host; the dialog's own changes refresh it.
+    staleTime: 5 * 60_000,
+  });
+  return { repositories: queryResource(query, "Couldn’t list the repositories.") };
+}
+
+/** Connecting and disconnecting a code host, and importing its repositories. */
+export function useCodeHostMutations(workspaceId: string, host: CodeHost) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  const refreshHosts = () =>
+    queryClient.invalidateQueries({ queryKey: projectKeys.hosts(workspaceId) });
+
+  const connect = useMutation({
+    mutationFn: (body: ConnectCodeHostRequest) =>
+      withToken((token) => connectCodeHost(token, workspaceId, host, body)),
+    onSuccess: () => void refreshHosts(),
+  });
+  const disconnect = useMutation({
+    mutationFn: () => withToken((token) => disconnectCodeHost(token, workspaceId, host)),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: projectKeys.hostRepositories(workspaceId, host) });
+      void refreshHosts();
+    },
+  });
+  const importRepositories = useMutation({
+    mutationFn: (repositories: { kind: RemoteKind; full_name: string }[]) =>
+      withToken((token) => importCodeHostRepositories(token, workspaceId, host, { repositories })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: projectKeys.list(workspaceId) });
+      void queryClient.invalidateQueries({
+        queryKey: projectKeys.hostRepositories(workspaceId, host),
+      });
+    },
+  });
+  return { connect, disconnect, importRepositories };
+}
+
+/** Refreshing a project's numbers from its code host. */
+export function useSyncRemote(workspaceId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (projectId: string) =>
+      withToken((token) => syncProjectRemote(token, workspaceId, projectId)),
+    onSuccess: (project: Project) => {
+      queryClient.setQueryData(projectKeys.project(workspaceId, project.id), project);
+      void queryClient.invalidateQueries({ queryKey: projectKeys.list(workspaceId) });
+    },
+  });
 }
