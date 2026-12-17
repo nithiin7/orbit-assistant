@@ -49,6 +49,7 @@ describe("ProjectsPanel", () => {
       await screen.findByRole("heading", { name: "Add your first project" }),
     ).toBeInTheDocument();
     await user.click(screen.getAllByRole("button", { name: "New project" })[0]!);
+    await user.click(screen.getByRole("menuitem", { name: /Blank project/ }));
     const dialog = await screen.findByRole("dialog", { name: "New project" });
 
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -146,6 +147,87 @@ describe("ProjectsPanel", () => {
     expect(await screen.findByRole("link", { name: "Old site" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Blog" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Archived" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("imports git repositories from a folder on this computer", async () => {
+    const user = userEvent.setup();
+    const scanned: unknown[] = [];
+    const imported: unknown[] = [];
+    mockApi({
+      ...session,
+      [`GET ${PROJECTS}`]: json({ projects: [project({ id: "old", name: "Old" })] }),
+      [`GET ${PROJECTS}/local/status`]: json({
+        enabled: true,
+        roots: ["/Users/ada/code"],
+        git_available: true,
+      }),
+      [`POST ${PROJECTS}/local/scan`]: (request: MockRequest) => {
+        scanned.push(request.body);
+        return Response.json({
+          repositories: [
+            {
+              path: "/Users/ada/code/app",
+              name: "app",
+              repo_url: "git@github.com:ada/app.git",
+              project_id: null,
+            },
+            {
+              path: "/Users/ada/code/old",
+              name: "old",
+              repo_url: null,
+              project_id: "old",
+            },
+            { path: "/Users/ada/code/site", name: "site", repo_url: null, project_id: null },
+          ],
+        });
+      },
+      [`POST ${PROJECTS}/local/import`]: (request: MockRequest) => {
+        imported.push(request.body);
+        return Response.json({ projects: [project({ id: "app", name: "app" })] }, { status: 201 });
+      },
+    });
+
+    await renderSignedIn(<ProjectsPanel />);
+
+    await user.click(await screen.findByRole("button", { name: "New project" }));
+    await user.click(screen.getByRole("menuitem", { name: /From this computer/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Import from this computer" });
+    expect(await within(dialog).findByRole("textbox", { name: "Folder" })).toHaveValue(
+      "/Users/ada/code",
+    );
+
+    await user.click(within(dialog).getByRole("button", { name: "Find repositories" }));
+    expect(await within(dialog).findByText("ada/app")).toBeInTheDocument();
+    expect(scanned).toEqual([{ folder: "/Users/ada/code" }]);
+    expect(within(dialog).getByText("Already added")).toBeInTheDocument();
+
+    const checkboxes = within(dialog).getAllByRole("checkbox");
+    expect(checkboxes.map((box) => [box.matches(":checked"), box.matches(":disabled")])).toEqual([
+      [true, false],
+      [true, true],
+      [true, false],
+    ]);
+    await user.click(checkboxes[2]!);
+    await user.click(within(dialog).getByRole("button", { name: "Add 1" }));
+
+    await vi.waitFor(() => expect(imported).toEqual([{ folders: ["/Users/ada/code/app"] }]));
+    expect(await screen.findByText("Added 1 project.")).toBeInTheDocument();
+  });
+
+  it("explains when the server lets Projects read no folders", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      ...session,
+      [`GET ${PROJECTS}`]: json({ projects: [project()] }),
+      [`GET ${PROJECTS}/local/status`]: json({ enabled: false, roots: [], git_available: true }),
+    });
+
+    await renderSignedIn(<ProjectsPanel />);
+
+    await user.click(await screen.findByRole("button", { name: "New project" }));
+    await user.click(screen.getByRole("menuitem", { name: /From this computer/ }));
+
+    expect(await screen.findByText(/Set ORBIT_PROJECTS_ROOTS/)).toBeInTheDocument();
   });
 
   it("offers a retry when the projects can't load", async () => {

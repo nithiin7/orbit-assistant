@@ -18,9 +18,13 @@ import {
   deleteProject,
   deleteProjectLink,
   deleteProjectMilestone,
+  gitStatsOptions,
+  importLocalFolders,
+  localStatusOptions,
   projectKeys,
   projectOptions,
   projectsOptions,
+  scanLocalFolder,
   updateProject,
   updateProjectLink,
   updateProjectMilestone,
@@ -145,4 +149,36 @@ export function useProjectMutations(workspaceId: string) {
     updateMilestone,
     removeMilestone,
   };
+}
+
+/** A project's git stats, read from its folder; only fetched when it has one. */
+export function useGitStats(workspaceId: string, projectId: string, enabled: boolean) {
+  const { withToken } = useAuth();
+  const query = useQuery({ ...gitStatsOptions(withToken, workspaceId, projectId), enabled });
+  return { stats: queryResource(query, "Couldn’t read this repository."), reload: query.refetch };
+}
+
+/** Whether projects can be found on the server's computer, and in which folders. */
+export function useLocalStatus(workspaceId: string) {
+  const { withToken } = useAuth();
+  const query = useQuery(localStatusOptions(withToken, workspaceId));
+  return { status: queryResource(query, "Couldn’t check this computer’s folders.") };
+}
+
+/** Finding git repositories in a folder, and adding projects for them. */
+export function useLocalImport(workspaceId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  const scan = useMutation({
+    mutationFn: (folder: string) =>
+      withToken((token) => scanLocalFolder(token, workspaceId, folder)),
+  });
+  const importFolders = useMutation({
+    mutationFn: (folders: string[]) =>
+      withToken((token) => importLocalFolders(token, workspaceId, { folders })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: projectKeys.list(workspaceId) });
+    },
+  });
+  return { scan, importFolders };
 }

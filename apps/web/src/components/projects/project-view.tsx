@@ -55,6 +55,7 @@ import { cn } from "@/utils/common";
 import { formatCalendarDate, localDateString } from "@/utils/dates";
 
 import { MilestoneDialog, ProjectDialog, ProjectLinkDialog } from "./project-dialogs";
+import { GitCard } from "./project-git";
 import {
   CloneInEditor,
   FavoriteButton,
@@ -299,6 +300,7 @@ function ProjectPage({
   } else {
     content = (
       <OverviewView
+        workspaceId={workspaceId}
         project={project}
         linkActions={linkActions}
         onEdit={() => setDialog({ kind: "project" })}
@@ -358,12 +360,14 @@ type LinkActions = {
 };
 
 function OverviewView({
+  workspaceId,
   project,
   linkActions,
   onEdit,
   onShowMilestones,
   onCopied,
 }: {
+  workspaceId: string;
   project: Project;
   linkActions: LinkActions;
   onEdit: () => void;
@@ -376,6 +380,7 @@ function OverviewView({
     <div className="grid items-start gap-6 @4xl/project:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="grid gap-6">
         <CodeCard project={project} onEdit={onEdit} onCopied={onCopied} />
+        {project.local_path ? <GitCard workspaceId={workspaceId} projectId={project.id} /> : null}
         <LinksCard project={project} actions={linkActions} />
       </div>
       <div className="grid gap-6">

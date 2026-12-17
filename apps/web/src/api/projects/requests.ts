@@ -2,7 +2,11 @@ import type {
   CreateProjectLinkRequest,
   CreateProjectMilestoneRequest,
   CreateProjectRequest,
+  ImportLocalProjectsRequest,
+  LocalProjectsStatus,
+  LocalRepositories,
   Project,
+  ProjectGitStats,
   Projects,
   UpdateProjectLinkRequest,
   UpdateProjectMilestoneRequest,
@@ -136,4 +140,57 @@ export function deleteProjectMilestone(
     projectPath(workspaceId, projectId, `/milestones/${encodeURIComponent(milestoneId)}`),
     { method: "DELETE", token },
   );
+}
+
+// Repositories on the API's computer
+
+/** Whether projects can be found on the server's computer, and in which folders. */
+export function getLocalStatus(
+  token: string,
+  workspaceId: string,
+  { signal }: Signal = {},
+): Promise<LocalProjectsStatus> {
+  return request<LocalProjectsStatus>(projectsPath(workspaceId, "/local/status"), {
+    token,
+    signal,
+  });
+}
+
+/** Git repositories in a folder, each with the project already using it. Saves nothing. */
+export function scanLocalFolder(
+  token: string,
+  workspaceId: string,
+  folder: string,
+): Promise<LocalRepositories> {
+  return request<LocalRepositories>(projectsPath(workspaceId, "/local/scan"), {
+    method: "POST",
+    body: { folder },
+    token,
+  });
+}
+
+/** One project per folder; the response lists only the projects added. */
+export function importLocalFolders(
+  token: string,
+  workspaceId: string,
+  body: ImportLocalProjectsRequest,
+): Promise<Projects> {
+  return request<Projects>(projectsPath(workspaceId, "/local/import"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Read from the project's folder now; nothing is stored. */
+export function getGitStats(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  { signal }: Signal = {},
+): Promise<ProjectGitStats> {
+  return request<ProjectGitStats>(projectPath(workspaceId, projectId, "/git"), {
+    token,
+    signal,
+  });
 }

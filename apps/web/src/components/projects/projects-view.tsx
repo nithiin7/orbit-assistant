@@ -3,6 +3,7 @@
 import type { Project } from "@orbit/contracts";
 import {
   Archive,
+  FolderGit2,
   FolderKanban,
   LayoutGrid,
   type LucideIcon,
@@ -20,8 +21,8 @@ import { describeApiError } from "@/api/client";
 import { EmptyState } from "@/components/empty-state";
 import { FormAlert } from "@/components/form-field";
 import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Menu } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProjectMutations, useProjects } from "@/hooks/use-projects";
 import {
@@ -42,6 +43,7 @@ import {
 import { useWorkspaces } from "@/providers/workspace";
 import { cn } from "@/utils/common";
 
+import { ImportLocalDialog } from "./import-local-dialog";
 import { ProjectDialog } from "./project-dialogs";
 import {
   FavoriteButton,
@@ -89,6 +91,7 @@ function ProjectsPage({ workspaceId, view }: { workspaceId: string; view: Projec
   const { projects, reload } = useProjects(workspaceId);
   const mutations = useProjectMutations(workspaceId);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -115,10 +118,28 @@ function ProjectsPage({ workspaceId, view }: { workspaceId: string; view: Projec
   }
 
   const addAction = (
-    <Button onClick={() => setAdding(true)}>
+    <Menu
+      align="end"
+      items={[
+        {
+          id: "blank",
+          label: "Blank project",
+          description: "Fill in its details yourself.",
+          icon: FolderKanban,
+          onSelect: () => setAdding(true),
+        },
+        {
+          id: "local",
+          label: "From this computer",
+          description: "Add git repositories from a folder.",
+          icon: FolderGit2,
+          onSelect: () => setImporting(true),
+        },
+      ]}
+    >
       <Plus aria-hidden="true" />
       New project
-    </Button>
+    </Menu>
   );
 
   let content: ReactNode;
@@ -183,6 +204,19 @@ function ProjectsPage({ workspaceId, view }: { workspaceId: string; view: Projec
           initial={projectValues()}
           onSave={add}
           onClose={() => setAdding(false)}
+        />
+      ) : null}
+      {importing ? (
+        <ImportLocalDialog
+          workspaceId={workspaceId}
+          onImported={(count) =>
+            setAnnouncement(
+              count === 0
+                ? "Those folders were already projects."
+                : `Added ${count} ${count === 1 ? "project" : "projects"}.`,
+            )
+          }
+          onClose={() => setImporting(false)}
         />
       ) : null}
     </Shell>

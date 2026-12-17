@@ -414,3 +414,42 @@ export const milestoneSchema = object({
 });
 
 export type MilestoneValues = InferType<typeof milestoneSchema>;
+
+// Importing from this computer
+
+export const localFolderSchema = object({
+  folder: string()
+    .trim()
+    .defined()
+    .required("Enter a folder.")
+    .max(PATH_MAX_LENGTH, `Use at most ${PATH_MAX_LENGTH} characters.`)
+    .test("absolute", "Use the full folder path, such as /Users/you/code.", (value) =>
+      ABSOLUTE_PATH.test(value),
+    ),
+});
+
+export type LocalFolderValues = InferType<typeof localFolderSchema>;
+
+/** Commits per week as heights from 0 to 1 against the busiest week, for a small chart. */
+export function activityHeights(weekly: readonly number[]): number[] {
+  const most = Math.max(0, ...weekly);
+  return weekly.map((count) => (most === 0 ? 0 : count / most));
+}
+
+/** How long ago something happened, in the largest whole unit: "3 days ago", "just now". */
+export function timeAgo(iso: string, now: Date = new Date()): string {
+  const seconds = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 1000));
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ["year", 31_536_000],
+    ["month", 2_592_000],
+    ["week", 604_800],
+    ["day", 86_400],
+    ["hour", 3_600],
+    ["minute", 60],
+  ];
+  const format = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  for (const [unit, size] of units) {
+    if (seconds >= size) return format.format(-Math.floor(seconds / size), unit);
+  }
+  return "just now";
+}

@@ -38,6 +38,7 @@ describe("ProjectPanel", () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     mockApi({
       ...session,
+      [`GET ${PROJECT}/git`]: status(503),
       [`GET ${PROJECT}`]: json(
         project({
           repo_url: "git@github.com:me/orbit.git",
@@ -72,6 +73,60 @@ describe("ProjectPanel", () => {
     );
     expect(screen.getAllByRole("button", { name: /Open in/ })).not.toHaveLength(0);
     expect(screen.getByRole("button", { name: /Clone/ })).toBeInTheDocument();
+  });
+
+  it("shows git stats read from the project's folder", async () => {
+    mockApi({
+      ...session,
+      [`GET ${PROJECT}`]: json(project({ local_path: "/Users/me/code/orbit" })),
+      [`GET ${PROJECT}/git`]: json({
+        branch: "main",
+        last_commit: {
+          sha: "abcdef1234567890",
+          subject: "Add projects",
+          committed_at: "2026-12-16T10:00:00Z",
+        },
+        commit_count: 1234,
+        uncommitted: 2,
+        ahead: 1,
+        behind: 0,
+        weekly_commits: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 5],
+        languages: [
+          { language: "TypeScript", files: 30 },
+          { language: "Python", files: 10 },
+        ],
+        file_count: 52,
+      }),
+    });
+
+    await renderSignedIn(<ProjectPanel projectId="p1" />);
+
+    const git = await screen.findByRole("region", { name: "Git" });
+    expect(await within(git).findByText("Add projects")).toBeInTheDocument();
+    expect(within(git).getByText("main")).toBeInTheDocument();
+    expect(within(git).getByText("2 files")).toBeInTheDocument();
+    expect(within(git).getByText("1 ahead, 0 behind")).toBeInTheDocument();
+    expect(within(git).getByText("abcdef1")).toBeInTheDocument();
+    expect(within(git).getByText("9 commits in the last 12 weeks")).toBeInTheDocument();
+    expect(within(git).getByRole("list", { name: "Languages" })).toHaveTextContent(
+      "TypeScript75%Python25%",
+    );
+  });
+
+  it("explains why git stats can't be read", async () => {
+    mockApi({
+      ...session,
+      [`GET ${PROJECT}`]: json(project({ local_path: "/Users/me/code/orbit" })),
+      [`GET ${PROJECT}/git`]: () =>
+        Response.json({ detail: "That folder isn't a git repository." }, { status: 422 }),
+    });
+
+    await renderSignedIn(<ProjectPanel projectId="p1" />);
+
+    const git = await screen.findByRole("region", { name: "Git" });
+    expect(await within(git).findByRole("alert")).toHaveTextContent(
+      "That folder isn't a git repository.",
+    );
   });
 
   it("adds a quick link", async () => {

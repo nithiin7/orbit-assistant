@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { milestone, project } from "@/test/projects";
 
 import {
+  activityHeights,
   editorCloneUrl,
   editorFolderUrl,
   isRepoUrl,
@@ -15,6 +16,7 @@ import {
   repoName,
   repoWebUrl,
   searchProjects,
+  timeAgo,
   toProjectRequest,
 } from "./projects";
 
@@ -115,5 +117,17 @@ describe("projects", () => {
       local_path: null,
       homepage_url: null,
     });
+  });
+
+  it("scales weekly commits against the busiest week", () => {
+    expect(activityHeights([0, 2, 4])).toEqual([0, 0.5, 1]);
+    expect(activityHeights([0, 0])).toEqual([0, 0]);
+  });
+
+  it("says how long ago something happened", () => {
+    const now = new Date("2026-12-17T12:00:00Z");
+    expect(timeAgo("2026-12-17T11:59:30Z", now)).toBe("just now");
+    expect(timeAgo("2026-12-17T09:00:00Z", now)).toBe("3 hours ago");
+    expect(timeAgo("2026-12-14T12:00:00Z", now)).toBe("3 days ago");
   });
 });
