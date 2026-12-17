@@ -4,6 +4,7 @@ import type { CodeHost, Project } from "@orbit/contracts";
 import {
   Archive,
   CloudDownload,
+  CloudUpload,
   FolderGit2,
   FolderKanban,
   LayoutGrid,
@@ -45,6 +46,7 @@ import {
 import { useWorkspaces } from "@/providers/workspace";
 import { cn } from "@/utils/common";
 
+import { CreateRepositoryDialog } from "./create-repository-dialog";
 import { ImportHostDialog } from "./import-host-dialog";
 import { ImportLocalDialog } from "./import-local-dialog";
 import { ProjectDialog } from "./project-dialogs";
@@ -96,6 +98,7 @@ function ProjectsPage({ workspaceId, view }: { workspaceId: string; view: Projec
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importingFrom, setImportingFrom] = useState<CodeHost | null>(null);
+  const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -149,6 +152,13 @@ function ProjectsPage({ workspaceId, view }: { workspaceId: string; view: Projec
           icon: CloudDownload,
           onSelect: () => setImportingFrom(host),
         })),
+        {
+          id: "create",
+          label: "New repository",
+          description: "Create it on GitHub, Bitbucket, or Hugging Face.",
+          icon: CloudUpload,
+          onSelect: () => setCreating(true),
+        },
       ]}
     >
       <Plus aria-hidden="true" />
@@ -245,6 +255,13 @@ function ProjectsPage({ workspaceId, view }: { workspaceId: string; view: Projec
             )
           }
           onClose={() => setImportingFrom(null)}
+        />
+      ) : null}
+      {creating ? (
+        <CreateRepositoryDialog
+          workspaceId={workspaceId}
+          onCreated={(project) => router.push(projectsHref(project.id))}
+          onClose={() => setCreating(false)}
         />
       ) : null}
     </Shell>

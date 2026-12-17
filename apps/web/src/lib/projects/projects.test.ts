@@ -5,6 +5,7 @@ import { milestone, project } from "@/test/projects";
 import {
   activityHeights,
   connectHostSchema,
+  createRepositorySchema,
   editorCloneUrl,
   editorFolderUrl,
   isRepoUrl,
@@ -18,6 +19,7 @@ import {
   repoName,
   repoWebUrl,
   searchProjects,
+  suggestRepositoryName,
   syncErrorMessage,
   timeAgo,
   toProjectRequest,
@@ -155,5 +157,34 @@ describe("code hosts", () => {
       connectHostSchema("bitbucket").isValidSync({ token: "t", username: "ada@example.com" }),
     ).toBe(true);
     expect(connectHostSchema("github").isValidSync({ token: " ", username: "" })).toBe(false);
+  });
+});
+
+describe("creating repositories", () => {
+  it("suggests a host-safe name", () => {
+    expect(suggestRepositoryName("  My App: v2! ")).toBe("My-App-v2");
+    expect(suggestRepositoryName("???")).toBe("project");
+  });
+
+  it("needs a Bitbucket workspace and refuses path-like names", async () => {
+    const values = {
+      kind: "repository",
+      name: "app",
+      description: "",
+      private: true,
+      owner: "",
+      sdk: "static",
+    };
+    await expect(createRepositorySchema("github").isValid(values)).resolves.toBe(true);
+    await expect(createRepositorySchema("bitbucket").isValid(values)).resolves.toBe(false);
+    await expect(
+      createRepositorySchema("bitbucket").isValid({ ...values, owner: "team" }),
+    ).resolves.toBe(true);
+    await expect(createRepositorySchema("github").isValid({ ...values, name: ".." })).resolves.toBe(
+      false,
+    );
+    await expect(
+      createRepositorySchema("github").isValid({ ...values, name: "a/b" }),
+    ).resolves.toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import type {
   CodeHost,
+  CreateCodeHostRepositoryRequest,
   CreateProjectRequest,
   Project,
   ProjectColor,
@@ -7,6 +8,7 @@ import type {
   ProjectStatus,
   RemoteKind,
   RemoteMetric,
+  SpaceSdk,
   UpdateProjectRequest,
 } from "@orbit/contracts";
 import { boolean, type InferType, mixed, object, string } from "yup";
@@ -479,20 +481,20 @@ export const CODE_HOSTS: Readonly<Record<CodeHost, CodeHostInfo>> = {
     label: "GitHub",
     tokenUrl: "https://github.com/settings/personal-access-tokens",
     tokenHint:
-      "A fine-grained token with read-only Metadata access to the repositories you want (or a classic token with repo scope for private ones).",
+      "A fine-grained token with Metadata read access (add Administration write to create repositories from Orbit), or a classic token with repo scope.",
     needsUsername: false,
   },
   bitbucket: {
     label: "Bitbucket",
     tokenUrl: "https://id.atlassian.com/manage-profile/security/api-tokens",
     tokenHint:
-      "An Atlassian API token with read scopes for account, repositories, and pull requests.",
+      "An Atlassian API token with read scopes for account, repositories, and pull requests (and repository admin to create repositories from Orbit).",
     needsUsername: true,
   },
   huggingface: {
     label: "Hugging Face",
     tokenUrl: "https://huggingface.co/settings/tokens",
-    tokenHint: "A token with the Read role.",
+    tokenHint: "A token with the Read role, or Write to create repositories from Orbit.",
     needsUsername: false,
   },
 };
@@ -547,3 +549,87 @@ const SYNC_ERRORS: Readonly<Record<NonNullable<ProjectRemote["sync_error"]>, str
 export function syncErrorMessage(error: ProjectRemote["sync_error"]): string | null {
   return error === null ? null : SYNC_ERRORS[error];
 }
+
+// Creating and cloning
+
+const REPOSITORY_NAME = /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/;
+const NAME_HINT = "Use letters, digits, “.”, “-”, or “_”.";
+
+export const SPACE_SDKS: readonly Option<SpaceSdk>[] = [
+  { value: "static", label: "Static HTML" },
+  { value: "gradio", label: "Gradio" },
+  { value: "streamlit", label: "Streamlit" },
+  { value: "docker", label: "Docker" },
+];
+
+export const HF_KINDS: readonly Option<RemoteKind>[] = [
+  { value: "model", label: "Model" },
+  { value: "dataset", label: "Dataset" },
+  { value: "space", label: "Space" },
+];
+
+/** A repository name from a project name: `My App!` → `My-App`. */
+export function suggestRepositoryName(name: string): string {
+  return (
+    name
+      .trim()
+      .replace(/[^A-Za-z0-9_.-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 100) || "project"
+  );
+}
+
+export function createRepositorySchema(host: CodeHost) {
+  return object({
+    kind: mixed<RemoteKind>()
+      .oneOf(["repository", "model", "dataset", "space"])
+      .defined()
+      .required(),
+    name: string()
+      .trim()
+      .defined()
+      .required("Name the repository.")
+      .matches(REPOSITORY_NAME, NAME_HINT),
+    description: singleLineText(DESCRIPTION_MAX_LENGTH),
+    private: boolean().defined(),
+    owner:
+      host === "bitbucket"
+        ? string()
+            .trim()
+            .defined()
+            .required("Name the workspace to create it in.")
+            .matches(REPOSITORY_NAME, NAME_HINT)
+        : string()
+            .trim()
+            .defined()
+            .test("name", NAME_HINT, (value) => value === "" || REPOSITORY_NAME.test(value)),
+    sdk: mixed<SpaceSdk>().oneOf(["static", "gradio", "streamlit", "docker"]).defined().required(),
+  });
+}
+
+export type CreateRepositoryValues = InferType<ReturnType<typeof createRepositorySchema>>;
+
+export function toCreateRepositoryRequest(
+  values: CreateRepositoryValues,
+  projectId: string | null,
+): CreateCodeHostRepositoryRequest {
+  return {
+    kind: values.kind,
+    name: values.name.trim(),
+    description: values.description.trim(),
+    private: values.private,
+    owner: values.owner.trim() || null,
+    sdk: values.kind === "space" ? values.sdk : null,
+    project_id: projectId,
+  };
+}
+
+export const cloneSchema = localFolderSchema.shape({
+  name: string()
+    .trim()
+    .defined()
+    .required("Name the new folder.")
+    .matches(REPOSITORY_NAME, NAME_HINT),
+});
+
+export type CloneValues = InferType<typeof cloneSchema>;

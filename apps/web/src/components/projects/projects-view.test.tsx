@@ -317,6 +317,76 @@ describe("ProjectsPanel", () => {
     expect(await within(dialog).findByText(/The host refused the token/)).toBeInTheDocument();
   });
 
+  it("creates a repository on a connected host and opens its project", async () => {
+    const user = userEvent.setup();
+    const created: unknown[] = [];
+    mockApi({
+      ...session,
+      [`GET ${PROJECTS}`]: json({ projects: [project()] }),
+      [`GET ${PROJECTS}/hosts`]: json({
+        accounts: [
+          { host: "github", account_name: "ada", connected_at: "2026-12-01T00:00:00Z" },
+          { host: "bitbucket", account_name: "ada", connected_at: "2026-12-01T00:00:00Z" },
+        ],
+      }),
+      [`POST ${PROJECTS}/hosts/bitbucket/create`]: (request: MockRequest) => {
+        created.push(request.body);
+        return Response.json(project({ id: "made", name: "site" }), { status: 201 });
+      },
+    });
+
+    await renderSignedIn(<ProjectsPanel />);
+
+    await user.click(await screen.findByRole("button", { name: "New project" }));
+    await user.click(screen.getByRole("menuitem", { name: /New repository/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Create a repository" });
+    await user.click(within(dialog).getByRole("combobox", { name: "Host" }));
+    await user.click(await screen.findByRole("option", { name: "Bitbucket" }));
+
+    await user.type(await within(dialog).findByRole("textbox", { name: "Name" }), "site");
+    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+    expect(
+      await within(dialog).findByText("Name the workspace to create it in."),
+    ).toBeInTheDocument();
+
+    await user.type(within(dialog).getByRole("textbox", { name: "Workspace" }), "team");
+    await user.type(within(dialog).getByRole("textbox", { name: "Description" }), "Landing page");
+    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/projects/made"));
+    expect(created).toEqual([
+      {
+        kind: "repository",
+        name: "site",
+        description: "Landing page",
+        private: true,
+        owner: "team",
+        sdk: null,
+        project_id: null,
+      },
+    ]);
+  });
+
+  it("asks to connect a host before creating a repository there", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      ...session,
+      [`GET ${PROJECTS}`]: json({ projects: [project()] }),
+      [`GET ${PROJECTS}/hosts`]: json({ accounts: [] }),
+    });
+
+    await renderSignedIn(<ProjectsPanel />);
+
+    await user.click(await screen.findByRole("button", { name: "New project" }));
+    await user.click(screen.getByRole("menuitem", { name: /New repository/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Create a repository" });
+
+    expect(
+      await within(dialog).findByText(/Connect your GitHub account first/),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("textbox", { name: "Name" })).not.toBeInTheDocument();
+  });
+
   it("offers a retry when the projects can't load", async () => {
     mockApi({ ...session, [`GET ${PROJECTS}`]: status(500) });
 

@@ -5,8 +5,10 @@ import {
   ArrowLeft,
   BookOpen,
   Check,
+  CloudUpload,
   Copy,
   ExternalLink,
+  FolderDown,
   FolderGit2,
   Globe,
   LayoutGrid,
@@ -55,6 +57,8 @@ import { useWorkspaces } from "@/providers/workspace";
 import { cn } from "@/utils/common";
 import { formatCalendarDate, localDateString } from "@/utils/dates";
 
+import { CloneDialog } from "./clone-dialog";
+import { CreateRepositoryDialog } from "./create-repository-dialog";
 import { MilestoneDialog, ProjectDialog, ProjectLinkDialog } from "./project-dialogs";
 import { DocsView } from "./project-docs";
 import { GitCard } from "./project-git";
@@ -100,6 +104,8 @@ export function ProjectPanel({ projectId }: { projectId: string }) {
 
 type Dialog =
   | { kind: "project" }
+  | { kind: "create-repository" }
+  | { kind: "clone" }
   | { kind: "link"; editing: ProjectLink | null }
   | { kind: "milestone"; editing: ProjectMilestone | null };
 
@@ -262,6 +268,17 @@ function ProjectPage({
             icon: Pencil,
             onSelect: () => setDialog({ kind: "project" }),
           },
+          ...(project.remote
+            ? []
+            : [
+                {
+                  id: "create-repository",
+                  label: "Create repository…",
+                  description: "On GitHub, Bitbucket, or Hugging Face.",
+                  icon: CloudUpload,
+                  onSelect: () => setDialog({ kind: "create-repository" }),
+                },
+              ]),
           project.status === "archived"
             ? {
                 id: "restore",
@@ -310,6 +327,7 @@ function ProjectPage({
         project={project}
         linkActions={linkActions}
         onEdit={() => setDialog({ kind: "project" })}
+        onClone={() => setDialog({ kind: "clone" })}
         onShowMilestones={() => router.push(projectsHref(projectId, "milestones"))}
         onCopied={() => setAnnouncement("Clone command copied.")}
       />
@@ -352,6 +370,28 @@ function ProjectPage({
           onClose={() => setDialog(null)}
         />
       ) : null}
+      {dialog?.kind === "create-repository" ? (
+        <CreateRepositoryDialog
+          workspaceId={workspaceId}
+          project={project}
+          onCreated={(created) => {
+            setDialog(null);
+            setAnnouncement(`Created ${created.repo_url ?? "the repository"}.`);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "clone" ? (
+        <CloneDialog
+          workspaceId={workspaceId}
+          project={project}
+          onCloned={(cloned) => {
+            setDialog(null);
+            setAnnouncement(`Cloned into ${cloned.local_path ?? "a new folder"}.`);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
       {confirmDialog}
     </Shell>
   );
@@ -370,6 +410,7 @@ function OverviewView({
   project,
   linkActions,
   onEdit,
+  onClone,
   onShowMilestones,
   onCopied,
 }: {
@@ -377,6 +418,7 @@ function OverviewView({
   project: Project;
   linkActions: LinkActions;
   onEdit: () => void;
+  onClone: () => void;
   onShowMilestones: () => void;
   onCopied: () => void;
 }) {
@@ -385,7 +427,7 @@ function OverviewView({
   return (
     <div className="grid items-start gap-6 @4xl/project:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="grid gap-6">
-        <CodeCard project={project} onEdit={onEdit} onCopied={onCopied} />
+        <CodeCard project={project} onEdit={onEdit} onClone={onClone} onCopied={onCopied} />
         {project.remote ? <RemoteCard workspaceId={workspaceId} project={project} /> : null}
         {project.local_path ? <GitCard workspaceId={workspaceId} projectId={project.id} /> : null}
         <LinksCard project={project} actions={linkActions} />
@@ -455,10 +497,12 @@ function Card({
 function CodeCard({
   project,
   onEdit,
+  onClone,
   onCopied,
 }: {
   project: Project;
   onEdit: () => void;
+  onClone: () => void;
   onCopied: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -523,7 +567,15 @@ function CodeCard({
               {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
             </Button>
           </div>
-          <CloneInEditor repoUrl={repoUrl} />
+          <div className="flex flex-wrap gap-2">
+            <CloneInEditor repoUrl={repoUrl} />
+            {localPath ? null : (
+              <Button variant="soft" onClick={onClone}>
+                <FolderDown aria-hidden="true" />
+                Clone to this computer
+              </Button>
+            )}
+          </div>
         </div>
       ) : null}
       {localPath ? (
