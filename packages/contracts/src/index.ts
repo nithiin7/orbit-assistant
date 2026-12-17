@@ -150,6 +150,11 @@ export type CreateProjectLinkRequest = Schemas["CreateProjectLinkRequest"];
 export type UpdateProjectLinkRequest = Schemas["UpdateProjectLinkRequest"];
 export type CreateProjectMilestoneRequest = Schemas["CreateProjectMilestoneRequest"];
 export type UpdateProjectMilestoneRequest = Schemas["UpdateProjectMilestoneRequest"];
+export type LocalProjectsStatus = Schemas["LocalProjectsStatusResponse"];
+export type LocalRepository = Schemas["LocalRepositoryResponse"];
+export type LocalRepositories = Schemas["LocalRepositoriesResponse"];
+export type ImportLocalProjectsRequest = Schemas["ImportLocalProjectsRequest"];
+export type ProjectGitStats = Schemas["ProjectGitStatsResponse"];
 
 // Links between modules
 export type RelatedRecord = Schemas["RelatedRecordResponse"];

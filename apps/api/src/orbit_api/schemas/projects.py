@@ -18,6 +18,7 @@ from orbit_api.schemas.bookmarks import web_url
 from orbit_api.schemas.common import multi_line, single_line
 from orbit_api.services.projects.models import (
     MAX_DESCRIPTION_LENGTH,
+    MAX_IMPORT,
     MAX_LINK_LABEL_LENGTH,
     MAX_MILESTONE_TITLE_LENGTH,
     MAX_NAME_LENGTH,
@@ -25,8 +26,10 @@ from orbit_api.services.projects.models import (
     MAX_TAG_LENGTH,
     MAX_TAGS,
     MAX_URL_LENGTH,
+    GitStats,
     LinkChanges,
     LinkDraft,
+    LocalRepository,
     Milestone,
     MilestoneChanges,
     MilestoneDraft,
@@ -308,4 +311,97 @@ class UpdateProjectMilestoneRequest(BaseModel):
             title=self.title if self.title is not None else UNSET,
             due_on=self.due_on if "due_on" in self.model_fields_set else UNSET,
             done=self.done if self.done is not None else UNSET,
+        )
+
+
+# Local repositories
+
+LocalFolder = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_PATH_LENGTH),
+    AfterValidator(single_line),
+    AfterValidator(absolute_path),
+]
+
+
+class LocalProjectsStatusResponse(BaseModel):
+    enabled: bool = Field(description="Whether the server lets Projects read any folders.")
+    roots: list[str] = Field(description="The folders repositories may be found and read in.")
+    git_available: bool = Field(description="Whether git is installed on the server.")
+
+
+class ScanLocalProjectsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    folder: LocalFolder = Field(description="A folder inside one of the allowed folders.")
+
+
+class LocalRepositoryResponse(BaseModel):
+    path: str
+    name: str = Field(description="The folder's name, used as the project's name.")
+    repo_url: str | None = Field(description="`origin` without credentials, if usable.")
+    project_id: uuid.UUID | None = Field(description="The project already using this folder.")
+
+    @classmethod
+    def of(cls, repository: LocalRepository) -> "LocalRepositoryResponse":
+        return cls(
+            path=repository.path,
+            name=repository.name,
+            repo_url=repository.repo_url,
+            project_id=repository.project_id,
+        )
+
+
+class LocalRepositoriesResponse(BaseModel):
+    repositories: list[LocalRepositoryResponse] = Field(description="Sorted by path.")
+
+
+class ImportLocalProjectsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    folders: Annotated[list[LocalFolder], Field(min_length=1, max_length=MAX_IMPORT)]
+
+
+class LastCommitResponse(BaseModel):
+    sha: str
+    subject: str
+    committed_at: datetime
+
+
+class LanguageShareResponse(BaseModel):
+    language: str
+    files: int
+
+
+class ProjectGitStatsResponse(BaseModel):
+    branch: str | None = Field(description="Null when HEAD is detached.")
+    last_commit: LastCommitResponse | None = Field(description="Null before the first commit.")
+    commit_count: int
+    uncommitted: int = Field(description="Changed, added, and untracked files.")
+    ahead: int | None = Field(description="Commits ahead of the upstream; null without one.")
+    behind: int | None = Field(description="Commits behind the upstream; null without one.")
+    weekly_commits: list[int] = Field(description="Commits per week, oldest first.")
+    languages: list[LanguageShareResponse] = Field(description="Tracked files, most first.")
+    file_count: int
+
+    @classmethod
+    def of(cls, stats: GitStats) -> "ProjectGitStatsResponse":
+        last = stats.last_commit
+        return cls(
+            branch=stats.branch,
+            last_commit=LastCommitResponse(
+                sha=last.sha, subject=last.subject, committed_at=last.committed_at
+            )
+            if last
+            else None,
+            commit_count=stats.commit_count,
+            uncommitted=stats.uncommitted,
+            ahead=stats.ahead,
+            behind=stats.behind,
+            weekly_commits=list(stats.weekly_commits),
+            languages=[
+                LanguageShareResponse(language=entry.language, files=entry.files)
+                for entry in stats.languages
+            ],
+            file_count=stats.file_count,
         )

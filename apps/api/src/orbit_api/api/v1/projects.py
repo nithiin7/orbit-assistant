@@ -9,19 +9,30 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Path, Response, status
 
 from orbit_api.api.auth import WorkspaceDep
-from orbit_api.api.dependencies import ProjectServiceDep
+from orbit_api.api.dependencies import LocalProjectServiceDep, ProjectServiceDep
 from orbit_api.schemas.projects import (
     CreateProjectLinkRequest,
     CreateProjectMilestoneRequest,
     CreateProjectRequest,
+    ImportLocalProjectsRequest,
+    LocalProjectsStatusResponse,
+    LocalRepositoriesResponse,
+    LocalRepositoryResponse,
+    ProjectGitStatsResponse,
     ProjectResponse,
     ProjectsResponse,
+    ScanLocalProjectsRequest,
     UpdateProjectLinkRequest,
     UpdateProjectMilestoneRequest,
     UpdateProjectRequest,
 )
 from orbit_api.services.projects.models import (
+    GitUnavailableError,
+    LocalAccessOffError,
     MilestoneNotFoundError,
+    NoLocalFolderError,
+    NotARepositoryError,
+    OutsideRootsError,
     ProjectLimitError,
     ProjectLinkNotFoundError,
     ProjectNotFoundError,
@@ -56,6 +67,29 @@ def _errors() -> Generator[None]:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Link not found.") from None
     except MilestoneNotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Milestone not found.") from None
+    except LocalAccessOffError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This server doesn't let Projects read folders. "
+            "Set ORBIT_PROJECTS_ROOTS to allow some.",
+        ) from None
+    except OutsideRootsError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "That folder doesn't exist or isn't inside a folder Projects may read.",
+        ) from None
+    except NotARepositoryError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "That folder isn't a git repository."
+        ) from None
+    except NoLocalFolderError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Add the project's folder on this computer first."
+        ) from None
+    except GitUnavailableError:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Git isn't installed or didn't answer in time."
+        ) from None
     except ProjectLimitError as error:
         raise HTTPException(
             status.HTTP_409_CONFLICT, f"You can have at most {error.limit} {error.what} here."
@@ -77,6 +111,56 @@ async def create_project(
 ) -> ProjectResponse:
     with _errors():
         return ProjectResponse.of(await projects.add(workspace.id, body.to_draft()))
+
+
+# Repositories on this computer (declared before `/{project_id}`)
+
+_LOCAL: dict[int | str, dict[str, Any]] = {
+    409: {"description": "The server lets Projects read no folders, or a limit was reached."},
+    422: {"description": "The folder is outside the allowed folders or isn't a repository."},
+    503: {"description": "Git isn't available."},
+}
+
+
+@router.get("/local/status", summary="Whether projects can be found on this computer")
+async def local_status(
+    workspace: WorkspaceDep, local: LocalProjectServiceDep
+) -> LocalProjectsStatusResponse:
+    del workspace  # Authorizes the request; the answer is the server's.
+    return LocalProjectsStatusResponse(
+        enabled=bool(local.roots),
+        roots=[str(root) for root in local.roots],
+        git_available=local.git_available(),
+    )
+
+
+@router.post("/local/scan", summary="Find git repositories in a folder", responses=_LOCAL)
+async def scan_local(
+    body: ScanLocalProjectsRequest, workspace: WorkspaceDep, local: LocalProjectServiceDep
+) -> LocalRepositoriesResponse:
+    """Looks a few levels down, skipping hidden, dependency, and build folders. Reads each
+    repository's `origin` address (credentials removed); nothing is saved."""
+    with _errors():
+        found = await local.scan(workspace.id, body.folder)
+    return LocalRepositoriesResponse(
+        repositories=[LocalRepositoryResponse.of(repository) for repository in found]
+    )
+
+
+@router.post(
+    "/local/import",
+    status_code=status.HTTP_201_CREATED,
+    summary="Add projects from git repositories on this computer",
+    responses=_LOCAL,
+)
+async def import_local(
+    body: ImportLocalProjectsRequest, workspace: WorkspaceDep, local: LocalProjectServiceDep
+) -> ProjectsResponse:
+    """One project per folder, named after it, with its `origin` as the repository. Folders a
+    project already uses are skipped; the response lists only the projects added."""
+    with _errors():
+        added = await local.import_folders(workspace.id, body.folders)
+    return ProjectsResponse(projects=[ProjectResponse.of(project) for project in added])
 
 
 @router.get("/{project_id}", summary="Get a project")
@@ -201,3 +285,14 @@ async def delete_milestone(
         return ProjectResponse.of(
             await projects.delete_milestone(workspace.id, project_id, milestone_id)
         )
+
+
+@router.get("/{project_id}/git", summary="Get a project's git stats", responses=_LOCAL)
+async def get_git_stats(
+    project_id: ProjectId, workspace: WorkspaceDep, local: LocalProjectServiceDep
+) -> ProjectGitStatsResponse:
+    """Read from the project's folder on request: branch, last commit, uncommitted changes,
+    commits ahead and behind, weekly activity, and languages. Nothing is stored. 409 if the
+    project has no folder."""
+    with _errors():
+        return ProjectGitStatsResponse.of(await local.stats(workspace.id, project_id))

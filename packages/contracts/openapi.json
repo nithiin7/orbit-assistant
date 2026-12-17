@@ -9904,6 +9904,188 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/projects/local/status": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Whether projects can be found on this computer",
+        "operationId": "local_status_api_v1_workspaces__workspace_id__projects_local_status_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalProjectsStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/local/scan": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Find git repositories in a folder",
+        "description": "Looks a few levels down, skipping hidden, dependency, and build folders. Reads each\nrepository's `origin` address (credentials removed); nothing is saved.",
+        "operationId": "scan_local_api_v1_workspaces__workspace_id__projects_local_scan_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanLocalProjectsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalRepositoriesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "The server lets Projects read no folders, or a limit was reached."
+          },
+          "422": {
+            "description": "The folder is outside the allowed folders or isn't a repository."
+          },
+          "503": {
+            "description": "Git isn't available."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/local/import": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Add projects from git repositories on this computer",
+        "description": "One project per folder, named after it, with its `origin` as the repository. Folders a\nproject already uses are skipped; the response lists only the projects added.",
+        "operationId": "import_local_api_v1_workspaces__workspace_id__projects_local_import_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportLocalProjectsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "The server lets Projects read no folders, or a limit was reached."
+          },
+          "422": {
+            "description": "The folder is outside the allowed folders or isn't a repository."
+          },
+          "503": {
+            "description": "Git isn't available."
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}": {
       "get": {
         "tags": [
@@ -10584,6 +10766,72 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/git": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Get a project's git stats",
+        "description": "Read from the project's folder on request: branch, last commit, uncommitted changes,\ncommits ahead and behind, weekly activity, and languages. Nothing is stored. 409 if the\nproject has no folder.",
+        "operationId": "get_git_stats_api_v1_workspaces__workspace_id__projects__project_id__git_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The project's ID.",
+              "title": "Project Id"
+            },
+            "description": "The project's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectGitStatsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "The server lets Projects read no folders, or a limit was reached."
+          },
+          "422": {
+            "description": "The folder is outside the allowed folders or isn't a repository."
+          },
+          "503": {
+            "description": "Git isn't available."
           }
         }
       }
@@ -66080,6 +66328,27 @@
         "type": "object",
         "title": "ImportFileRequest"
       },
+      "ImportLocalProjectsRequest": {
+        "properties": {
+          "folders": {
+            "items": {
+              "type": "string",
+              "maxLength": 1024,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Folders"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "folders"
+        ],
+        "title": "ImportLocalProjectsRequest"
+      },
       "ImportStatementRequest": {
         "properties": {
           "account_id": {
@@ -67847,6 +68116,48 @@
         "title": "ItemOrderRequest"
       },
       "JsonValue": {},
+      "LanguageShareResponse": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "files"
+        ],
+        "title": "LanguageShareResponse"
+      },
+      "LastCommitResponse": {
+        "properties": {
+          "sha": {
+            "type": "string",
+            "title": "Sha"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Committed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sha",
+          "subject",
+          "committed_at"
+        ],
+        "title": "LastCommitResponse"
+      },
       "LineResponse": {
         "properties": {
           "planned": {
@@ -68285,6 +68596,98 @@
           "registration_open"
         ],
         "title": "LocalAuthConfig"
+      },
+      "LocalProjectsStatusResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "Whether the server lets Projects read any folders."
+          },
+          "roots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roots",
+            "description": "The folders repositories may be found and read in."
+          },
+          "git_available": {
+            "type": "boolean",
+            "title": "Git Available",
+            "description": "Whether git is installed on the server."
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "roots",
+          "git_available"
+        ],
+        "title": "LocalProjectsStatusResponse"
+      },
+      "LocalRepositoriesResponse": {
+        "properties": {
+          "repositories": {
+            "items": {
+              "$ref": "#/components/schemas/LocalRepositoryResponse"
+            },
+            "type": "array",
+            "title": "Repositories",
+            "description": "Sorted by path."
+          }
+        },
+        "type": "object",
+        "required": [
+          "repositories"
+        ],
+        "title": "LocalRepositoriesResponse"
+      },
+      "LocalRepositoryResponse": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The folder's name, used as the project's name."
+          },
+          "repo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo Url",
+            "description": "`origin` without credentials, if usable."
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id",
+            "description": "The project already using this folder."
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "name",
+          "repo_url",
+          "project_id"
+        ],
+        "title": "LocalRepositoryResponse"
       },
       "LocalSessionResponse": {
         "properties": {
@@ -73210,6 +73613,99 @@
         "title": "ProgressModel",
         "description": "The last episode watched."
       },
+      "ProjectGitStatsResponse": {
+        "properties": {
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch",
+            "description": "Null when HEAD is detached."
+          },
+          "last_commit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastCommitResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null before the first commit."
+          },
+          "commit_count": {
+            "type": "integer",
+            "title": "Commit Count"
+          },
+          "uncommitted": {
+            "type": "integer",
+            "title": "Uncommitted",
+            "description": "Changed, added, and untracked files."
+          },
+          "ahead": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ahead",
+            "description": "Commits ahead of the upstream; null without one."
+          },
+          "behind": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Behind",
+            "description": "Commits behind the upstream; null without one."
+          },
+          "weekly_commits": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Weekly Commits",
+            "description": "Commits per week, oldest first."
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageShareResponse"
+            },
+            "type": "array",
+            "title": "Languages",
+            "description": "Tracked files, most first."
+          },
+          "file_count": {
+            "type": "integer",
+            "title": "File Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "branch",
+          "last_commit",
+          "commit_count",
+          "uncommitted",
+          "ahead",
+          "behind",
+          "weekly_commits",
+          "languages",
+          "file_count"
+        ],
+        "title": "ProjectGitStatsResponse"
+      },
       "ProjectLinkResponse": {
         "properties": {
           "id": {
@@ -77038,6 +77534,23 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SavedSearchUpdateRequest"
+      },
+      "ScanLocalProjectsRequest": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Folder",
+            "description": "A folder inside one of the allowed folders."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "folder"
+        ],
+        "title": "ScanLocalProjectsRequest"
       },
       "ScheduleWorkoutRequest": {
         "properties": {

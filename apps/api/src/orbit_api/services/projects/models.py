@@ -151,3 +151,80 @@ class ProjectLimitError(Exception):
         super().__init__(what)
         self.what = what
         self.limit = limit
+
+
+# Local repositories
+
+# How deep below a chosen folder repositories are looked for, and the most a scan returns.
+MAX_SCAN_DEPTH = 4
+MAX_SCAN_RESULTS = 300
+# The most folders one import adds.
+MAX_IMPORT = 100
+# Weeks of commit activity in git stats, oldest first.
+ACTIVITY_WEEKS = 12
+
+
+@dataclass(frozen=True, slots=True)
+class LocalRepository:
+    """A git repository found on the API's machine."""
+
+    path: str
+    name: str
+    # `origin`'s address without any credentials, if it's one Orbit accepts.
+    repo_url: str | None
+    # The project already using this folder, if any.
+    project_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class LastCommit:
+    sha: str
+    subject: str
+    committed_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class LanguageShare:
+    language: str
+    files: int
+
+
+@dataclass(frozen=True, slots=True)
+class GitStats:
+    """A repository as git sees it now. Read on request; nothing is stored."""
+
+    # `None` when HEAD is detached.
+    branch: str | None
+    # `None` before the first commit.
+    last_commit: LastCommit | None
+    commit_count: int
+    # Changed, added, and untracked files not yet committed.
+    uncommitted: int
+    # Commits ahead of and behind the upstream branch; `None` without one.
+    ahead: int | None
+    behind: int | None
+    # Commits in each of the last `ACTIVITY_WEEKS` weeks, oldest first.
+    weekly_commits: tuple[int, ...]
+    # Tracked files by language, most first.
+    languages: tuple[LanguageShare, ...]
+    file_count: int
+
+
+class LocalAccessOffError(Exception):
+    """The server allows no folders for Projects (`ORBIT_PROJECTS_ROOTS`)."""
+
+
+class OutsideRootsError(Exception):
+    """The folder isn't inside a folder Projects may read, or doesn't exist."""
+
+
+class NotARepositoryError(Exception):
+    """The folder isn't a git repository."""
+
+
+class GitUnavailableError(Exception):
+    """Git isn't installed on the API's machine, or didn't answer in time."""
+
+
+class NoLocalFolderError(Exception):
+    """The project has no folder on this computer."""

@@ -106,6 +106,7 @@ from orbit_api.services.people.ledger import PeopleLedgerService
 from orbit_api.services.people.service import PeopleService
 from orbit_api.services.places.service import Geocoder, PlaceService
 from orbit_api.services.planning.service import PlanningService
+from orbit_api.services.projects.local import GitInspector, LocalProjectService
 from orbit_api.services.projects.service import ProjectService
 from orbit_api.services.push.models import PushSender
 from orbit_api.services.push.service import PushService
@@ -728,3 +729,14 @@ def get_project_service(session: SessionDep) -> ProjectService:
 
 
 ProjectServiceDep = Annotated[ProjectService, Depends(get_project_service)]
+
+
+def get_local_project_service(
+    request: Request, projects: ProjectServiceDep, settings: SettingsDep
+) -> LocalProjectService:
+    # Tests replace the git reader with one pointed at temporary repositories.
+    git: GitInspector = getattr(request.app.state, "git")  # noqa: B009 - untyped State
+    return LocalProjectService(projects, git, settings.project_roots)
+
+
+LocalProjectServiceDep = Annotated[LocalProjectService, Depends(get_local_project_service)]

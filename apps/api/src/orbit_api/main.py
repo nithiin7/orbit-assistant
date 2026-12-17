@@ -26,6 +26,7 @@ from orbit_api.db.database import open_database
 from orbit_api.observability import RequestContextMiddleware
 from orbit_api.providers.ai.registry import HttpProviderFactory
 from orbit_api.providers.geo.nominatim import NominatimGeocoder
+from orbit_api.providers.git.local import LocalGit
 from orbit_api.providers.integrations.registry import HttpConnectorRegistry
 from orbit_api.providers.media.tmdb import TmdbClient
 from orbit_api.providers.prices.feed import HttpPriceFeed
@@ -124,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.device_authenticator = WebAuthnDevices()
     app.state.sign_in_throttle = SignInThrottle()
     app.state.file_revealer = SystemFileRevealer()
+    app.state.git = LocalGit()
     # One HTTP client for every AI provider call; tests replace the factory with fakes.
     app.state.ai_providers = HttpProviderFactory()
     # One HTTP client for speech (transcription, text-to-speech); tests replace it with fakes.

@@ -2280,6 +2280,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects/local/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether projects can be found on this computer */
+        get: operations["local_status_api_v1_workspaces__workspace_id__projects_local_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/local/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find git repositories in a folder
+         * @description Looks a few levels down, skipping hidden, dependency, and build folders. Reads each
+         *     repository's `origin` address (credentials removed); nothing is saved.
+         */
+        post: operations["scan_local_api_v1_workspaces__workspace_id__projects_local_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/local/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add projects from git repositories on this computer
+         * @description One project per folder, named after it, with its `origin` as the repository. Folders a
+         *     project already uses are skipped; the response lists only the projects added.
+         */
+        post: operations["import_local_api_v1_workspaces__workspace_id__projects_local_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}": {
         parameters: {
             query?: never;
@@ -2370,6 +2429,28 @@ export interface paths {
         head?: never;
         /** Change a milestone */
         patch: operations["update_milestone_api_v1_workspaces__workspace_id__projects__project_id__milestones__milestone_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/git": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a project's git stats
+         * @description Read from the project's folder on request: branch, last commit, uncommitted changes,
+         *     commits ahead and behind, weekly activity, and languages. Nothing is stored. 409 if the
+         *     project has no folder.
+         */
+        get: operations["get_git_stats_api_v1_workspaces__workspace_id__projects__project_id__git_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
@@ -17342,6 +17423,11 @@ export interface components {
             /** Category Id */
             category_id?: string | null;
         };
+        /** ImportLocalProjectsRequest */
+        ImportLocalProjectsRequest: {
+            /** Folders */
+            folders: string[];
+        };
         /**
          * ImportStatementRequest
          * @description The rows the person confirmed after reviewing a preview. Leave skipped rows out.
@@ -18046,6 +18132,25 @@ export interface components {
             item_ids: string[];
         };
         JsonValue: unknown;
+        /** LanguageShareResponse */
+        LanguageShareResponse: {
+            /** Language */
+            language: string;
+            /** Files */
+            files: number;
+        };
+        /** LastCommitResponse */
+        LastCommitResponse: {
+            /** Sha */
+            sha: string;
+            /** Subject */
+            subject: string;
+            /**
+             * Committed At
+             * Format: date-time
+             */
+            committed_at: string;
+        };
         /** LineResponse */
         LineResponse: {
             /**
@@ -18265,6 +18370,52 @@ export interface components {
              * @description Whether a new local account can be created.
              */
             registration_open: boolean;
+        };
+        /** LocalProjectsStatusResponse */
+        LocalProjectsStatusResponse: {
+            /**
+             * Enabled
+             * @description Whether the server lets Projects read any folders.
+             */
+            enabled: boolean;
+            /**
+             * Roots
+             * @description The folders repositories may be found and read in.
+             */
+            roots: string[];
+            /**
+             * Git Available
+             * @description Whether git is installed on the server.
+             */
+            git_available: boolean;
+        };
+        /** LocalRepositoriesResponse */
+        LocalRepositoriesResponse: {
+            /**
+             * Repositories
+             * @description Sorted by path.
+             */
+            repositories: components["schemas"]["LocalRepositoryResponse"][];
+        };
+        /** LocalRepositoryResponse */
+        LocalRepositoryResponse: {
+            /** Path */
+            path: string;
+            /**
+             * Name
+             * @description The folder's name, used as the project's name.
+             */
+            name: string;
+            /**
+             * Repo Url
+             * @description `origin` without credentials, if usable.
+             */
+            repo_url: string | null;
+            /**
+             * Project Id
+             * @description The project already using this folder.
+             */
+            project_id: string | null;
         };
         /** LocalSessionResponse */
         LocalSessionResponse: {
@@ -20490,6 +20641,45 @@ export interface components {
             /** Episode */
             episode: number;
         };
+        /** ProjectGitStatsResponse */
+        ProjectGitStatsResponse: {
+            /**
+             * Branch
+             * @description Null when HEAD is detached.
+             */
+            branch: string | null;
+            /** @description Null before the first commit. */
+            last_commit: components["schemas"]["LastCommitResponse"] | null;
+            /** Commit Count */
+            commit_count: number;
+            /**
+             * Uncommitted
+             * @description Changed, added, and untracked files.
+             */
+            uncommitted: number;
+            /**
+             * Ahead
+             * @description Commits ahead of the upstream; null without one.
+             */
+            ahead: number | null;
+            /**
+             * Behind
+             * @description Commits behind the upstream; null without one.
+             */
+            behind: number | null;
+            /**
+             * Weekly Commits
+             * @description Commits per week, oldest first.
+             */
+            weekly_commits: number[];
+            /**
+             * Languages
+             * @description Tracked files, most first.
+             */
+            languages: components["schemas"]["LanguageShareResponse"][];
+            /** File Count */
+            file_count: number;
+        };
         /** ProjectLinkResponse */
         ProjectLinkResponse: {
             /**
@@ -22018,6 +22208,14 @@ export interface components {
             /** Query */
             query?: string | null;
             filters?: components["schemas"]["SavedSearchFilters"] | null;
+        };
+        /** ScanLocalProjectsRequest */
+        ScanLocalProjectsRequest: {
+            /**
+             * Folder
+             * @description A folder inside one of the allowed folders.
+             */
+            folder: string;
         };
         /**
          * ScheduleWorkoutRequest
@@ -34292,6 +34490,173 @@ export interface operations {
             };
         };
     };
+    local_status_api_v1_workspaces__workspace_id__projects_local_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalProjectsStatusResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scan_local_api_v1_workspaces__workspace_id__projects_local_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanLocalProjectsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalRepositoriesResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The server lets Projects read no folders, or a limit was reached. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The folder is outside the allowed folders or isn't a repository. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Git isn't available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    import_local_api_v1_workspaces__workspace_id__projects_local_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportLocalProjectsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The server lets Projects read no folders, or a limit was reached. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The folder is outside the allowed folders or isn't a repository. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Git isn't available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_project_api_v1_workspaces__workspace_id__projects__project_id__get: {
         parameters: {
             query?: never;
@@ -34752,6 +35117,65 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_git_stats_api_v1_workspaces__workspace_id__projects__project_id__git_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectGitStatsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The server lets Projects read no folders, or a limit was reached. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The folder is outside the allowed folders or isn't a repository. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Git isn't available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

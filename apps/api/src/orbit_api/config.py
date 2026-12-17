@@ -91,6 +91,11 @@ class Settings(BaseSettings):
     backup_upload_max_bytes: int = Field(default=2 * 1024**3, ge=1024 * 1024, le=100 * 1024**3)
     backup_max_extracted_bytes: int = Field(default=20 * 1024**3, ge=1024 * 1024, le=500 * 1024**3)
 
+    # Folders on the API's machine that Projects may look in for git repositories (to import
+    # them and show their git stats), as a JSON list such as `["~/code"]`. Unset allows the
+    # home folder in local mode and nothing in cloud mode, where the API runs on a server.
+    projects_roots: list[Path] | None = None
+
     # AI. Each person turns AI on in Settings; this turns it off for everyone on the server.
     ai_enabled: bool = True
     # A Fernet key (32 url-safe base64 bytes) that encrypts stored provider API keys. Unset in
@@ -195,6 +200,13 @@ class Settings(BaseSettings):
         return self.sqlite_path.parent / "web-push.key" if self.storage_mode == "local" else None
 
     @property
+    def project_roots(self) -> list[Path]:
+        """The folders Projects may read git repositories under; empty turns that off."""
+        if self.projects_roots is None:
+            return [Path.home().resolve()] if self.storage_mode == "local" else []
+        return self.projects_roots
+
+    @property
     def ai_private_endpoints_allowed(self) -> bool:
         if self.ai_allow_private_endpoints is None:
             return self.storage_mode == "local"
@@ -245,6 +257,11 @@ class Settings(BaseSettings):
     @classmethod
     def _resolve_attachments_path(cls, path: Path | None) -> Path | None:
         return path.expanduser().resolve() if path is not None else None
+
+    @field_validator("projects_roots")
+    @classmethod
+    def _resolve_projects_roots(cls, paths: list[Path] | None) -> list[Path] | None:
+        return [path.expanduser().resolve() for path in paths] if paths is not None else None
 
     @field_validator("ai_secret_key")
     @classmethod
