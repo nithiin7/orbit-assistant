@@ -9,6 +9,7 @@ import { useState } from "react";
 import { describeApiError } from "@/api/client";
 import { FormAlert } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
+import { IconChip } from "@/components/ui/icon-chip";
 import { Menu } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNote } from "@/hooks/use-notes";
@@ -104,8 +105,8 @@ function ReadmeCard({ workspaceId, project }: { workspaceId: string; project: Pr
   return (
     <section aria-labelledby="project-readme" className={CARD}>
       <div className="flex items-center justify-between gap-3">
-        <h3 id="project-readme" className="flex items-center gap-2 font-semibold">
-          <BookOpen aria-hidden="true" className="size-4 text-muted-foreground" />
+        <h3 id="project-readme" className="flex items-center gap-2.5 font-semibold">
+          <IconChip icon={BookOpen} tone="teal" />
           README
         </h3>
         <Button
@@ -203,7 +204,8 @@ function ProjectDocs({ workspaceId, project }: { workspaceId: string; project: P
   return (
     <section aria-labelledby="project-docs" className={CARD}>
       <div className="flex items-center justify-between gap-3">
-        <h3 id="project-docs" className="font-semibold">
+        <h3 id="project-docs" className="flex items-center gap-2.5 font-semibold">
+          <IconChip icon={FileText} tone="violet" />
           Docs
         </h3>
         <Menu

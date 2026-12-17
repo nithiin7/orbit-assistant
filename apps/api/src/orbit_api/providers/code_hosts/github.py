@@ -22,6 +22,9 @@ from orbit_api.services.projects.models import (
     MAX_REMOTE_REPOSITORIES,
     HostCredentials,
     HostNotFoundError,
+    HostUnavailableError,
+    NameTakenError,
+    NewRepository,
     RemoteMetric,
     RemoteRef,
     RemoteRepository,
@@ -65,6 +68,23 @@ class GitHubHost:
         found = parse_repository(json_of(await self._get(credentials, f"/repos/{ref.full_name}")))
         if found is None:
             raise HostNotFoundError
+        return found
+
+    async def create_repository(
+        self, credentials: HostCredentials, new: NewRepository
+    ) -> RemoteRepository:
+        if new.kind != "repository":
+            raise NameTakenError
+        path = f"/orgs/{new.owner}/repos" if new.owner else "/user/repos"
+        response = await self._http.post(
+            self._base,
+            f"{self._base}{path}",
+            headers=_headers(credentials),
+            body={"name": new.name, "description": new.description, "private": new.private},
+        )
+        found = parse_repository(json_of(response))
+        if found is None:
+            raise HostUnavailableError
         return found
 
     async def readme(

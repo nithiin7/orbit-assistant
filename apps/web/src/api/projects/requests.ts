@@ -1,9 +1,11 @@
 import type {
+  CloneProjectRequest,
   CodeHost,
   CodeHostAccount,
   CodeHostAccounts,
   CodeHostRepositories,
   ConnectCodeHostRequest,
+  CreateCodeHostRepositoryRequest,
   CreateProjectLinkRequest,
   CreateProjectMilestoneRequest,
   CreateProjectRequest,
@@ -281,5 +283,33 @@ export function getProjectReadme(
   return request<ProjectReadme>(projectPath(workspaceId, projectId, "/readme"), {
     token,
     signal,
+  });
+}
+
+/** Create an empty repository on the host; returns the project added for it, or linked to it. */
+export function createCodeHostRepository(
+  token: string,
+  workspaceId: string,
+  host: CodeHost,
+  body: CreateCodeHostRepositoryRequest,
+): Promise<Project> {
+  return request<Project>(hostPath(workspaceId, host, "/create"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** `git clone` the project's repository into a new folder on the API's computer. */
+export function cloneProject(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  body: CloneProjectRequest,
+): Promise<Project> {
+  return request<Project>(projectPath(workspaceId, projectId, "/clone"), {
+    method: "POST",
+    body,
+    token,
   });
 }

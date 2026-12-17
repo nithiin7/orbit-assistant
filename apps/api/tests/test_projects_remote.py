@@ -17,11 +17,14 @@ from orbit_api.db.database import open_database
 from orbit_api.main import create_app
 from orbit_api.scheduler.worker import ReminderWorker, RemoteRefresh
 from orbit_api.services.projects.models import (
+    CODE_HOSTS,
     CodeHost,
     HostAuthError,
     HostCredentials,
     HostNotFoundError,
     HostUnavailableError,
+    NameTakenError,
+    NewRepository,
     RemoteMetric,
     RemoteRef,
     RemoteRepository,
@@ -63,12 +66,13 @@ def repo(
 
 class FakeHost:
     def __init__(self, host: CodeHost) -> None:
-        self.host = host
+        self.host: CodeHost = host
         self.tokens = {TOKEN}
         self.repos: dict[str, RemoteRepository] = {}
         self.failure: Exception | None = None
         self.seen: list[HostCredentials] = []
         self.readmes: dict[str, bytes] = {}
+        self.created: list[NewRepository] = []
         self.readme_branches: list[str | None] = []
 
     def _check(self, credentials: HostCredentials) -> None:
@@ -99,12 +103,22 @@ class FakeHost:
         self.readme_branches.append(branch)
         return self.readmes.get(ref.full_name)
 
+    async def create_repository(
+        self, credentials: HostCredentials, new: NewRepository
+    ) -> RemoteRepository:
+        self._check(credentials)
+        self.created.append(new)
+        full_name = f"{new.owner or 'ada'}/{new.name}"
+        if full_name in self.repos:
+            raise NameTakenError
+        created = replace(repo(full_name, host=self.host, private=new.private), metrics=())
+        self.repos[full_name] = created
+        return created
+
 
 class FakeHosts:
     def __init__(self) -> None:
-        self.hosts: dict[CodeHost, FakeHost] = {
-            host: FakeHost(host) for host in ("github", "bitbucket", "huggingface")
-        }
+        self.hosts: dict[CodeHost, FakeHost] = {host: FakeHost(host) for host in CODE_HOSTS}
 
     def client(self, host: CodeHost) -> CodeHostClient:
         return self.hosts[host]
@@ -464,3 +478,78 @@ def test_another_workspace_cant_read_the_readme(
 
     assert response.status_code == 404
     assert "Private plans" not in response.text
+
+
+# Creating repositories
+
+
+def create(
+    client: TestClient, ws: str, ada: Headers, body: Json, status: int, host: str = "github"
+) -> Json:
+    return send(client, "POST", f"{ws}/hosts/{host}/create", ada, body, status)
+
+
+def test_creates_a_repository_as_a_new_project(
+    client: TestClient, ws: str, ada: Headers, github: FakeHost
+) -> None:
+    connect(client, ws, ada)
+
+    project = create(
+        client, ws, ada, {"kind": "repository", "name": "fresh", "description": "New"}, 201
+    )
+
+    assert github.created == [NewRepository("repository", "fresh", "New", private=True)]
+    assert project["name"] == "fresh"
+    assert project["remote"]["full_name"] == "ada/fresh"
+    assert project["repo_url"] == "https://example.com/ada/fresh"
+    create(client, ws, ada, {"kind": "repository", "name": "fresh"}, 422)  # Taken.
+
+
+def test_links_a_new_repository_to_an_existing_project(
+    client: TestClient, ws: str, ada: Headers, github: FakeHost
+) -> None:
+    connect(client, ws, ada)
+    project = send(client, "POST", ws, ada, {"name": "My idea"}, 201)
+    body = {"kind": "repository", "name": "my-idea", "private": False, "project_id": project["id"]}
+
+    linked = create(client, ws, ada, body, 201)
+
+    assert linked["id"] == project["id"]
+    assert linked["name"] == "My idea"
+    assert linked["repo_url"] == "https://example.com/ada/my-idea"
+    assert linked["remote"]["private"] is False
+    assert len(send(client, "GET", ws, ada, None, 200)["projects"]) == 1
+    create(client, ws, ada, {**body, "name": "again"}, 409)  # Already has one.
+    assert [new.name for new in github.created] == ["my-idea"]
+
+
+def test_create_checks_names_owners_and_connection(
+    client: TestClient, ws: str, ada: Headers, hosts: FakeHosts
+) -> None:
+    create(client, ws, ada, {"kind": "repository", "name": "x"}, 409)  # Not connected.
+    connect(client, ws, ada)
+    for name in ("..", "a/b", "has space", "x" * 101):
+        create(client, ws, ada, {"kind": "repository", "name": name}, 422)
+    create(client, ws, ada, {"kind": "repository", "name": "ok", "owner": "../orgs"}, 422)
+
+    body = {"token": TOKEN, "username": "ada@example.com"}
+    send(client, "PUT", f"{ws}/hosts/bitbucket", ada, body, 200)
+    create(client, ws, ada, {"kind": "repository", "name": "site"}, 422, "bitbucket")
+    made = create(
+        client, ws, ada, {"kind": "repository", "name": "site", "owner": "team"}, 201, "bitbucket"
+    )
+    assert made["remote"]["full_name"] == "team/site"
+    assert hosts.hosts["github"].created == []
+
+
+def test_another_workspace_cant_link_to_the_project(
+    client: TestClient, ws: str, ada: Headers, github: FakeHost
+) -> None:
+    project = send(client, "POST", ws, ada, {"name": "Mine"}, 201)
+    grace = bearer(sign_up(client, email="grace@example.com", display_name="Grace"))
+    theirs = projects_url(client, grace)
+    connect(client, theirs, grace)
+
+    body = {"kind": "repository", "name": "steal", "project_id": project["id"]}
+    send(client, "POST", f"{theirs}/hosts/github/create", grace, body, 404)
+    assert github.created == []

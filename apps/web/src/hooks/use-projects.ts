@@ -1,8 +1,10 @@
 "use client";
 
 import type {
+  CloneProjectRequest,
   CodeHost,
   ConnectCodeHostRequest,
+  CreateCodeHostRepositoryRequest,
   CreateProjectLinkRequest,
   CreateProjectMilestoneRequest,
   CreateProjectRequest,
@@ -21,9 +23,11 @@ import { createNote } from "@/api/notes";
 import {
   addProjectLink,
   addProjectMilestone,
+  cloneProject,
   codeHostRepositoriesOptions,
   codeHostsOptions,
   connectCodeHost,
+  createCodeHostRepository,
   createProject,
   deleteProject,
   deleteProjectLink,
@@ -297,6 +301,35 @@ export function useCreateProjectDoc(workspaceId: string, projectId: string) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: linkKeys.all(workspaceId) });
+    },
+  });
+}
+
+/** Creating a repository on a code host, as a new project or for an existing one. */
+export function useCreateRepository(workspaceId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ host, body }: { host: CodeHost; body: CreateCodeHostRepositoryRequest }) =>
+      withToken((token) => createCodeHostRepository(token, workspaceId, host, body)),
+    onSuccess: (project: Project) => {
+      queryClient.setQueryData(projectKeys.project(workspaceId, project.id), project);
+      void queryClient.invalidateQueries({ queryKey: projectKeys.list(workspaceId) });
+      void queryClient.invalidateQueries({ queryKey: projectKeys.hosts(workspaceId) });
+    },
+  });
+}
+
+/** Cloning a project's repository to the API's computer. */
+export function useCloneProject(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CloneProjectRequest) =>
+      withToken((token) => cloneProject(token, workspaceId, projectId, body)),
+    onSuccess: (project: Project) => {
+      queryClient.setQueryData(projectKeys.project(workspaceId, project.id), project);
+      void queryClient.invalidateQueries({ queryKey: projectKeys.list(workspaceId) });
     },
   });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Project, ProjectColor, ProjectLink } from "@orbit/contracts";
+import type { Project, ProjectLink } from "@orbit/contracts";
 import {
   BookOpen,
   Bot,
@@ -10,7 +10,9 @@ import {
   Code,
   Database,
   FolderGit2,
+  GitBranch,
   Globe,
+  HardDrive,
   Link as LinkIcon,
   type LucideIcon,
   Newspaper,
@@ -20,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import type { IconChipTone } from "@/components/ui/icon-chip";
 import { Menu } from "@/components/ui/menu";
 import {
   type Editor,
@@ -30,10 +33,50 @@ import {
   linkService,
   type Progress,
   PROJECT_STYLES,
+  projectInitials,
+  type ProjectSource,
+  projectSource,
 } from "@/lib/projects";
 import { cn } from "@/utils/common";
 
 const EDITORS: readonly Editor[] = ["vscode", "cursor"];
+
+/** Icon colours for Projects. Classes are written out in full so Tailwind sees them. */
+export const TONE_TEXT = {
+  brand: "text-brand",
+  blue: "text-event-blue",
+  green: "text-event-green",
+  amber: "text-event-amber",
+  violet: "text-event-violet",
+  teal: "text-event-teal",
+  orange: "text-event-orange",
+  rose: "text-event-rose",
+  slate: "text-event-slate",
+} as const satisfies Partial<Record<IconChipTone, string>>;
+
+export type ProjectTone = keyof typeof TONE_TEXT;
+
+/** Each service's colour, so links are told apart at a glance. */
+export const SERVICE_TONES: Record<LinkService, ProjectTone> = {
+  vercel: "slate",
+  netlify: "teal",
+  cloudflare: "orange",
+  contentful: "blue",
+  sanity: "rose",
+  supabase: "green",
+  firebase: "amber",
+  sentry: "violet",
+  analytics: "orange",
+  plausible: "blue",
+  posthog: "amber",
+  huggingface: "amber",
+  github: "slate",
+  gitlab: "orange",
+  bitbucket: "blue",
+  figma: "violet",
+  notion: "slate",
+  other: "brand",
+};
 
 export const SERVICE_ICONS: Record<LinkService, LucideIcon> = {
   vercel: Rocket,
@@ -71,25 +114,46 @@ export function LoadError({ message, onRetry }: { message: string; onRetry: () =
 }
 
 /** The project's initial on its colour, standing in for a logo. */
+const SOURCE_BADGES: Record<ProjectSource, LucideIcon> = {
+  repository: GitBranch,
+  huggingface: Bot,
+  folder: HardDrive,
+};
+
+/**
+ * A project's logo: its initials on a gradient in the project's colour, with a small badge for
+ * where its code lives (a repository, Hugging Face, or a folder on this computer).
+ */
 export function ProjectTile({
-  name,
-  color,
+  project,
   size = "md",
 }: {
-  name: string;
-  color: ProjectColor;
+  project: Pick<Project, "name" | "color" | "repo_url" | "local_path" | "remote">;
   size?: "md" | "lg";
 }) {
+  const source = projectSource(project);
+  const Badge = source ? SOURCE_BADGES[source] : null;
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "grid shrink-0 place-items-center rounded-xl font-semibold",
-        PROJECT_STYLES[color].tile,
-        size === "lg" ? "size-14 text-2xl" : "size-10 text-base",
-      )}
-    >
-      {name.trim().charAt(0).toLocaleUpperCase() || "?"}
+    <span aria-hidden="true" className="relative shrink-0">
+      <span
+        className={cn(
+          "grid place-items-center rounded-xl bg-linear-to-br font-semibold tracking-tight shadow-elevation-1 ring-1 ring-black/5 ring-inset",
+          PROJECT_STYLES[project.color].logo,
+          size === "lg" ? "size-14 rounded-2xl text-xl" : "size-10 text-sm",
+        )}
+      >
+        {projectInitials(project.name)}
+      </span>
+      {Badge ? (
+        <span
+          className={cn(
+            "absolute -right-1 -bottom-1 grid place-items-center rounded-full border-2 border-card bg-card text-muted-foreground shadow-elevation-1",
+            size === "lg" ? "size-6" : "size-5",
+          )}
+        >
+          <Badge className={size === "lg" ? "size-3.5" : "size-3"} />
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -195,7 +259,8 @@ export function CloneInEditor({ repoUrl }: { repoUrl: string }) {
 
 /** A quick link as a compact chip with the service's icon, opening in a new tab. */
 export function LinkChip({ link }: { link: Pick<ProjectLink, "label" | "url"> }) {
-  const Icon = SERVICE_ICONS[linkService(link.url).service];
+  const service = linkService(link.url).service;
+  const Icon = SERVICE_ICONS[service];
   return (
     <a
       href={link.url}
@@ -203,7 +268,10 @@ export function LinkChip({ link }: { link: Pick<ProjectLink, "label" | "url"> })
       rel="noopener noreferrer"
       className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border bg-card px-3 text-xs font-medium outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <Icon
+        className={cn("size-3.5 shrink-0", TONE_TEXT[SERVICE_TONES[service]])}
+        aria-hidden="true"
+      />
       <span className="truncate">{link.label}</span>
     </a>
   );
@@ -211,16 +279,18 @@ export function LinkChip({ link }: { link: Pick<ProjectLink, "label" | "url"> })
 
 /** The live site as a link chip. */
 export function SiteChip({ url }: { url: string }) {
-  return <LinkChipWithIcon icon={Globe} label="Live site" url={url} />;
+  return <LinkChipWithIcon icon={Globe} tone="teal" label="Live site" url={url} />;
 }
 
 /** A link chip with its own icon and label, opening in a new tab. */
 export function LinkChipWithIcon({
   icon: Icon,
+  tone = "brand",
   label,
   url,
 }: {
   icon: LucideIcon;
+  tone?: ProjectTone;
   label: string;
   url: string;
 }) {
@@ -231,7 +301,7 @@ export function LinkChipWithIcon({
       rel="noopener noreferrer"
       className="inline-flex h-8 items-center gap-1.5 rounded-full border bg-card px-3 text-xs font-medium outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+      <Icon className={cn("size-3.5", TONE_TEXT[tone])} aria-hidden="true" />
       {label}
     </a>
   );

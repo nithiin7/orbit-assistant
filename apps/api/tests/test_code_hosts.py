@@ -3,6 +3,7 @@ pagination, error mapping, and never sending a token anywhere but the host's API
 
 import asyncio
 import base64
+import json
 from collections.abc import Callable, Coroutine
 from typing import Any
 
@@ -19,6 +20,9 @@ from orbit_api.services.projects.models import (
     HostCredentials,
     HostNotFoundError,
     HostUnavailableError,
+    NameTakenError,
+    NewRepository,
+    OwnerRequiredError,
     RemoteMetric,
     RemoteRef,
     UsernameRequiredError,
@@ -317,3 +321,72 @@ def test_hugging_face_reads_the_card_without_its_metadata() -> None:
     assert found == b"# Demo\n"
     assert without_front_matter(b"# No metadata\n") == b"# No metadata\n"
     assert without_front_matter(b"---\nunclosed\n") == b"---\nunclosed\n"
+
+
+# Creating repositories
+
+
+def test_github_creates_for_the_account_or_an_organization() -> None:
+    seen: list[tuple[str, object]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append((request.url.path, json.loads(request.content)))
+        if request.url.path == "/orgs/lab/repos":
+            return httpx2.Response(422, json={"message": "name already exists"})
+        return httpx2.Response(201, json=GITHUB_REPO)
+
+    host = GitHubHost(http(handler))
+    made = run(host.create_repository(TOKEN, NewRepository("repository", "app", "An app")))
+
+    assert made.full_name == "ada/app"
+    assert seen == [("/user/repos", {"name": "app", "description": "An app", "private": True})]
+    with pytest.raises(NameTakenError):
+        run(host.create_repository(TOKEN, NewRepository("repository", "app", owner="lab")))
+
+
+def test_bitbucket_creates_in_a_workspace() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert request.method == "POST"
+        assert request.url.path == "/2.0/repositories/team/site"
+        assert json.loads(request.content)["is_private"] is True
+        return httpx2.Response(200, json=BITBUCKET_REPO)
+
+    host = BitbucketHost(http(handler))
+    credentials = HostCredentials("secret-token", "ada@example.com")
+
+    made = run(
+        host.create_repository(credentials, NewRepository("repository", "Site", owner="team"))
+    )
+    assert made.full_name == "team/site"
+    with pytest.raises(OwnerRequiredError):
+        run(host.create_repository(credentials, NewRepository("repository", "site")))
+
+
+def test_hugging_face_creates_a_space_then_reads_it() -> None:
+    posted: list[object] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.method == "POST":
+            posted.append(json.loads(request.content))
+            return httpx2.Response(200, json={"url": "https://huggingface.co/spaces/ada/demo"})
+        if request.url.path == "/api/whoami-v2":
+            return httpx2.Response(200, json={"name": "ada", "orgs": []})
+        assert request.url.path == "/api/spaces/ada/demo"
+        return httpx2.Response(200, json={"id": "ada/demo", "private": True, "likes": 0})
+
+    made = run(
+        HuggingFaceHost(http(handler)).create_repository(
+            TOKEN, NewRepository("space", "demo", sdk="gradio")
+        )
+    )
+
+    assert posted == [{"type": "space", "name": "demo", "private": True, "sdk": "gradio"}]
+    assert made.html_url == "https://huggingface.co/spaces/ada/demo"
+
+
+def test_creating_never_follows_a_redirect() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(302, headers={"location": "https://evil.example.com/"})
+
+    with pytest.raises(HostUnavailableError):
+        run(GitHubHost(http(handler)).create_repository(TOKEN, NewRepository("repository", "a")))

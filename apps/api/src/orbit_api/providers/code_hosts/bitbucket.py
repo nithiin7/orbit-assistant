@@ -27,6 +27,9 @@ from orbit_api.services.projects.models import (
     HostCredentials,
     HostNotFoundError,
     HostUnavailableError,
+    NameTakenError,
+    NewRepository,
+    OwnerRequiredError,
     RemoteMetric,
     RemoteRef,
     RemoteRepository,
@@ -88,6 +91,24 @@ class BitbucketHost:
         if open_pulls is None:
             return found
         return replace(found, metrics=(RemoteMetric("open_pull_requests", open_pulls),))
+
+    async def create_repository(
+        self, credentials: HostCredentials, new: NewRepository
+    ) -> RemoteRepository:
+        if new.kind != "repository":
+            raise NameTakenError
+        if not new.owner:
+            raise OwnerRequiredError
+        response = await self._http.post(
+            self._base,
+            f"{self._base}/repositories/{new.owner}/{new.name.lower()}",
+            headers=_headers(credentials),
+            body={"scm": "git", "is_private": new.private, "description": new.description},
+        )
+        found = parse_repository(json_of(response))
+        if found is None:
+            raise HostUnavailableError
+        return found
 
     async def readme(
         self, credentials: HostCredentials, ref: RemoteRef, branch: str | None

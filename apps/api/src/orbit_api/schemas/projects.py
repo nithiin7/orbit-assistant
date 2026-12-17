@@ -30,6 +30,7 @@ from orbit_api.services.projects.models import (
     MAX_TOKEN_LENGTH,
     MAX_URL_LENGTH,
     MAX_USERNAME_LENGTH,
+    REPOSITORY_NAME,
     CodeHost,
     GitStats,
     HostAccount,
@@ -40,6 +41,7 @@ from orbit_api.services.projects.models import (
     Milestone,
     MilestoneChanges,
     MilestoneDraft,
+    NewRepository,
     Project,
     ProjectChanges,
     ProjectColor,
@@ -51,6 +53,7 @@ from orbit_api.services.projects.models import (
     ReadmeSource,
     RemoteKind,
     RemoteMetric,
+    SpaceSdk,
     SyncError,
 )
 from orbit_api.utils.changes import UNSET
@@ -575,6 +578,62 @@ class ProjectReadmeResponse(BaseModel):
             truncated=readme.truncated,
             html_url=readme.html_url,
         )
+
+
+def _repository_name(value: str) -> str:
+    if not REPOSITORY_NAME.match(value):
+        raise ValueError("Use letters, digits, '.', '-', or '_' (at most 100).")
+    return value
+
+
+RepositoryName = Annotated[
+    str, StringConstraints(strip_whitespace=True), AfterValidator(_repository_name)
+]
+
+
+class CreateCodeHostRepositoryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: RemoteKind = Field(
+        description="`repository` on GitHub and Bitbucket; `model`, `dataset`, or `space` on "
+        "Hugging Face."
+    )
+    name: RepositoryName
+    description: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, max_length=MAX_DESCRIPTION_LENGTH),
+        AfterValidator(single_line),
+    ] = Field(default="")
+    private: bool = Field(default=True)
+    owner: RepositoryName | None = Field(
+        default=None,
+        description="An organization (GitHub, Hugging Face) or workspace (Bitbucket, required).",
+    )
+    sdk: SpaceSdk | None = Field(default=None, description="Hugging Face Spaces only.")
+    project_id: uuid.UUID | None = Field(
+        default=None,
+        description="Link the new repository to this project (which has none yet) instead of "
+        "adding a project.",
+    )
+
+    def to_new(self) -> NewRepository:
+        return NewRepository(
+            kind=self.kind,
+            name=self.name,
+            description=self.description,
+            private=self.private,
+            owner=self.owner,
+            sdk=self.sdk,
+        )
+
+
+class CloneProjectRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    folder: LocalFolder = Field(description="The folder to clone into, inside an allowed one.")
+    name: RepositoryName | None = Field(
+        default=None, description="The new folder's name; the repository's name by default."
+    )
 
 
 # `ProjectResponse` names `ProjectRemoteResponse` before it is defined.
