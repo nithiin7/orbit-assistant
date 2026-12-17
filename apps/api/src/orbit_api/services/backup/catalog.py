@@ -151,6 +151,7 @@ EXCLUDED_TABLES: Final[dict[str, str]] = {
     "ai_usage": "operational usage records, not workspace content",
     "recent_searches": "short-lived search history",
     "integration_connections": "encrypted account tokens never leave the server",
+    "project_accounts": "encrypted code host tokens never leave the server",
     "integration_oauth_states": "short-lived sign-in state",
     "integration_resources": "synchronization state; accounts are reconnected after a restore",
     "integration_links": "synchronization state; accounts are reconnected after a restore",

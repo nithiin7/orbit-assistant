@@ -4,6 +4,7 @@ import type { ProjectGitStats } from "@orbit/contracts";
 import { GitBranch, GitCommitHorizontal, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { IconChip } from "@/components/ui/icon-chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGitStats } from "@/hooks/use-projects";
 import { activityHeights, timeAgo } from "@/lib/projects";
@@ -30,7 +31,8 @@ export function GitCard({ workspaceId, projectId }: { workspaceId: string; proje
       className="space-y-4 rounded-2xl border bg-card p-5 shadow-elevation-1"
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 id="project-git" className="font-semibold">
+        <h3 id="project-git" className="flex items-center gap-2.5 font-semibold">
+          <IconChip icon={GitBranch} tone="orange" />
           Git
         </h3>
         <Button
@@ -160,7 +162,7 @@ function GitDetails({ stats }: { stats: ProjectGitStats }) {
   );
 }
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+export function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0 rounded-xl bg-muted/50 px-3 py-2">
       <dt className="text-xs text-muted-foreground">{label}</dt>

@@ -1,30 +1,48 @@
 "use client";
 
 import type {
+  CloneProjectRequest,
+  CodeHost,
+  ConnectCodeHostRequest,
+  CreateCodeHostRepositoryRequest,
   CreateProjectLinkRequest,
   CreateProjectMilestoneRequest,
   CreateProjectRequest,
+  NoteContent,
   Project,
+  RemoteKind,
   UpdateProjectLinkRequest,
   UpdateProjectMilestoneRequest,
   UpdateProjectRequest,
 } from "@orbit/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { ApiError } from "@/api/client";
+import { linkKeys, linkRecords } from "@/api/links";
+import { createNote } from "@/api/notes";
 import {
   addProjectLink,
   addProjectMilestone,
+  cloneProject,
+  codeHostRepositoriesOptions,
+  codeHostsOptions,
+  connectCodeHost,
+  createCodeHostRepository,
   createProject,
   deleteProject,
   deleteProjectLink,
   deleteProjectMilestone,
+  disconnectCodeHost,
   gitStatsOptions,
+  importCodeHostRepositories,
   importLocalFolders,
   localStatusOptions,
   projectKeys,
   projectOptions,
   projectsOptions,
+  readmeOptions,
   scanLocalFolder,
+  syncProjectRemote,
   updateProject,
   updateProjectLink,
   updateProjectMilestone,
@@ -181,4 +199,137 @@ export function useLocalImport(workspaceId: string) {
     },
   });
   return { scan, importFolders };
+}
+
+/** The connected code host accounts. */
+export function useCodeHosts(workspaceId: string) {
+  const { withToken } = useAuth();
+  const query = useQuery(codeHostsOptions(withToken, workspaceId));
+  return { accounts: queryResource(query, "Couldn’t load the connected accounts.") };
+}
+
+/** The repositories a connected account can read; only fetched once it's connected. */
+export function useCodeHostRepositories(workspaceId: string, host: CodeHost, enabled: boolean) {
+  const { withToken } = useAuth();
+  const query = useQuery({
+    ...codeHostRepositoriesOptions(withToken, workspaceId, host),
+    enabled,
+    // Each fetch asks the host; the dialog's own changes refresh it.
+    staleTime: 5 * 60_000,
+  });
+  return { repositories: queryResource(query, "Couldn’t list the repositories.") };
+}
+
+/** Connecting and disconnecting a code host, and importing its repositories. */
+export function useCodeHostMutations(workspaceId: string, host: CodeHost) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  const refreshHosts = () =>
+    queryClient.invalidateQueries({ queryKey: projectKeys.hosts(workspaceId) });
+
+  const connect = useMutation({
+    mutationFn: (body: ConnectCodeHostRequest) =>
+      withToken((token) => connectCodeHost(token, workspaceId, host, body)),
+    onSuccess: () => void refreshHosts(),
+  });
+  const disconnect = useMutation({
+    mutationFn: () => withToken((token) => disconnectCodeHost(token, workspaceId, host)),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: projectKeys.hostRepositories(workspaceId, host) });
+      void refreshHosts();
+    },
+  });
+  const importRepositories = useMutation({
+    mutationFn: (repositories: { kind: RemoteKind; full_name: string }[]) =>
+      withToken((token) => importCodeHostRepositories(token, workspaceId, host, { repositories })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: projectKeys.list(workspaceId) });
+      void queryClient.invalidateQueries({
+        queryKey: projectKeys.hostRepositories(workspaceId, host),
+      });
+    },
+  });
+  return { connect, disconnect, importRepositories };
+}
+
+/** Refreshing a project's numbers from its code host. */
+export function useSyncRemote(workspaceId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (projectId: string) =>
+      withToken((token) => syncProjectRemote(token, workspaceId, projectId)),
+    onSuccess: (project: Project) => {
+      queryClient.setQueryData(projectKeys.project(workspaceId, project.id), project);
+      void queryClient.invalidateQueries({ queryKey: projectKeys.list(workspaceId) });
+    },
+  });
+}
+
+/** The project's README; `missing` when neither its folder nor its host has one. */
+export function useProjectReadme(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  const query = useQuery({
+    ...readmeOptions(withToken, workspaceId, projectId),
+    staleTime: 5 * 60_000,
+    // A missing README is an answer, not a failure worth retrying.
+    retry: false,
+  });
+  const missing = query.error instanceof ApiError && query.error.status === 404;
+  return {
+    readme: queryResource(query, "Couldn’t read the README."),
+    missing,
+    reload: query.refetch,
+  };
+}
+
+/** A new note linked to the project, such as an architecture doc from a template. */
+export function useCreateProjectDoc(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { title: string; content: NoteContent }) =>
+      withToken(async (token) => {
+        const note = await createNote(token, workspaceId, { ...body, note_type: "note" });
+        await linkRecords(
+          token,
+          workspaceId,
+          { kind: "project", id: projectId },
+          { kind: "note", id: note.id },
+        );
+        return note;
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: linkKeys.all(workspaceId) });
+    },
+  });
+}
+
+/** Creating a repository on a code host, as a new project or for an existing one. */
+export function useCreateRepository(workspaceId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ host, body }: { host: CodeHost; body: CreateCodeHostRepositoryRequest }) =>
+      withToken((token) => createCodeHostRepository(token, workspaceId, host, body)),
+    onSuccess: (project: Project) => {
+      queryClient.setQueryData(projectKeys.project(workspaceId, project.id), project);
+      void queryClient.invalidateQueries({ queryKey: projectKeys.list(workspaceId) });
+      void queryClient.invalidateQueries({ queryKey: projectKeys.hosts(workspaceId) });
+    },
+  });
+}
+
+/** Cloning a project's repository to the API's computer. */
+export function useCloneProject(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CloneProjectRequest) =>
+      withToken((token) => cloneProject(token, workspaceId, projectId, body)),
+    onSuccess: (project: Project) => {
+      queryClient.setQueryData(projectKeys.project(workspaceId, project.id), project);
+      void queryClient.invalidateQueries({ queryKey: projectKeys.list(workspaceId) });
+    },
+  });
 }

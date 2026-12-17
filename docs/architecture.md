@@ -2354,9 +2354,7 @@ conversion. Calendar dates aren't exported to `.ics`; the agent can add people b
 
 `/projects` (Collections): things being built, each with its repository, the folder it lives in
 on this computer, a live site, quick links (deployments, analytics, CMS…), milestones, and the
-tasks, notes, and documents linked to it. Workspace-wide, like Trips. Phases 1 and 2 of five
-are built; later phases add GitHub/Bitbucket/Hugging Face import with read-only personal
-tokens, README and Mermaid docs, and creating remote repositories.
+tasks, notes, and documents linked to it. Workspace-wide, like Trips.
 
 ### Data
 
@@ -2405,30 +2403,119 @@ builds on `ProjectService`. No migration: nothing new is stored.
   (by extension). Read on request, never stored; 409 without a folder, 422 outside the roots,
   503 without git.
 
+### Code hosts
+
+Projects can be imported from GitHub, Bitbucket, and Hugging Face (models, datasets, and
+Spaces, the account's own and its organizations'), with a personal token per host. Reading
+needs only read access; creating repositories (below) needs a token that may create them.
+Orbit calls a host only after someone connects it. Migration `0066`, two new tables (RLS on
+PostgreSQL):
+
+- `project_accounts`: one per host and workspace; the account name the host reports, and the
+  token (with Bitbucket's Atlassian account email) as encrypted JSON, using the integrations
+  key (`ORBIT_INTEGRATIONS_SECRET_KEY`, or `integrations-secret.key` beside the database in
+  local mode). Never returned, never backed up.
+- `project_remotes`: one per imported project: host, kind (`repository`, `model`,
+  `dataset`, `space`), `owner/name` (unique per workspace, host, and kind), private, page
+  address, default branch, language, last change, `metrics` (JSON counts: stars, forks, and
+  open issues on GitHub; open pull requests on Bitbucket; likes and downloads on Hugging Face),
+  `synced_at`, and `sync_error` (`access_denied`, `not_found`, `unavailable`).
+
+`providers/code_hosts/` holds one adapter per host on a shared HTTP client (`HttpCodeHosts`, on
+`app.state.code_hosts`). Requests go only to the host's API address: redirects (a renamed
+repository) and next-page links are followed only when they stay on it, and names are checked
+(`owner/name`, no `.` or `..` parts) before they go into a path. Errors never carry tokens or
+bodies; 401/403 map to "refused" (422 from Orbit, never 401), rate limits and failures to 502.
+`services/projects/remote.py` (`RemoteProjectService`) connects, lists, imports (through
+`ProjectService.add`, so the project and its remote commit together), and refreshes.
+
+- `GET …/projects/hosts`; `PUT …/projects/hosts/{host} {token, username?}` checks the token
+  with the host, then stores it; `DELETE` forgets it (imported projects keep their last numbers).
+- `GET …/projects/hosts/{host}/repositories`: what the token can read (at most 1,000), each
+  with the project already imported from it.
+- `POST …/projects/hosts/{host}/import {repositories: [{kind, full_name}]}`: one project per
+  repository not yet imported, with its name, description, page as `repo_url`, website, and
+  GitHub topics as tags. Any repository the host doesn't list rejects the whole request.
+- `POST …/projects/{id}/remote/sync`: read the numbers again; a failure is recorded in
+  `sync_error` (the last good numbers stay) rather than returned.
+
+The worker refreshes remotes older than six hours whose host is still connected, 20 every 15
+minutes, each in its own session. A refresh changes only the remote, never what the person wrote.
+
+### Creating and cloning
+
+- `POST …/projects/hosts/{host}/create {kind, name, description, private, owner?, sdk?,
+project_id?}` creates an empty repository with the connected account: GitHub in the account
+  or an organization (`owner`), Bitbucket in a workspace (`owner`, required), Hugging Face as a
+  model, dataset, or Space (`sdk`, default `static`) in the account or an organization. Names
+  match `[A-Za-z0-9_.-]{1,100}`, not `.` or `..`. Without `project_id` it adds a project with
+  the new remote; with one it links the remote to that project (409 if it already has one) and
+  fills in `repo_url`. A name the host refuses is a 422. If saving fails after the host
+  created the repository, the repository stays on the host.
+- `POST …/projects/{id}/clone {folder, name?}` runs `git clone` on the API's machine into a
+  new folder `name` (default: the repository's name) inside an allowed folder, then sets
+  `local_path`. Only `https://` and SSH addresses; `protocol.allow=never` with only `https` and
+  `ssh` allowed, no submodules, no fsmonitor, prompts off (`GIT_TERMINAL_PROMPT=0`, SSH in
+  batch mode unless `GIT_SSH_COMMAND` is set), five-minute limit. Git uses the person's own
+  credentials (SSH keys, credential helper); Orbit never passes its host tokens to git. 409 when
+  the project already has a folder, has no address, or the target exists; 422 when git fails.
+
+Both are routes for the person only, never agent tools.
+
 ### Web
 
-List page with a side rail (All, which leaves out archived projects, Favourites, Active, Paused,
-Archived), search, a "New project" menu (Blank project, or From this computer: pick a folder,
-find repositories, choose which to add), and cards showing progress (milestones and linked tasks done), an "Open in"
+List page with a side rail (Overview, the default: a hero with overall progress and counts,
+milestones coming up with overdue ones first, recently added projects, favourites, and where the
+code lives, all worked out from the project list; All, which leaves out archived projects,
+Favourites, Active, Paused, Archived), search, a sort (name A–Z by default, ignoring case and accents; Z–A, favourites
+first, or newest first), a "New project" menu (Blank project; From this computer: pick a folder,
+find repositories, choose which to add; From GitHub, Bitbucket, or Hugging Face: connect with a
+token the first time, then filter and choose repositories; New repository: create one on a
+connected host and open its project), and cards showing a logo (initials on the project's colour, badged for a repository, Hugging
+Face, or a folder; nothing is fetched), progress (milestones and linked tasks done), an "Open in"
 menu, the live site, and the first quick links. The detail page's rail has Overview (code card
-with the repository link, copyable `git clone` command, and Clone in VS Code or Cursor; quick
-links with an icon for the recognised service; a Git card with the stats above when the
-project has a folder), Milestones, and Docs & tasks (the Related
-list). Editors open through their URL handlers, `vscode://file/<path>` and
+with the repository link, copyable `git clone` command, Clone in VS Code or Cursor, and Clone to
+this computer when there's no folder yet; the actions menu has "Create repository…" for a
+project without a host repository; quick
+links with an icon for the recognised service; a host card with the remote's numbers and a
+refresh button when it was imported; a Git card with the stats above when the project has a
+folder), Docs (below), Milestones, and Linked (the Related list). Editors open through their URL handlers, `vscode://file/<path>` and
 `vscode://vscode.git/clone?url=…` (and the `cursor://` equivalents): the browser hands them to
 the editor, and the API never runs anything. Project queries count as summary queries, so any
 change (such as completing a linked task) refreshes progress.
 
+### Docs and README
+
+`GET …/projects/{id}/readme` returns the README as Markdown (`services/projects/readme.py`):
+from the project's folder when it has an allowed one with a README (`README.md` and common
+variants; resolved, so a link can't leave the allowed folders), otherwise from the code host it
+was imported from (GitHub's README endpoint, Bitbucket's file on the default branch, a Hugging
+Face card without its YAML metadata). At most 256 KB, cut at a line break and marked
+`truncated`; the rest of a longer file is never downloaded. Nothing is stored. 404 without a
+README, 409 if the host's account was disconnected, 502 if the host doesn't answer.
+
+The Docs view shows the README and the project's docs: notes linked to the project. "New doc"
+starts one from a template (Architecture, with a Mermaid diagram starter; Runbook; Decision
+record; Blank), links it, and opens it in Notes for writing. Both are shown read-only with the
+notes editor's extensions (`components/projects/doc-reader.tsx`), with code blocks in the
+`mermaid` language drawn as diagrams. Mermaid (a web dependency) loads only when a diagram is
+shown and runs at `securityLevel: "strict"`; a diagram that doesn't parse shows its source.
+README and code host queries live outside the `projects` key, so unrelated changes don't make
+Orbit ask a host again.
+
 ### Backup and search
 
-Module `projects`: all three tables, JSON/CSV; record links stay under People. Universal search:
+Module `projects`: `projects`, `project_links`, `project_milestones`, and `project_remotes`,
+JSON/CSV; record links stay under People. `project_accounts` is excluded (encrypted tokens), so
+accounts are connected again after a restore. Universal search:
 name and description; archived projects are inactive.
 
 ### Limitations
 
-No import from code hosts yet, no stats for projects without a local folder, no server-side
-cloning,
-and no reordering of links or milestones (they keep the order they were added in).
+No GitLab or self-hosted GitHub/Bitbucket, no git stats for projects without a local folder
+(imported ones show the host's numbers instead), cloning runs inside the request (no progress,
+up to five minutes), no pushing a project's first commit, and no reordering of
+links or milestones (they keep the order they were added in).
 
 ## Garage
 

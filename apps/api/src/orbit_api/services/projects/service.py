@@ -49,14 +49,17 @@ class ProjectRepository(Protocol):
 
     async def count(self, workspace_id: uuid.UUID) -> int: ...
 
-    async def add(self, project: Project) -> None: ...
+    async def add(self, project: Project) -> None:
+        """Insert the project, and its remote if it has one."""
+        ...
 
     async def save(self, project: Project) -> None:
         """Store an existing project's own fields (not its links or milestones)."""
         ...
 
     async def delete(self, workspace_id: uuid.UUID, project_id: uuid.UUID) -> bool:
-        """Delete the project with its links, milestones, and links between modules."""
+        """Delete the project with its links, milestones, remote, and links between
+        modules."""
         ...
 
     async def put_link(self, link: ProjectLink) -> None:
@@ -116,6 +119,7 @@ class ProjectService:
             homepage_url=draft.homepage_url,
             created_at=now,
             updated_at=now,
+            remote=draft.remote,
         )
         await self._projects.add(project)
         await self._transaction.commit()

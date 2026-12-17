@@ -16,22 +16,34 @@ from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlsplit, urlunsplit
 
+import anyio
+import anyio.to_thread
+
 from orbit_api.services.projects.models import (
     MAX_IMPORT,
     MAX_NAME_LENGTH,
     MAX_PATH_LENGTH,
+    MAX_README_BYTES,
     MAX_SCAN_DEPTH,
     MAX_SCAN_RESULTS,
     MAX_URL_LENGTH,
+    README_NAMES,
+    REPOSITORY_NAME,
+    AlreadyHasFolderError,
     GitStats,
     GitUnavailableError,
     LocalAccessOffError,
     LocalRepository,
     NoLocalFolderError,
+    NoRepositoryError,
     NotARepositoryError,
     OutsideRootsError,
     Project,
+    ProjectChanges,
     ProjectDraft,
+    Readme,
+    TargetExistsError,
+    readme_text,
 )
 from orbit_api.services.projects.service import ProjectService
 from orbit_api.utils.clock import utc_now
@@ -52,6 +64,8 @@ class GitInspector(Protocol):
     async def origin(self, path: Path) -> str | None: ...
 
     async def stats(self, path: Path, now: datetime) -> GitStats: ...
+
+    async def clone(self, url: str, target: Path) -> None: ...
 
 
 class LocalProjectService:
@@ -129,6 +143,56 @@ class LocalProjectService:
         self._require_git()
         return await self._git.stats(path, self._clock())
 
+    async def clone(
+        self, workspace_id: uuid.UUID, project_id: uuid.UUID, folder: str, name: str | None
+    ) -> Project:
+        """Clone the project's repository into a new folder `name` (its repository's name by
+        default) inside `folder`, with the person's own git credentials, and make that the
+        project's folder."""
+        project = await self._projects.get(workspace_id, project_id)
+        if project.local_path is not None:
+            raise AlreadyHasFolderError
+        url = project.repo_url
+        if url is None or not (url.startswith("https://") or _SSH_REMOTE.match(url)):
+            raise NoRepositoryError
+        parent = self._allowed(folder)
+        self._require_git()
+        target_name = name or _repository_name(url)
+        if not REPOSITORY_NAME.match(target_name):
+            raise OutsideRootsError
+        target = parent / target_name
+        if len(str(target)) > MAX_PATH_LENGTH:
+            raise OutsideRootsError
+        if target.exists() or target.is_symlink():
+            raise TargetExistsError
+        await self._git.clone(url, target)
+        return await self._projects.update(
+            workspace_id, project_id, ProjectChanges(local_path=str(target))
+        )
+
+    async def readme(self, project: Project) -> Readme | None:
+        """The README in the project's folder, if it has an allowed folder with one."""
+        if project.local_path is None:
+            return None
+        try:
+            folder = self._allowed(project.local_path)
+        except (LocalAccessOffError, OutsideRootsError):
+            return None
+        for name in README_NAMES:
+            try:
+                # Resolved, so a link can't point outside the allowed folders.
+                path = (folder / name).resolve(strict=True)
+            except (OSError, RuntimeError):
+                continue
+            if not path.is_file() or not self._inside_roots(path):
+                continue
+            data = await anyio.to_thread.run_sync(_read_start, path)
+            if data is None:
+                continue
+            content, truncated = readme_text(data)
+            return Readme(source="folder", name=name, content=content, truncated=truncated)
+        return None
+
     def _allowed(self, folder: str) -> Path:
         """The folder, resolved, if it's an existing folder inside an allowed one."""
         if not self._roots:
@@ -181,6 +245,22 @@ def clean_remote(url: str | None) -> str | None:
         return None
     netloc = host if port is None else f"{host}:{port}"
     return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
+
+
+def _repository_name(url: str) -> str:
+    """The last part of a repository address, without `.git`: `app` for
+    `git@github.com:ada/app.git`."""
+    tail = url.rstrip("/").replace(":", "/").rsplit("/", 1)[-1]
+    return tail.removesuffix(".git") or "project"
+
+
+def _read_start(path: Path) -> bytes | None:
+    """The file's first bytes, one more than a README may hold, or `None` if unreadable."""
+    try:
+        with path.open("rb") as file:
+            return file.read(MAX_README_BYTES + 1)
+    except OSError:
+        return None
 
 
 def _name(path: Path) -> str:

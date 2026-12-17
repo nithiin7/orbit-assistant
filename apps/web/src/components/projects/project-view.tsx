@@ -3,19 +3,24 @@
 import type { Project, ProjectLink, ProjectMilestone } from "@orbit/contracts";
 import {
   ArrowLeft,
+  BookOpen,
   Check,
+  CloudUpload,
   Copy,
   ExternalLink,
-  FileText,
+  FolderDown,
   FolderGit2,
   Globe,
+  Info,
   LayoutGrid,
+  Link2,
   type LucideIcon,
   Milestone as MilestoneIcon,
   MoreHorizontal,
   Pencil,
   Plus,
   Trash2,
+  TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -27,6 +32,7 @@ import { FormAlert } from "@/components/form-field";
 import { RelatedRecords } from "@/components/links/related-records";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
 import { Menu } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProject, useProjectMutations } from "@/hooks/use-projects";
@@ -54,7 +60,10 @@ import { useWorkspaces } from "@/providers/workspace";
 import { cn } from "@/utils/common";
 import { formatCalendarDate, localDateString } from "@/utils/dates";
 
+import { CloneDialog } from "./clone-dialog";
+import { CreateRepositoryDialog } from "./create-repository-dialog";
 import { MilestoneDialog, ProjectDialog, ProjectLinkDialog } from "./project-dialogs";
+import { DocsView } from "./project-docs";
 import { GitCard } from "./project-git";
 import {
   CloneInEditor,
@@ -63,13 +72,25 @@ import {
   OpenInEditor,
   ProgressBar,
   ProjectTile,
+  type ProjectTone,
   SERVICE_ICONS,
+  SERVICE_TONES,
+  TONE_TEXT,
 } from "./project-parts";
+import { RemoteCard } from "./project-remote";
 
 const VIEW_ICONS: Record<ProjectView, LucideIcon> = {
   overview: LayoutGrid,
+  docs: BookOpen,
   milestones: MilestoneIcon,
-  related: FileText,
+  related: Link2,
+};
+
+const VIEW_TONES: Record<ProjectView, ProjectTone> = {
+  overview: "blue",
+  docs: "teal",
+  milestones: "amber",
+  related: "violet",
 };
 
 /** One project's page for the active workspace. */
@@ -96,6 +117,8 @@ export function ProjectPanel({ projectId }: { projectId: string }) {
 
 type Dialog =
   | { kind: "project" }
+  | { kind: "create-repository" }
+  | { kind: "clone" }
   | { kind: "link"; editing: ProjectLink | null }
   | { kind: "milestone"; editing: ProjectMilestone | null };
 
@@ -258,6 +281,17 @@ function ProjectPage({
             icon: Pencil,
             onSelect: () => setDialog({ kind: "project" }),
           },
+          ...(project.remote
+            ? []
+            : [
+                {
+                  id: "create-repository",
+                  label: "Create repository…",
+                  description: "On GitHub, Bitbucket, or Hugging Face.",
+                  icon: CloudUpload,
+                  onSelect: () => setDialog({ kind: "create-repository" }),
+                },
+              ]),
           project.status === "archived"
             ? {
                 id: "restore",
@@ -282,12 +316,14 @@ function ProjectPage({
   let content: ReactNode;
   if (view === "milestones") {
     content = <MilestonesView project={project} actions={milestoneActions} />;
+  } else if (view === "docs") {
+    content = <DocsView workspaceId={workspaceId} project={project} />;
   } else if (view === "related") {
     content = (
       <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-elevation-1">
         <p className="text-sm text-muted-foreground">
-          Keep the project’s docs here: write architecture notes, runbooks, and decisions in Notes,
-          keep diagrams and files in Documents, and link the tasks that move it forward.
+          Link the tasks that move the project forward, its notes, and files kept in Documents. Docs
+          you start from the Docs view are linked here too.
         </p>
         <RelatedRecords
           workspaceId={workspaceId}
@@ -304,6 +340,7 @@ function ProjectPage({
         project={project}
         linkActions={linkActions}
         onEdit={() => setDialog({ kind: "project" })}
+        onClone={() => setDialog({ kind: "clone" })}
         onShowMilestones={() => router.push(projectsHref(projectId, "milestones"))}
         onCopied={() => setAnnouncement("Clone command copied.")}
       />
@@ -346,6 +383,28 @@ function ProjectPage({
           onClose={() => setDialog(null)}
         />
       ) : null}
+      {dialog?.kind === "create-repository" ? (
+        <CreateRepositoryDialog
+          workspaceId={workspaceId}
+          project={project}
+          onCreated={(created) => {
+            setDialog(null);
+            setAnnouncement(`Created ${created.repo_url ?? "the repository"}.`);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "clone" ? (
+        <CloneDialog
+          workspaceId={workspaceId}
+          project={project}
+          onCloned={(cloned) => {
+            setDialog(null);
+            setAnnouncement(`Cloned into ${cloned.local_path ?? "a new folder"}.`);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
       {confirmDialog}
     </Shell>
   );
@@ -364,6 +423,7 @@ function OverviewView({
   project,
   linkActions,
   onEdit,
+  onClone,
   onShowMilestones,
   onCopied,
 }: {
@@ -371,6 +431,7 @@ function OverviewView({
   project: Project;
   linkActions: LinkActions;
   onEdit: () => void;
+  onClone: () => void;
   onShowMilestones: () => void;
   onCopied: () => void;
 }) {
@@ -379,12 +440,13 @@ function OverviewView({
   return (
     <div className="grid items-start gap-6 @4xl/project:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="grid gap-6">
-        <CodeCard project={project} onEdit={onEdit} onCopied={onCopied} />
+        <CodeCard project={project} onEdit={onEdit} onClone={onClone} onCopied={onCopied} />
+        {project.remote ? <RemoteCard workspaceId={workspaceId} project={project} /> : null}
         {project.local_path ? <GitCard workspaceId={workspaceId} projectId={project.id} /> : null}
         <LinksCard project={project} actions={linkActions} />
       </div>
       <div className="grid gap-6">
-        <Card title="Progress">
+        <Card title="Progress" icon={TrendingUp} tone="green">
           <ProgressBar progress={progress} label="Project progress" />
           <p className="text-sm text-muted-foreground">
             {next ? (
@@ -403,7 +465,7 @@ function OverviewView({
             Milestones
           </Button>
         </Card>
-        <Card title="About">
+        <Card title="About" icon={Info} tone="slate">
           {project.description ? (
             <p className="text-sm whitespace-pre-line">{project.description}</p>
           ) : (
@@ -426,17 +488,24 @@ function OverviewView({
 
 function Card({
   title,
+  icon,
+  tone,
   action,
   children,
 }: {
   title: string;
+  icon: LucideIcon;
+  tone: IconChipTone;
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-elevation-1">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-semibold">{title}</h3>
+        <h3 className="flex items-center gap-2.5 font-semibold">
+          <IconChip icon={icon} tone={tone} />
+          {title}
+        </h3>
         {action}
       </div>
       {children}
@@ -448,17 +517,19 @@ function Card({
 function CodeCard({
   project,
   onEdit,
+  onClone,
   onCopied,
 }: {
   project: Project;
   onEdit: () => void;
+  onClone: () => void;
   onCopied: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const { repo_url: repoUrl, local_path: localPath } = project;
   if (!repoUrl && !localPath) {
     return (
-      <Card title="Code">
+      <Card title="Code" icon={FolderGit2} tone="violet">
         <p className="text-sm text-muted-foreground">
           Add the repository and the folder it lives in to clone it or open it in your editor from
           here.
@@ -480,7 +551,7 @@ function CodeCard({
   }
 
   return (
-    <Card title="Code">
+    <Card title="Code" icon={FolderGit2} tone="violet">
       {repoUrl ? (
         <div className="space-y-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -516,7 +587,15 @@ function CodeCard({
               {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
             </Button>
           </div>
-          <CloneInEditor repoUrl={repoUrl} />
+          <div className="flex flex-wrap gap-2">
+            <CloneInEditor repoUrl={repoUrl} />
+            {localPath ? null : (
+              <Button variant="soft" onClick={onClone}>
+                <FolderDown aria-hidden="true" />
+                Clone to this computer
+              </Button>
+            )}
+          </div>
         </div>
       ) : null}
       {localPath ? (
@@ -537,6 +616,8 @@ function LinksCard({ project, actions }: { project: Project; actions: LinkAction
   return (
     <Card
       title="Quick links"
+      icon={Link2}
+      tone="blue"
       action={
         <Button variant="ghost" size="sm" onClick={actions.add}>
           <Plus aria-hidden="true" />
@@ -548,13 +629,14 @@ function LinksCard({ project, actions }: { project: Project; actions: LinkAction
         <ul className="grid gap-2 @2xl/project:grid-cols-2">
           {project.homepage_url ? (
             <li>
-              <LinkRow icon={Globe} label="Live site" url={project.homepage_url} />
+              <LinkRow icon={Globe} tone="teal" label="Live site" url={project.homepage_url} />
             </li>
           ) : null}
           {project.links.map((link) => (
             <li key={link.id}>
               <LinkRow
                 icon={SERVICE_ICONS[linkService(link.url).service]}
+                tone={SERVICE_TONES[linkService(link.url).service]}
                 label={link.label}
                 url={link.url}
                 menu={
@@ -599,12 +681,14 @@ function LinksCard({ project, actions }: { project: Project; actions: LinkAction
 }
 
 function LinkRow({
-  icon: Icon,
+  icon,
+  tone,
   label,
   url,
   menu,
 }: {
   icon: LucideIcon;
+  tone: ProjectTone;
   label: string;
   url: string;
   menu?: ReactNode;
@@ -617,9 +701,7 @@ function LinkRow({
         rel="noopener noreferrer"
         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
-          <Icon className="size-4" aria-hidden="true" />
-        </span>
+        <IconChip icon={icon} tone={tone} className="rounded-lg" />
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{label}</span>
           <span className="block truncate text-xs text-muted-foreground">
@@ -735,7 +817,7 @@ function Cover({ project, actions }: { project: Project; actions: ReactNode }) {
     >
       <div className="flex flex-col gap-4 @3xl/project:flex-row @3xl/project:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-4">
-          <ProjectTile name={project.name} color={project.color} size="lg" />
+          <ProjectTile project={project} size="lg" />
           <div className="min-w-0 space-y-1">
             <h1 className="truncate text-2xl font-semibold tracking-tight @3xl/project:text-3xl">
               {project.name}
@@ -837,7 +919,10 @@ function ProjectNav({
                     : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground @5xl/project:bg-transparent",
                 )}
               >
-                <Icon className="size-4" aria-hidden="true" />
+                <Icon
+                  className={cn("size-4", !selected && TONE_TEXT[VIEW_TONES[option.value]])}
+                  aria-hidden="true"
+                />
                 <span className="flex-1 text-left">{option.label}</span>
                 {count !== undefined && count > 0 ? (
                   <span className="text-xs tabular-nums opacity-70">{count}</span>
@@ -870,6 +955,11 @@ function ProjectSkeleton({ projectId, view }: { projectId: string; view: Project
             <Skeleton className="h-36 rounded-2xl" />
             <Skeleton className="h-32 rounded-2xl" />
           </div>
+        </div>
+      ) : view === "docs" ? (
+        <div className="grid items-start gap-6 @4xl/project:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <Skeleton className="h-48 rounded-2xl" />
+          <Skeleton className="h-80 rounded-2xl" />
         </div>
       ) : (
         <div className="space-y-4">

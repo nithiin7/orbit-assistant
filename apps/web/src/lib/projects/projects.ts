@@ -1,8 +1,15 @@
 import type {
+  CodeHost,
+  CreateCodeHostRepositoryRequest,
   CreateProjectRequest,
   Project,
   ProjectColor,
+  ProjectMilestone,
+  ProjectRemote,
   ProjectStatus,
+  RemoteKind,
+  RemoteMetric,
+  SpaceSdk,
   UpdateProjectRequest,
 } from "@orbit/contracts";
 import { boolean, type InferType, mixed, object, string } from "yup";
@@ -23,9 +30,10 @@ export const MILESTONE_TITLE_MAX_LENGTH = 200;
 
 // Views
 
-export type ProjectsView = "all" | "favorites" | "active" | "paused" | "archived";
+export type ProjectsView = "overview" | "all" | "favorites" | "active" | "paused" | "archived";
 
 export const PROJECTS_VIEWS: readonly Option<ProjectsView>[] = [
+  { value: "overview", label: "Overview" },
   { value: "all", label: "All projects" },
   { value: "favorites", label: "Favourites" },
   { value: "active", label: "Active" },
@@ -35,12 +43,21 @@ export const PROJECTS_VIEWS: readonly Option<ProjectsView>[] = [
 
 export function parseProjectsView(params: URLSearchParams): ProjectsView {
   const view = params.get("view");
-  return PROJECTS_VIEWS.find((option) => option.value === view)?.value ?? "all";
+  return PROJECTS_VIEWS.find((option) => option.value === view)?.value ?? "overview";
 }
 
-/** The projects a view shows. "All" leaves out archived ones, which have their own view. */
+/** The list page's address for a view; the overview is the page itself. */
+export function projectsViewHref(view: ProjectsView): string {
+  return view === "overview" ? "/projects" : `/projects?view=${view}`;
+}
+
+/**
+ * The projects a view shows. "All" (and the overview) leave out archived ones, which have their
+ * own view.
+ */
 export function projectsInView(projects: readonly Project[], view: ProjectsView): Project[] {
   switch (view) {
+    case "overview":
     case "all":
       return projects.filter((project) => project.status !== "archived");
     case "favorites":
@@ -48,6 +65,35 @@ export function projectsInView(projects: readonly Project[], view: ProjectsView)
     default:
       return projects.filter((project) => project.status === view);
   }
+}
+
+export type ProjectSort = "name" | "name-desc" | "favorites" | "newest";
+
+export const PROJECT_SORTS: readonly Option<ProjectSort>[] = [
+  { value: "name", label: "Name (A–Z)" },
+  { value: "name-desc", label: "Name (Z–A)" },
+  { value: "favorites", label: "Favourites first" },
+  { value: "newest", label: "Newest first" },
+];
+
+const byName = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+
+/** The projects in `sort` order; names compare ignoring case and accents, numbers by value. */
+export function sortProjects(projects: readonly Project[], sort: ProjectSort): Project[] {
+  const named = (a: Project, b: Project) =>
+    byName.compare(a.name, b.name) || a.id.localeCompare(b.id);
+  return [...projects].sort((a, b) => {
+    switch (sort) {
+      case "name-desc":
+        return named(b, a);
+      case "favorites":
+        return Number(b.favorite) - Number(a.favorite) || named(a, b);
+      case "newest":
+        return b.created_at.localeCompare(a.created_at) || named(a, b);
+      default:
+        return named(a, b);
+    }
+  });
 }
 
 /** Projects whose name, description, or tags contain `query`, ignoring case. */
@@ -61,12 +107,13 @@ export function searchProjects(projects: readonly Project[], query: string): Pro
   );
 }
 
-export type ProjectView = "overview" | "milestones" | "related";
+export type ProjectView = "overview" | "docs" | "milestones" | "related";
 
 export const PROJECT_VIEWS: readonly Option<ProjectView>[] = [
   { value: "overview", label: "Overview" },
+  { value: "docs", label: "Docs" },
   { value: "milestones", label: "Milestones" },
-  { value: "related", label: "Docs & tasks" },
+  { value: "related", label: "Linked" },
 ];
 
 export function parseProjectView(params: URLSearchParams): ProjectView {
@@ -105,51 +152,152 @@ export const PROJECT_COLORS: readonly Option<ProjectColor>[] = [
 ];
 
 /**
- * Classes for each project colour: a solid dot, a soft tile, and a cover wash. Written out in
- * full so Tailwind sees them.
+ * Classes for each project colour: a solid dot, a soft tile, a logo gradient, and a cover wash.
+ * Written out in full so Tailwind sees them.
  */
-export const PROJECT_STYLES: Record<ProjectColor, { dot: string; tile: string; cover: string }> = {
+export const PROJECT_STYLES: Record<
+  ProjectColor,
+  { dot: string; tile: string; logo: string; cover: string }
+> = {
   blue: {
     dot: "bg-event-blue",
     tile: "bg-event-blue/12 text-event-blue",
+    logo: "from-event-blue to-event-blue/65 text-white",
     cover: "from-event-blue/25 via-event-blue/8 to-card",
   },
   green: {
     dot: "bg-event-green",
     tile: "bg-event-green/12 text-event-green",
+    logo: "from-event-green to-event-green/65 text-white",
     cover: "from-event-green/25 via-event-green/8 to-card",
   },
   amber: {
     dot: "bg-event-amber",
     tile: "bg-event-amber/15 text-event-amber",
+    logo: "from-event-amber to-event-amber/65 text-black/75",
     cover: "from-event-amber/25 via-event-amber/8 to-card",
   },
   rose: {
     dot: "bg-event-rose",
     tile: "bg-event-rose/12 text-event-rose",
+    logo: "from-event-rose to-event-rose/65 text-white",
     cover: "from-event-rose/25 via-event-rose/8 to-card",
   },
   violet: {
     dot: "bg-event-violet",
     tile: "bg-event-violet/12 text-event-violet",
+    logo: "from-event-violet to-event-violet/65 text-white",
     cover: "from-event-violet/25 via-event-violet/8 to-card",
   },
   teal: {
     dot: "bg-event-teal",
     tile: "bg-event-teal/12 text-event-teal",
+    logo: "from-event-teal to-event-teal/65 text-white",
     cover: "from-event-teal/25 via-event-teal/8 to-card",
   },
   orange: {
     dot: "bg-event-orange",
     tile: "bg-event-orange/12 text-event-orange",
+    logo: "from-event-orange to-event-orange/65 text-white",
     cover: "from-event-orange/25 via-event-orange/8 to-card",
   },
   slate: {
     dot: "bg-event-slate",
     tile: "bg-event-slate/12 text-event-slate",
+    logo: "from-event-slate to-event-slate/65 text-white",
     cover: "from-event-slate/25 via-event-slate/8 to-card",
   },
 };
+
+/** Up to two letters for a project's logo: the first letters of its first two words. */
+export function projectInitials(name: string): string {
+  const words = name
+    .trim()
+    .split(/[\s_.-]+/)
+    .filter(Boolean);
+  const letters = words.slice(0, 2).map((word) => Array.from(word)[0] ?? "");
+  return letters.join("").toLocaleUpperCase() || "?";
+}
+
+export type ProjectSource = "repository" | "huggingface" | "folder";
+
+/** Where a project's code lives, for the badge on its logo; null when it has none. */
+export function projectSource(
+  project: Pick<Project, "repo_url" | "local_path" | "remote">,
+): ProjectSource | null {
+  if (project.remote?.host === "huggingface") return "huggingface";
+  if (project.repo_url) {
+    return repoHost(project.repo_url) === "huggingface" ? "huggingface" : "repository";
+  }
+  return project.local_path ? "folder" : null;
+}
+
+// Overview
+
+export type UpcomingMilestone = { project: Project; milestone: ProjectMilestone; overdue: boolean };
+
+export type ProjectsOverview = {
+  counts: { open: number; active: number; paused: number; archived: number; favorites: number };
+  /** Milestones and linked tasks done, across projects that aren't archived. */
+  progress: Progress;
+  /** Open milestones with a due day, soonest (and overdue) first. */
+  upcoming: UpcomingMilestone[];
+  /** The newest projects that aren't archived. */
+  recent: Project[];
+  favorites: Project[];
+  /** How many open projects keep their code in each place. */
+  sources: Record<ProjectSource, number>;
+};
+
+const OVERVIEW_ROWS = 5;
+
+/** Everything the overview shows, from the project list; `today` is a local `YYYY-MM-DD`. */
+export function projectsOverview(projects: readonly Project[], today: string): ProjectsOverview {
+  const open = projects.filter((project) => project.status !== "archived");
+  const progress = open.reduce(
+    (sum, project) => {
+      const each = projectProgress(project);
+      return { done: sum.done + each.done, total: sum.total + each.total };
+    },
+    { done: 0, total: 0 },
+  );
+  const upcoming = open
+    .flatMap((project) =>
+      project.milestones
+        .filter((milestone) => milestone.done_at === null && milestone.due_on !== null)
+        .map((milestone) => ({
+          project,
+          milestone,
+          overdue: (milestone.due_on ?? "") < today,
+        })),
+    )
+    .sort((a, b) => (a.milestone.due_on ?? "").localeCompare(b.milestone.due_on ?? ""));
+  const sources: Record<ProjectSource, number> = { repository: 0, huggingface: 0, folder: 0 };
+  for (const project of open) {
+    const source = projectSource(project);
+    if (source) sources[source] += 1;
+  }
+  return {
+    counts: {
+      open: open.length,
+      active: open.filter((project) => project.status === "active").length,
+      paused: open.filter((project) => project.status === "paused").length,
+      archived: projects.length - open.length,
+      favorites: projects.filter((project) => project.favorite).length,
+    },
+    progress: {
+      ...progress,
+      percent: progress.total === 0 ? 0 : Math.round((progress.done / progress.total) * 100),
+    },
+    upcoming: upcoming.slice(0, OVERVIEW_ROWS),
+    recent: sortProjects(open, "newest").slice(0, OVERVIEW_ROWS),
+    favorites: sortProjects(
+      projects.filter((project) => project.favorite),
+      "name",
+    ).slice(0, OVERVIEW_ROWS),
+    sources,
+  };
+}
 
 // Progress
 
@@ -453,3 +601,176 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
   }
   return "just now";
 }
+
+// Code hosts
+
+export const TOKEN_MAX_LENGTH = 1000;
+export const USERNAME_MAX_LENGTH = 200;
+
+export type CodeHostInfo = {
+  label: string;
+  /** Where to make a token. */
+  tokenUrl: string;
+  /** What the token needs, in a sentence. */
+  tokenHint: string;
+  /** Bitbucket tokens are used with the Atlassian account email. */
+  needsUsername: boolean;
+};
+
+export const CODE_HOSTS: Readonly<Record<CodeHost, CodeHostInfo>> = {
+  github: {
+    label: "GitHub",
+    tokenUrl: "https://github.com/settings/personal-access-tokens",
+    tokenHint:
+      "A fine-grained token with Metadata read access (add Administration write to create repositories from Orbit), or a classic token with repo scope.",
+    needsUsername: false,
+  },
+  bitbucket: {
+    label: "Bitbucket",
+    tokenUrl: "https://id.atlassian.com/manage-profile/security/api-tokens",
+    tokenHint:
+      "An Atlassian API token with read scopes for account, repositories, and pull requests (and repository admin to create repositories from Orbit).",
+    needsUsername: true,
+  },
+  huggingface: {
+    label: "Hugging Face",
+    tokenUrl: "https://huggingface.co/settings/tokens",
+    tokenHint: "A token with the Read role, or Write to create repositories from Orbit.",
+    needsUsername: false,
+  },
+};
+
+export function connectHostSchema(host: CodeHost) {
+  const needsUsername = CODE_HOSTS[host].needsUsername;
+  return object({
+    token: singleLineText(TOKEN_MAX_LENGTH).required("Paste the token."),
+    username: needsUsername
+      ? singleLineText(USERNAME_MAX_LENGTH)
+          .required("Enter the email of your Atlassian account.")
+          .email("Enter an email address.")
+      : singleLineText(USERNAME_MAX_LENGTH),
+  });
+}
+
+export type ConnectHostValues = InferType<ReturnType<typeof connectHostSchema>>;
+
+const KIND_LABELS: Readonly<Record<RemoteKind, string>> = {
+  repository: "Repository",
+  model: "Model",
+  dataset: "Dataset",
+  space: "Space",
+};
+
+export function remoteKindLabel(kind: RemoteKind): string {
+  return KIND_LABELS[kind];
+}
+
+const METRIC_LABELS: Readonly<Record<string, [one: string, many: string]>> = {
+  stars: ["star", "stars"],
+  forks: ["fork", "forks"],
+  open_issues: ["open issue", "open issues"],
+  open_pull_requests: ["open pull request", "open pull requests"],
+  likes: ["like", "likes"],
+  downloads: ["download", "downloads"],
+};
+
+/** "12 stars", "1 fork", "3.4K downloads"; unknown keys use the key itself. */
+export function metricLabel({ key, value }: RemoteMetric): string {
+  const [one, many] = METRIC_LABELS[key] ?? [key.replaceAll("_", " "), key.replaceAll("_", " ")];
+  const count = new Intl.NumberFormat(undefined, { notation: "compact" }).format(value);
+  return `${count} ${value === 1 ? one : many}`;
+}
+
+const SYNC_ERRORS: Readonly<Record<NonNullable<ProjectRemote["sync_error"]>, string>> = {
+  access_denied: "The token can’t read this anymore. Connect the account again.",
+  not_found: "The host no longer has this repository, or it was renamed.",
+  unavailable: "The host didn’t answer last time. Showing the last numbers.",
+};
+
+export function syncErrorMessage(error: ProjectRemote["sync_error"]): string | null {
+  return error === null ? null : SYNC_ERRORS[error];
+}
+
+// Creating and cloning
+
+const REPOSITORY_NAME = /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/;
+const NAME_HINT = "Use letters, digits, “.”, “-”, or “_”.";
+
+export const SPACE_SDKS: readonly Option<SpaceSdk>[] = [
+  { value: "static", label: "Static HTML" },
+  { value: "gradio", label: "Gradio" },
+  { value: "streamlit", label: "Streamlit" },
+  { value: "docker", label: "Docker" },
+];
+
+export const HF_KINDS: readonly Option<RemoteKind>[] = [
+  { value: "model", label: "Model" },
+  { value: "dataset", label: "Dataset" },
+  { value: "space", label: "Space" },
+];
+
+/** A repository name from a project name: `My App!` → `My-App`. */
+export function suggestRepositoryName(name: string): string {
+  return (
+    name
+      .trim()
+      .replace(/[^A-Za-z0-9_.-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 100) || "project"
+  );
+}
+
+export function createRepositorySchema(host: CodeHost) {
+  return object({
+    kind: mixed<RemoteKind>()
+      .oneOf(["repository", "model", "dataset", "space"])
+      .defined()
+      .required(),
+    name: string()
+      .trim()
+      .defined()
+      .required("Name the repository.")
+      .matches(REPOSITORY_NAME, NAME_HINT),
+    description: singleLineText(DESCRIPTION_MAX_LENGTH),
+    private: boolean().defined(),
+    owner:
+      host === "bitbucket"
+        ? string()
+            .trim()
+            .defined()
+            .required("Name the workspace to create it in.")
+            .matches(REPOSITORY_NAME, NAME_HINT)
+        : string()
+            .trim()
+            .defined()
+            .test("name", NAME_HINT, (value) => value === "" || REPOSITORY_NAME.test(value)),
+    sdk: mixed<SpaceSdk>().oneOf(["static", "gradio", "streamlit", "docker"]).defined().required(),
+  });
+}
+
+export type CreateRepositoryValues = InferType<ReturnType<typeof createRepositorySchema>>;
+
+export function toCreateRepositoryRequest(
+  values: CreateRepositoryValues,
+  projectId: string | null,
+): CreateCodeHostRepositoryRequest {
+  return {
+    kind: values.kind,
+    name: values.name.trim(),
+    description: values.description.trim(),
+    private: values.private,
+    owner: values.owner.trim() || null,
+    sdk: values.kind === "space" ? values.sdk : null,
+    project_id: projectId,
+  };
+}
+
+export const cloneSchema = localFolderSchema.shape({
+  name: string()
+    .trim()
+    .defined()
+    .required("Name the new folder.")
+    .matches(REPOSITORY_NAME, NAME_HINT),
+});
+
+export type CloneValues = InferType<typeof cloneSchema>;

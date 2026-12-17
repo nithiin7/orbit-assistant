@@ -113,3 +113,62 @@ class ProjectMilestoneModel(Base):
     position: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+
+
+class ProjectAccountModel(Base):
+    """A code host account (GitHub, Bitbucket, Hugging Face) connected with a read-only
+    personal token, one per host in a workspace. `credentials` is encrypted JSON (the token,
+    and for Bitbucket the account email); it never leaves the server and isn't backed up."""
+
+    __tablename__ = "project_accounts"
+    __table_args__ = (
+        CheckConstraint("host IN ('github', 'bitbucket', 'huggingface')", name="host"),
+        CheckConstraint("length(account_name) BETWEEN 1 AND 200", name="account_name_length"),
+        UniqueConstraint("workspace_id", "host", name="uq_project_accounts_workspace_host"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    host: Mapped[str] = mapped_column(String(16))
+    account_name: Mapped[str] = mapped_column(String(200))
+    credentials: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+
+
+class ProjectRemoteModel(Base):
+    """The repository a project was imported from, with the host's numbers as last read."""
+
+    __tablename__ = "project_remotes"
+    __table_args__ = (
+        _project_fk(),
+        CheckConstraint("host IN ('github', 'bitbucket', 'huggingface')", name="host"),
+        CheckConstraint("kind IN ('repository', 'model', 'dataset', 'space')", name="kind"),
+        CheckConstraint("length(full_name) BETWEEN 1 AND 300", name="full_name_length"),
+        CheckConstraint("length(html_url) BETWEEN 1 AND 2048", name="html_url_length"),
+        CheckConstraint(
+            "sync_error IS NULL OR sync_error IN ('access_denied', 'not_found', 'unavailable')",
+            name="sync_error",
+        ),
+        UniqueConstraint("project_id", name="uq_project_remotes_project"),
+        UniqueConstraint(
+            "workspace_id", "host", "kind", "full_name", name="uq_project_remotes_repository"
+        ),
+        Index("ix_project_remotes_synced_at", "synced_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    project_id: Mapped[uuid.UUID]
+    host: Mapped[str] = mapped_column(String(16))
+    kind: Mapped[str] = mapped_column(String(16))
+    full_name: Mapped[str] = mapped_column(String(300))
+    private: Mapped[bool]
+    html_url: Mapped[str] = mapped_column(Text)
+    default_branch: Mapped[str | None] = mapped_column(String(255))
+    language: Mapped[str | None] = mapped_column(String(100))
+    pushed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # Counts by key, such as `{"stars": 12, "forks": 3}`.
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSON)
+    synced_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    sync_error: Mapped[str | None] = mapped_column(String(16))

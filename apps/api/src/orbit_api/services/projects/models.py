@@ -1,8 +1,9 @@
 """Project types: something being built, with its repository, quick links, and milestones."""
 
+import re
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 from orbit_api.utils.changes import UNSET, Change
@@ -77,6 +78,8 @@ class Project:
     # Tasks related to the project (through links between modules), and how many are done.
     task_total: int = 0
     task_done: int = 0
+    # The repository on GitHub, Bitbucket, or Hugging Face it was imported from, if any.
+    remote: "ProjectRemote | None" = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +93,7 @@ class ProjectDraft:
     repo_url: str | None = None
     local_path: str | None = None
     homepage_url: str | None = None
+    remote: "ProjectRemote | None" = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -228,3 +232,218 @@ class GitUnavailableError(Exception):
 
 class NoLocalFolderError(Exception):
     """The project has no folder on this computer."""
+
+
+# Code hosts
+
+CodeHost = Literal["github", "bitbucket", "huggingface"]
+CODE_HOSTS: tuple[CodeHost, ...] = ("github", "bitbucket", "huggingface")
+# A GitHub or Bitbucket repository, or a Hugging Face model, dataset, or Space.
+RemoteKind = Literal["repository", "model", "dataset", "space"]
+# Why the last refresh of a remote failed: the token no longer reaches it, it's gone, or the
+# host didn't answer.
+SyncError = Literal["access_denied", "not_found", "unavailable"]
+
+# `owner/name`, as GitHub, Bitbucket, and Hugging Face spell repositories. Neither part may be
+# `.` or `..`, which would change the API path the name is put in.
+FULL_NAME = re.compile(r"^(?!\.{1,2}/)[A-Za-z0-9_.-]{1,100}/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,200}$")
+MAX_TOKEN_LENGTH = 1000
+MAX_USERNAME_LENGTH = 200
+# The most repositories a listing returns, newest first.
+MAX_REMOTE_REPOSITORIES = 1000
+# How old a remote's numbers get before the worker refreshes them.
+REMOTE_REFRESH_AFTER = timedelta(hours=6)
+
+
+@dataclass(frozen=True, slots=True)
+class HostCredentials:
+    """A personal access token, and for Bitbucket the Atlassian account email it belongs to."""
+
+    token: str
+    username: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HostAccount:
+    """A code host account connected with a read-only personal token. The token itself is
+    stored encrypted and never returned."""
+
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    host: CodeHost
+    # The account's name on the host, as the host reports it.
+    account_name: str
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class RemoteMetric:
+    """A count the host keeps, such as `stars`, `forks`, `open_issues`, `likes`, or
+    `downloads`."""
+
+    key: str
+    value: int
+
+
+@dataclass(frozen=True, slots=True)
+class RemoteRepository:
+    """A repository as its host describes it."""
+
+    host: CodeHost
+    kind: RemoteKind
+    # `owner/name`, unique on the host for its kind.
+    full_name: str
+    name: str
+    description: str
+    private: bool
+    # Its page on the host; also the address it clones from.
+    html_url: str
+    homepage_url: str | None
+    default_branch: str | None
+    language: str | None
+    # The last push (GitHub), update (Bitbucket), or change (Hugging Face).
+    pushed_at: datetime | None
+    topics: tuple[str, ...] = ()
+    metrics: tuple[RemoteMetric, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ListedRepository:
+    repository: RemoteRepository
+    # The project already imported from it, if any.
+    project_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RemoteRef:
+    kind: RemoteKind
+    full_name: str
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectRemote:
+    """Where a project was imported from, with the host's numbers as of `synced_at`."""
+
+    host: CodeHost
+    kind: RemoteKind
+    full_name: str
+    private: bool
+    html_url: str
+    default_branch: str | None
+    language: str | None
+    pushed_at: datetime | None
+    metrics: tuple[RemoteMetric, ...]
+    synced_at: datetime
+    sync_error: SyncError | None = None
+
+
+class HostNotConnectedError(Exception):
+    """No account is connected for this code host."""
+
+
+class HostAuthError(Exception):
+    """The host refused the token, or it can't read this."""
+
+
+class HostNotFoundError(Exception):
+    """The host has no such repository, or the token can't see it."""
+
+
+class HostUnavailableError(Exception):
+    """The host didn't answer, answered with an error, or is limiting requests."""
+
+
+class NoRemoteError(Exception):
+    """The project wasn't imported from a code host."""
+
+
+class UsernameRequiredError(Exception):
+    """Bitbucket tokens need the Atlassian account email they belong to."""
+
+
+# READMEs
+
+ReadmeSource = Literal["folder", "host"]
+# The most of a README read; longer ones are cut at a line break.
+MAX_README_BYTES = 256 * 1024
+# Looked for in this order in a project's folder.
+README_NAMES = ("README.md", "readme.md", "Readme.md", "README.markdown", "README.MD", "README")
+
+
+@dataclass(frozen=True, slots=True)
+class Readme:
+    """A project's README, read on request; nothing is stored."""
+
+    source: ReadmeSource
+    # The file's name in the folder, or `README.md` from a host.
+    name: str
+    # Markdown, as written.
+    content: str
+    truncated: bool
+    # Its page on the host, when read from one.
+    html_url: str | None = None
+
+
+class NoReadmeError(Exception):
+    """Neither the project's folder nor its code host has a README."""
+
+
+def readme_text(data: bytes) -> tuple[str, bool]:
+    """README bytes as text, cut at the last line break within `MAX_README_BYTES`."""
+    truncated = len(data) > MAX_README_BYTES
+    if truncated:
+        data = data[:MAX_README_BYTES]
+        cut = data.rfind(b"\n")
+        if cut > 0:
+            data = data[:cut]
+    return data.decode("utf-8", errors="replace"), truncated
+
+
+# Creating and cloning
+
+# A new repository's name, and an owner (organization, Bitbucket workspace) to create it under.
+REPOSITORY_NAME = re.compile(r"^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$")
+MAX_CLONE_SECONDS = 300
+SpaceSdk = Literal["gradio", "streamlit", "docker", "static"]
+
+
+@dataclass(frozen=True, slots=True)
+class NewRepository:
+    kind: RemoteKind
+    name: str
+    description: str = ""
+    private: bool = True
+    # An organization (GitHub, Hugging Face) or workspace (Bitbucket, required); `None` for the
+    # account itself.
+    owner: str | None = None
+    # Hugging Face Spaces only.
+    sdk: SpaceSdk | None = None
+
+
+class NameTakenError(Exception):
+    """The host refused the new repository: the name is taken or not allowed there."""
+
+
+class OwnerRequiredError(Exception):
+    """Bitbucket creates repositories in a workspace, which must be named."""
+
+
+class AlreadyHasRemoteError(Exception):
+    """The project is already linked to a code host repository."""
+
+
+class NoRepositoryError(Exception):
+    """The project has no repository address to clone."""
+
+
+class AlreadyHasFolderError(Exception):
+    """The project already has a folder on this computer."""
+
+
+class TargetExistsError(Exception):
+    """Something already exists where the clone would go."""
+
+
+class CloneFailedError(Exception):
+    """Git couldn't clone: no access, no such repository, or no network."""

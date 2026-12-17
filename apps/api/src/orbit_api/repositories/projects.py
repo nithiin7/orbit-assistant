@@ -2,27 +2,41 @@
 cannot reach other workspaces' rows."""
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from datetime import datetime
 from typing import Any, cast
 
 from sqlalchemy import case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from orbit_api.config import Settings
 from orbit_api.db.models import (
+    ProjectAccountModel,
     ProjectLinkModel,
     ProjectMilestoneModel,
     ProjectModel,
+    ProjectRemoteModel,
     RecordLinkModel,
     TaskModel,
 )
-from orbit_api.repositories.transaction import flush
+from orbit_api.repositories.transaction import SqlTransaction, flush
 from orbit_api.services.projects.models import (
+    CodeHost,
+    HostAccount,
     Milestone,
     Project,
     ProjectColor,
     ProjectLink,
+    ProjectRemote,
     ProjectStatus,
+    RemoteKind,
+    RemoteMetric,
+    SyncError,
 )
+from orbit_api.services.projects.remote import CodeHosts, RemoteProjectService
+from orbit_api.services.projects.service import ProjectService
+from orbit_api.system.secrets import IntegrationSecretBox
+from orbit_api.utils.clock import utc_now
 
 
 def _fields(project: Project) -> dict[str, Any]:
@@ -67,6 +81,44 @@ def _to_milestone(model: ProjectMilestoneModel) -> Milestone:
     )
 
 
+def _to_remote(model: ProjectRemoteModel) -> ProjectRemote:
+    metrics = model.metrics
+    return ProjectRemote(
+        # The table's CHECK constraints limit these to the literal values.
+        host=cast(CodeHost, model.host),
+        kind=cast(RemoteKind, model.kind),
+        full_name=model.full_name,
+        private=model.private,
+        html_url=model.html_url,
+        default_branch=model.default_branch,
+        language=model.language,
+        pushed_at=model.pushed_at,
+        metrics=tuple(
+            RemoteMetric(str(key), value)
+            for key, value in metrics.items()
+            if isinstance(value, int) and not isinstance(value, bool)
+        ),
+        synced_at=model.synced_at,
+        sync_error=cast(SyncError | None, model.sync_error),
+    )
+
+
+def _remote_fields(remote: ProjectRemote) -> dict[str, Any]:
+    return {
+        "host": remote.host,
+        "kind": remote.kind,
+        "full_name": remote.full_name,
+        "private": remote.private,
+        "html_url": remote.html_url,
+        "default_branch": remote.default_branch,
+        "language": remote.language,
+        "pushed_at": remote.pushed_at,
+        "metrics": {metric.key: metric.value for metric in remote.metrics},
+        "synced_at": remote.synced_at,
+        "sync_error": remote.sync_error,
+    }
+
+
 class SqlProjectRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -102,6 +154,17 @@ class SqlProjectRepository:
                 **_fields(project),
             )
         )
+        if project.remote is not None:
+            # After the project, so its row exists for the foreign key.
+            await flush(self._session)
+            self._session.add(
+                ProjectRemoteModel(
+                    id=uuid.uuid4(),
+                    workspace_id=project.workspace_id,
+                    project_id=project.id,
+                    **_remote_fields(project.remote),
+                )
+            )
         await flush(self._session)
 
     async def save(self, project: Project) -> None:
@@ -117,7 +180,7 @@ class SqlProjectRepository:
             return False
         # Explicitly, rather than relying on ON DELETE CASCADE (SQLite only cascades with
         # foreign keys on).
-        for table in (ProjectLinkModel, ProjectMilestoneModel):
+        for table in (ProjectLinkModel, ProjectMilestoneModel, ProjectRemoteModel):
             await self._session.execute(
                 delete(table).where(
                     table.project_id == project_id, table.workspace_id == workspace_id
@@ -220,6 +283,50 @@ class SqlProjectRepository:
         )
         return result.first() is not None
 
+    async def put_remote(
+        self, workspace_id: uuid.UUID, project_id: uuid.UUID, remote: ProjectRemote
+    ) -> None:
+        """Store the remote of an existing project that has one."""
+        model = await self._session.scalar(
+            select(ProjectRemoteModel).where(
+                ProjectRemoteModel.project_id == project_id,
+                ProjectRemoteModel.workspace_id == workspace_id,
+            )
+        )
+        if model is None:
+            return
+        for name, value in _remote_fields(remote).items():
+            setattr(model, name, value)
+        await flush(self._session)
+
+    async def add_remote(
+        self, workspace_id: uuid.UUID, project_id: uuid.UUID, remote: ProjectRemote
+    ) -> None:
+        self._session.add(
+            ProjectRemoteModel(
+                id=uuid.uuid4(),
+                workspace_id=workspace_id,
+                project_id=project_id,
+                **_remote_fields(remote),
+            )
+        )
+        await flush(self._session)
+
+    async def imported(
+        self, workspace_id: uuid.UUID, host: CodeHost
+    ) -> dict[tuple[RemoteKind, str], uuid.UUID]:
+        """The projects imported from `host`, by kind and full name."""
+        rows = await self._session.execute(
+            select(
+                ProjectRemoteModel.kind, ProjectRemoteModel.full_name, ProjectRemoteModel.project_id
+            ).where(
+                ProjectRemoteModel.workspace_id == workspace_id, ProjectRemoteModel.host == host
+            )
+        )
+        return {
+            (cast(RemoteKind, kind), full_name): project_id for kind, full_name, project_id in rows
+        }
+
     async def _get_model(
         self, workspace_id: uuid.UUID, project_id: uuid.UUID
     ) -> ProjectModel | None:
@@ -232,8 +339,8 @@ class SqlProjectRepository:
     async def _assemble(
         self, workspace_id: uuid.UUID, models: Sequence[ProjectModel]
     ) -> list[Project]:
-        """The projects with their links, milestones, and related task counts, in three
-        queries for any number of projects."""
+        """The projects with their links, milestones, remotes, and related task counts, in
+        four queries for any number of projects."""
         if not models:
             return []
         ids = [model.id for model in models]
@@ -261,6 +368,15 @@ class SqlProjectRepository:
             )
         ):
             milestones.setdefault(row.project_id, []).append(_to_milestone(row))
+        remotes = {
+            row.project_id: _to_remote(row)
+            for row in await self._session.scalars(
+                select(ProjectRemoteModel).where(
+                    ProjectRemoteModel.workspace_id == workspace_id,
+                    ProjectRemoteModel.project_id.in_(ids),
+                )
+            )
+        }
         tasks: dict[uuid.UUID, tuple[int, int]] = {}
         rows = await self._session.execute(
             select(
@@ -302,6 +418,116 @@ class SqlProjectRepository:
                 milestones=tuple(milestones.get(model.id, ())),
                 task_total=tasks.get(model.id, (0, 0))[0],
                 task_done=tasks.get(model.id, (0, 0))[1],
+                remote=remotes.get(model.id),
             )
             for model in models
         ]
+
+
+async def remotes_due(
+    session: AsyncSession, before: datetime, limit: int
+) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """Workspace and project IDs of remotes last refreshed before `before` whose host still has
+    a connected account, least recently refreshed first. Across workspaces: for the worker."""
+    rows = await session.execute(
+        select(ProjectRemoteModel.workspace_id, ProjectRemoteModel.project_id)
+        .join(
+            ProjectAccountModel,
+            (ProjectAccountModel.workspace_id == ProjectRemoteModel.workspace_id)
+            & (ProjectAccountModel.host == ProjectRemoteModel.host),
+        )
+        .where(ProjectRemoteModel.synced_at < before)
+        .order_by(ProjectRemoteModel.synced_at, ProjectRemoteModel.id)
+        .limit(limit)
+    )
+    return [(workspace_id, project_id) for workspace_id, project_id in rows]
+
+
+def _to_account(model: ProjectAccountModel) -> HostAccount:
+    return HostAccount(
+        id=model.id,
+        workspace_id=model.workspace_id,
+        host=cast(CodeHost, model.host),
+        account_name=model.account_name,
+        created_at=model.created_at,
+        updated_at=model.updated_at,
+    )
+
+
+class SqlProjectAccountRepository:
+    """Connected code host accounts. Credentials are stored as given (already encrypted)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def all(self, workspace_id: uuid.UUID) -> list[HostAccount]:
+        models = await self._session.scalars(
+            select(ProjectAccountModel)
+            .where(ProjectAccountModel.workspace_id == workspace_id)
+            .order_by(ProjectAccountModel.host)
+        )
+        return [_to_account(model) for model in models]
+
+    async def get(self, workspace_id: uuid.UUID, host: CodeHost) -> tuple[HostAccount, str] | None:
+        """The account and its encrypted credentials."""
+        model = await self._model(workspace_id, host)
+        return None if model is None else (_to_account(model), model.credentials)
+
+    async def put(self, account: HostAccount, credentials: str) -> None:
+        """Insert the account, or replace the stored one for its host."""
+        model = await self._model(account.workspace_id, account.host)
+        if model is None:
+            self._session.add(
+                ProjectAccountModel(
+                    id=account.id,
+                    workspace_id=account.workspace_id,
+                    host=account.host,
+                    account_name=account.account_name,
+                    credentials=credentials,
+                    created_at=account.created_at,
+                    updated_at=account.updated_at,
+                )
+            )
+        else:
+            model.account_name = account.account_name
+            model.credentials = credentials
+            model.updated_at = account.updated_at
+        await flush(self._session)
+
+    async def delete(self, workspace_id: uuid.UUID, host: CodeHost) -> bool:
+        result = await self._session.execute(
+            delete(ProjectAccountModel)
+            .where(
+                ProjectAccountModel.workspace_id == workspace_id,
+                ProjectAccountModel.host == host,
+            )
+            .returning(ProjectAccountModel.id)
+        )
+        return result.first() is not None
+
+    async def _model(self, workspace_id: uuid.UUID, host: CodeHost) -> ProjectAccountModel | None:
+        return await self._session.scalar(
+            select(ProjectAccountModel).where(
+                ProjectAccountModel.workspace_id == workspace_id,
+                ProjectAccountModel.host == host,
+            )
+        )
+
+
+def build_remote_project_service(
+    session: AsyncSession,
+    hosts: CodeHosts,
+    settings: Settings,
+    clock: Callable[[], datetime] = utc_now,
+) -> RemoteProjectService:
+    projects = SqlProjectRepository(session)
+    transaction = SqlTransaction(session)
+    return RemoteProjectService(
+        ProjectService(projects, transaction, clock),
+        projects,
+        SqlProjectAccountRepository(session),
+        IntegrationSecretBox.from_settings(settings),
+        hosts,
+        transaction,
+        clock,
+    )
