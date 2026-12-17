@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Final, Literal, get_args
 
-SubjectKind = Literal["person", "place", "savings_goal", "trip"]
+SubjectKind = Literal["person", "place", "savings_goal", "trip", "project"]
 ItemKind = Literal["task", "note", "document"]
-LinkKind = Literal["person", "place", "savings_goal", "trip", "task", "note", "document"]
+LinkKind = Literal["person", "place", "savings_goal", "trip", "project", "task", "note", "document"]
 
 SUBJECT_KINDS: Final[tuple[SubjectKind, ...]] = get_args(SubjectKind)
 ITEM_KINDS: Final[tuple[ItemKind, ...]] = get_args(ItemKind)

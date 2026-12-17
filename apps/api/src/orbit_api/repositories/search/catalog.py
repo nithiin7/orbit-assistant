@@ -50,6 +50,7 @@ from orbit_api.db.models import (
     NoteTagModel,
     PersonModel,
     PlaceModel,
+    ProjectModel,
     ReminderModel,
     RoutineModel,
     RoutineStepModel,
@@ -995,6 +996,23 @@ TRIP = EntitySource(
 )
 
 
+# Projects
+
+PROJECT = EntitySource(
+    module="projects",
+    entity_type="project",
+    table=ProjectModel,
+    id=ProjectModel.id,
+    title=ProjectModel.name,
+    updated_at=ProjectModel.updated_at,
+    created_at=ProjectModel.created_at,
+    status=ProjectModel.status,
+    scope=_workspace(ProjectModel),
+    fields=(text_field("description", "description", ProjectModel.description),),
+    active=ProjectModel.status != "archived",
+)
+
+
 SOURCES: Final[dict[UniversalModule, tuple[EntitySource, ...]]] = {
     "tasks": (TASK,),
     "notes": (NOTE,),
@@ -1021,4 +1039,5 @@ SOURCES: Final[dict[UniversalModule, tuple[EntitySource, ...]]] = {
     "people": (PERSON,),
     "garage": (VEHICLE,),
     "trips": (TRIP,),
+    "projects": (PROJECT,),
 }

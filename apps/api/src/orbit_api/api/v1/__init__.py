@@ -34,6 +34,7 @@ from orbit_api.api.v1 import (
     people,
     places,
     planning,
+    projects,
     push,
     reminders,
     reviews,
@@ -67,6 +68,7 @@ router.include_router(watchlist.router)
 router.include_router(bookmarks.router)
 router.include_router(places.router)
 router.include_router(trips.router)
+router.include_router(projects.router)
 router.include_router(links.router)
 router.include_router(people.router)
 router.include_router(garage.router)

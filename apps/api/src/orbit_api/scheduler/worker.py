@@ -6,7 +6,9 @@ date for people who turned indexing on (every `ORBIT_AI_INDEX_INTERVAL_SECONDS`)
 external integrations' synchronization (every `ORBIT_INTEGRATIONS_POLL_SECONDS`), and runs the
 personal agent's workflows, triggers, monitoring, and executions (every poll), records due
 auto-debit SIP installments (every few minutes), and refreshes market prices while market data
-is on (every `ORBIT_MARKET_DATA_REFRESH_HOURS`), so Orbit has one scheduler rather than several.
+is on (every `ORBIT_MARKET_DATA_REFRESH_HOURS`), and refreshes projects' numbers from their code
+hosts (every few minutes, each project at most every few hours), so Orbit has one scheduler
+rather than several.
 
 It holds no schedule in memory. Each poll reads due work from the database, so a restart loses
 nothing, and any number of workers (the one embedded in each API process, plus standalone
@@ -52,6 +54,7 @@ from orbit_api.repositories.investments import (
 from orbit_api.repositories.medications import build_medication_reminders
 from orbit_api.repositories.notifications import SqlNotificationRepository
 from orbit_api.repositories.people import build_people_reminders
+from orbit_api.repositories.projects import build_remote_project_service, remotes_due
 from orbit_api.repositories.push import build_push_service
 from orbit_api.repositories.reminders import SqlOccurrenceRepository, SqlReminderRepository
 from orbit_api.repositories.transaction import SqlTransaction
@@ -63,6 +66,8 @@ from orbit_api.services.ai.indexing import IndexRun, permitted_types
 from orbit_api.services.ai.providers import ProviderFactory
 from orbit_api.services.integrations.connectors import ConnectorRegistry
 from orbit_api.services.investments.valuation import PriceFeed
+from orbit_api.services.projects.models import REMOTE_REFRESH_AFTER
+from orbit_api.services.projects.remote import CodeHosts
 from orbit_api.services.push.models import PushSender
 from orbit_api.services.reminders.delivery import (
     DEFAULT_MAX_ATTEMPTS,
@@ -106,6 +111,10 @@ DEFAULT_SIP_INTERVAL = timedelta(minutes=15)
 # How often the worker looks for briefings whose preparation time has come. A briefing is
 # prepared once a day, so this bounds how late after the chosen time it appears.
 DEFAULT_BRIEFING_INTERVAL = timedelta(minutes=5)
+# How often the worker looks for imported projects whose code host numbers are stale, and how
+# many it refreshes per check (each one is a request to the host with the person's token).
+DEFAULT_REMOTE_INTERVAL = timedelta(minutes=15)
+REMOTE_BATCH = 20
 # Agent executions advanced per poll, and how often old agent history is purged.
 AGENT_BATCH = 5
 AGENT_PURGE_INTERVAL = timedelta(hours=1)
@@ -208,6 +217,17 @@ class MarketData:
 
 
 @dataclass(frozen=True, slots=True)
+class RemoteRefresh:
+    """What the worker needs to refresh imported projects from GitHub, Bitbucket, and Hugging
+    Face: the settings (for the token key) and the hosts."""
+
+    settings: Settings
+    hosts: CodeHosts
+    interval: timedelta = DEFAULT_REMOTE_INTERVAL
+    batch_size: int = REMOTE_BATCH
+
+
+@dataclass(frozen=True, slots=True)
 class WorkerReport:
     """What one poll did."""
 
@@ -233,6 +253,7 @@ class ReminderWorker:
         backups: BackupJobs | None = None,
         agents: AgentJobs | None = None,
         market: MarketData | None = None,
+        remotes: RemoteRefresh | None = None,
         sip_interval: timedelta = DEFAULT_SIP_INTERVAL,
         briefing_interval: timedelta = DEFAULT_BRIEFING_INTERVAL,
         push: PushSender | None = None,
@@ -242,6 +263,8 @@ class ReminderWorker:
         self._briefing_interval = briefing_interval
         self._briefings_checked_at: datetime | None = None
         self._market = market
+        self._remotes = remotes
+        self._remotes_checked_at: datetime | None = None
         self._prices_refreshed_at: datetime | None = None
         self._sip_interval = sip_interval
         self._sips_checked_at: datetime | None = None
@@ -782,6 +805,48 @@ class ReminderWorker:
             # Deliberate boundary: prices must never stop reminder delivery.
             logger.exception("Refreshing prices failed; retrying later.")
 
+    async def refresh_remotes(self) -> int:
+        """Refresh the stalest imported projects whose host still has a connected account, each
+        in its own session; return how many were refreshed. A host's refusal is recorded on the
+        project, not raised."""
+        remotes = self._remotes
+        if remotes is None:
+            return 0
+        now = self._clock()
+        async with self._database.session() as session:
+            due = await remotes_due(session, now - REMOTE_REFRESH_AFTER, remotes.batch_size)
+        refreshed = 0
+        for workspace_id, project_id in due:
+            async with self._database.session() as session:
+                try:
+                    service = build_remote_project_service(
+                        session, remotes.hosts, remotes.settings, self._clock
+                    )
+                    await service.sync(workspace_id, project_id)
+                    refreshed += 1
+                except Exception:
+                    # Deliberate boundary: one project's failure must not stop the others.
+                    await session.rollback()
+                    logger.exception("Refreshing project %s from its host failed.", project_id)
+        if refreshed:
+            logger.info("Refreshed %d project(s) from their code hosts.", refreshed)
+        return refreshed
+
+    async def _maybe_refresh_remotes(self) -> None:
+        remotes = self._remotes
+        if remotes is None:
+            return
+        now = self._clock()
+        last = self._remotes_checked_at
+        if last is not None and now - last < remotes.interval:
+            return
+        self._remotes_checked_at = now
+        try:
+            await self.refresh_remotes()
+        except Exception:
+            # Deliberate boundary: code hosts must never stop reminder delivery.
+            logger.exception("Refreshing projects from code hosts failed; retrying later.")
+
     async def run(self, stop: asyncio.Event, poll_interval: float) -> None:
         """Poll until `stop` is set. A poll in progress finishes first, so shutdown never
         abandons a claimed occurrence mid-transaction."""
@@ -807,6 +872,7 @@ class ReminderWorker:
             await self._maybe_run_agents()
             await self._maybe_refresh_prices()
             await self._maybe_record_sips()
+            await self._maybe_refresh_remotes()
             # Sleep until the next poll, waking early when asked to stop.
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(stop.wait(), timeout=poll_interval)
