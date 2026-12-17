@@ -51,6 +51,7 @@ from orbit_api.repositories.notifications import SqlNotificationRepository
 from orbit_api.repositories.people import build_ledger_service, build_people_service
 from orbit_api.repositories.places import SqlPlaceRepository, SqlPlaceSettings
 from orbit_api.repositories.planning import build_planning_service
+from orbit_api.repositories.projects import SqlProjectRepository
 from orbit_api.repositories.push import build_push_service
 from orbit_api.repositories.reminders import (
     SqlOccurrenceRepository,
@@ -105,6 +106,7 @@ from orbit_api.services.people.ledger import PeopleLedgerService
 from orbit_api.services.people.service import PeopleService
 from orbit_api.services.places.service import Geocoder, PlaceService
 from orbit_api.services.planning.service import PlanningService
+from orbit_api.services.projects.service import ProjectService
 from orbit_api.services.push.models import PushSender
 from orbit_api.services.push.service import PushService
 from orbit_api.services.reminders.service import ReminderService
@@ -719,3 +721,10 @@ def get_trip_service(session: SessionDep) -> TripService:
 
 
 TripServiceDep = Annotated[TripService, Depends(get_trip_service)]
+
+
+def get_project_service(session: SessionDep) -> ProjectService:
+    return ProjectService(SqlProjectRepository(session), SqlTransaction(session))
+
+
+ProjectServiceDep = Annotated[ProjectService, Depends(get_project_service)]

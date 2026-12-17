@@ -1,0 +1,311 @@
+"""Project models."""
+
+import re
+import uuid
+from datetime import date, datetime
+from typing import Annotated, Self
+
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
+
+from orbit_api.schemas.bookmarks import web_url
+from orbit_api.schemas.common import multi_line, single_line
+from orbit_api.services.projects.models import (
+    MAX_DESCRIPTION_LENGTH,
+    MAX_LINK_LABEL_LENGTH,
+    MAX_MILESTONE_TITLE_LENGTH,
+    MAX_NAME_LENGTH,
+    MAX_PATH_LENGTH,
+    MAX_TAG_LENGTH,
+    MAX_TAGS,
+    MAX_URL_LENGTH,
+    LinkChanges,
+    LinkDraft,
+    Milestone,
+    MilestoneChanges,
+    MilestoneDraft,
+    Project,
+    ProjectChanges,
+    ProjectColor,
+    ProjectDraft,
+    ProjectLink,
+    ProjectStatus,
+)
+from orbit_api.utils.changes import UNSET
+
+# An SSH remote as git writes it: `git@github.com:owner/repo.git`.
+_SSH_REMOTE = re.compile(r"^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[A-Za-z0-9._~/-]+$")
+# An absolute folder: `/Users/me/code/app`, or `C:\code\app` on Windows.
+_ABSOLUTE_PATH = re.compile(r"^(/|[A-Za-z]:[\\/])")
+
+
+def repo_url(value: str) -> str:
+    """A web address (`https://github.com/owner/repo`) or an SSH remote."""
+    if _SSH_REMOTE.match(value):
+        return value
+    return web_url(value)
+
+
+def absolute_path(value: str) -> str:
+    if not _ABSOLUTE_PATH.match(value):
+        raise ValueError("must be a full folder path, such as /Users/you/code/app")
+    return value
+
+
+Name = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_NAME_LENGTH),
+    AfterValidator(single_line),
+]
+Description = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=MAX_DESCRIPTION_LENGTH),
+    AfterValidator(multi_line),
+]
+Tag = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TAG_LENGTH),
+    AfterValidator(single_line),
+]
+Tags = Annotated[list[Tag], Field(max_length=MAX_TAGS)]
+WebUrl = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_URL_LENGTH),
+    AfterValidator(single_line),
+    AfterValidator(web_url),
+]
+RepoUrl = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_URL_LENGTH),
+    AfterValidator(single_line),
+    AfterValidator(repo_url),
+]
+LocalPath = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_PATH_LENGTH),
+    AfterValidator(single_line),
+    AfterValidator(absolute_path),
+]
+LinkLabel = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_LINK_LABEL_LENGTH),
+    AfterValidator(single_line),
+]
+MilestoneTitle = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_MILESTONE_TITLE_LENGTH),
+    AfterValidator(single_line),
+]
+
+
+def _require_values(model: BaseModel, nullable: set[str]) -> None:
+    """A partial update names at least one field, and only `nullable` ones may be null."""
+    if not model.model_fields_set:
+        raise ValueError("include at least one field to change")
+    for name in model.model_fields_set - nullable:
+        if getattr(model, name) is None:
+            raise ValueError(f"{name} cannot be null")
+
+
+class ProjectLinkResponse(BaseModel):
+    id: uuid.UUID
+    label: str
+    url: str
+
+    @classmethod
+    def of(cls, link: ProjectLink) -> "ProjectLinkResponse":
+        return cls(id=link.id, label=link.label, url=link.url)
+
+
+class ProjectMilestoneResponse(BaseModel):
+    id: uuid.UUID
+    title: str
+    due_on: date | None
+    done_at: datetime | None = Field(description="When it was marked done; null while to do.")
+
+    @classmethod
+    def of(cls, milestone: Milestone) -> "ProjectMilestoneResponse":
+        return cls(
+            id=milestone.id,
+            title=milestone.title,
+            due_on=milestone.due_on,
+            done_at=milestone.done_at,
+        )
+
+
+class ProjectResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+    description: str = Field(description="Empty when not given.")
+    status: ProjectStatus = Field(
+        description="`active`: being worked on; `paused`: on hold; `archived`: done or dropped."
+    )
+    favorite: bool
+    color: ProjectColor
+    tags: list[str]
+    repo_url: str | None = Field(description="A web address or an SSH remote.")
+    local_path: str | None = Field(description="The folder on this computer.")
+    homepage_url: str | None = Field(description="The live site.")
+    links: list[ProjectLinkResponse] = Field(description="Quick links, in order.")
+    milestones: list[ProjectMilestoneResponse] = Field(description="In order.")
+    task_total: int = Field(description="Tasks related to the project.")
+    task_done: int = Field(description="Related tasks that are completed.")
+    created_at: datetime
+    updated_at: datetime
+
+    @classmethod
+    def of(cls, project: Project) -> "ProjectResponse":
+        return cls(
+            id=project.id,
+            name=project.name,
+            description=project.description,
+            status=project.status,
+            favorite=project.favorite,
+            color=project.color,
+            tags=list(project.tags),
+            repo_url=project.repo_url,
+            local_path=project.local_path,
+            homepage_url=project.homepage_url,
+            links=[ProjectLinkResponse.of(link) for link in project.links],
+            milestones=[ProjectMilestoneResponse.of(entry) for entry in project.milestones],
+            task_total=project.task_total,
+            task_done=project.task_done,
+            created_at=project.created_at,
+            updated_at=project.updated_at,
+        )
+
+
+class ProjectsResponse(BaseModel):
+    projects: list[ProjectResponse] = Field(description="Favourites first, then by name.")
+
+
+class CreateProjectRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name
+    description: Description = ""
+    status: ProjectStatus = "active"
+    favorite: bool = False
+    color: ProjectColor = "blue"
+    tags: Tags = Field(default_factory=list[Tag])
+    repo_url: RepoUrl | None = None
+    local_path: LocalPath | None = None
+    homepage_url: WebUrl | None = None
+
+    def to_draft(self) -> ProjectDraft:
+        return ProjectDraft(
+            name=self.name,
+            description=self.description,
+            status=self.status,
+            favorite=self.favorite,
+            color=self.color,
+            tags=tuple(self.tags),
+            repo_url=self.repo_url,
+            local_path=self.local_path,
+            homepage_url=self.homepage_url,
+        )
+
+
+_NULLABLE_PROJECT_FIELDS = {"repo_url", "local_path", "homepage_url"}
+
+
+class UpdateProjectRequest(BaseModel):
+    """Change some of a project's fields. Omitted fields keep their values; null clears the
+    repository, folder, or homepage."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name | None = None
+    description: Description | None = None
+    status: ProjectStatus | None = None
+    favorite: bool | None = None
+    color: ProjectColor | None = None
+    tags: Tags | None = None
+    repo_url: RepoUrl | None = None
+    local_path: LocalPath | None = None
+    homepage_url: WebUrl | None = None
+
+    @model_validator(mode="after")
+    def _check_fields(self) -> Self:
+        _require_values(self, _NULLABLE_PROJECT_FIELDS)
+        return self
+
+    def to_changes(self) -> ProjectChanges:
+        fields = self.model_fields_set
+        return ProjectChanges(
+            name=self.name if self.name is not None else UNSET,
+            description=self.description if self.description is not None else UNSET,
+            status=self.status if self.status is not None else UNSET,
+            favorite=self.favorite if self.favorite is not None else UNSET,
+            color=self.color if self.color is not None else UNSET,
+            tags=tuple(self.tags) if self.tags is not None else UNSET,
+            repo_url=self.repo_url if "repo_url" in fields else UNSET,
+            local_path=self.local_path if "local_path" in fields else UNSET,
+            homepage_url=self.homepage_url if "homepage_url" in fields else UNSET,
+        )
+
+
+class CreateProjectLinkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: LinkLabel
+    url: WebUrl
+
+    def to_draft(self) -> LinkDraft:
+        return LinkDraft(label=self.label, url=self.url)
+
+
+class UpdateProjectLinkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: LinkLabel | None = None
+    url: WebUrl | None = None
+
+    @model_validator(mode="after")
+    def _check_fields(self) -> Self:
+        _require_values(self, set())
+        return self
+
+    def to_changes(self) -> LinkChanges:
+        return LinkChanges(
+            label=self.label if self.label is not None else UNSET,
+            url=self.url if self.url is not None else UNSET,
+        )
+
+
+class CreateProjectMilestoneRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: MilestoneTitle
+    due_on: date | None = None
+
+    def to_draft(self) -> MilestoneDraft:
+        return MilestoneDraft(title=self.title, due_on=self.due_on)
+
+
+class UpdateProjectMilestoneRequest(BaseModel):
+    """Rename, reschedule, or tick off a milestone. `due_on: null` clears the date."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: MilestoneTitle | None = None
+    due_on: date | None = None
+    done: bool | None = None
+
+    @model_validator(mode="after")
+    def _check_fields(self) -> Self:
+        _require_values(self, {"due_on"})
+        return self
+
+    def to_changes(self) -> MilestoneChanges:
+        return MilestoneChanges(
+            title=self.title if self.title is not None else UNSET,
+            due_on=self.due_on if "due_on" in self.model_fields_set else UNSET,
+            done=self.done if self.done is not None else UNSET,
+        )
