@@ -47,6 +47,8 @@ from orbit_api.services.projects.models import (
     ProjectLink,
     ProjectRemote,
     ProjectStatus,
+    Readme,
+    ReadmeSource,
     RemoteKind,
     RemoteMetric,
     SyncError,
@@ -555,6 +557,24 @@ class ImportCodeHostRepositoriesRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     repositories: Annotated[list[CodeHostRepositoryRef], Field(min_length=1, max_length=MAX_IMPORT)]
+
+
+class ProjectReadmeResponse(BaseModel):
+    source: ReadmeSource = Field(description="`folder` (this computer) or `host`.")
+    name: str = Field(description="The file's name.")
+    content: str = Field(description="Markdown, as written.")
+    truncated: bool = Field(description="Whether only the start of a long README is included.")
+    html_url: str | None = Field(description="Its page on the host, when read from one.")
+
+    @classmethod
+    def of(cls, readme: Readme) -> "ProjectReadmeResponse":
+        return cls(
+            source=readme.source,
+            name=readme.name,
+            content=readme.content,
+            truncated=readme.truncated,
+            html_url=readme.html_url,
+        )
 
 
 # `ProjectResponse` names `ProjectRemoteResponse` before it is defined.

@@ -11246,6 +11246,72 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/readme": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Get a project's README",
+        "description": "From the project's folder on this computer when it has an allowed one with a README,\notherwise from the code host it was imported from. At most 256 KB; nothing is stored.",
+        "operationId": "get_readme_api_v1_workspaces__workspace_id__projects__project_id__readme_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The project's ID.",
+              "title": "Project Id"
+            },
+            "description": "The project's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectReadmeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The project or its README isn't there."
+          },
+          "409": {
+            "description": "No account is connected, tokens can't be stored, or a limit."
+          },
+          "422": {
+            "description": "The host refused the token, or a repository wasn't found."
+          },
+          "502": {
+            "description": "The host didn't answer."
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
       "get": {
         "tags": [
@@ -74416,6 +74482,55 @@
           "done_at"
         ],
         "title": "ProjectMilestoneResponse"
+      },
+      "ProjectReadmeResponse": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "folder",
+              "host"
+            ],
+            "title": "Source",
+            "description": "`folder` (this computer) or `host`."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The file's name."
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "Markdown, as written."
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "Whether only the start of a long README is included."
+          },
+          "html_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Html Url",
+            "description": "Its page on the host, when read from one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "name",
+          "content",
+          "truncated",
+          "html_url"
+        ],
+        "title": "ProjectReadmeResponse"
       },
       "ProjectRemoteResponse": {
         "properties": {

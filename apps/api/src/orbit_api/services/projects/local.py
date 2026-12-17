@@ -16,13 +16,18 @@ from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlsplit, urlunsplit
 
+import anyio
+import anyio.to_thread
+
 from orbit_api.services.projects.models import (
     MAX_IMPORT,
     MAX_NAME_LENGTH,
     MAX_PATH_LENGTH,
+    MAX_README_BYTES,
     MAX_SCAN_DEPTH,
     MAX_SCAN_RESULTS,
     MAX_URL_LENGTH,
+    README_NAMES,
     GitStats,
     GitUnavailableError,
     LocalAccessOffError,
@@ -32,6 +37,8 @@ from orbit_api.services.projects.models import (
     OutsideRootsError,
     Project,
     ProjectDraft,
+    Readme,
+    readme_text,
 )
 from orbit_api.services.projects.service import ProjectService
 from orbit_api.utils.clock import utc_now
@@ -129,6 +136,29 @@ class LocalProjectService:
         self._require_git()
         return await self._git.stats(path, self._clock())
 
+    async def readme(self, project: Project) -> Readme | None:
+        """The README in the project's folder, if it has an allowed folder with one."""
+        if project.local_path is None:
+            return None
+        try:
+            folder = self._allowed(project.local_path)
+        except (LocalAccessOffError, OutsideRootsError):
+            return None
+        for name in README_NAMES:
+            try:
+                # Resolved, so a link can't point outside the allowed folders.
+                path = (folder / name).resolve(strict=True)
+            except (OSError, RuntimeError):
+                continue
+            if not path.is_file() or not self._inside_roots(path):
+                continue
+            data = await anyio.to_thread.run_sync(_read_start, path)
+            if data is None:
+                continue
+            content, truncated = readme_text(data)
+            return Readme(source="folder", name=name, content=content, truncated=truncated)
+        return None
+
     def _allowed(self, folder: str) -> Path:
         """The folder, resolved, if it's an existing folder inside an allowed one."""
         if not self._roots:
@@ -181,6 +211,15 @@ def clean_remote(url: str | None) -> str | None:
         return None
     netloc = host if port is None else f"{host}:{port}"
     return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
+
+
+def _read_start(path: Path) -> bytes | None:
+    """The file's first bytes, one more than a README may hold, or `None` if unreadable."""
+    try:
+        with path.open("rb") as file:
+            return file.read(MAX_README_BYTES + 1)
+    except OSError:
+        return None
 
 
 def _name(path: Path) -> str:

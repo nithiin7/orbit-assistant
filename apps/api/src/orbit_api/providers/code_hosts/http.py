@@ -65,6 +65,30 @@ class HostHttp:
             return response
         raise HostUnavailableError
 
+    async def get_bytes(
+        self, base: str, url: str, *, headers: Mapping[str, str], limit: int
+    ) -> bytes:
+        """GET a file under `base`, reading at most `limit` bytes of it; raise like `get`.
+        The rest of a longer file is never downloaded."""
+        for _ in range(MAX_REDIRECTS + 1):
+            if not url.startswith(base + "/"):
+                raise HostUnavailableError
+            try:
+                async with self._client.stream("GET", url, headers=headers) as response:
+                    if response.status_code in (301, 302, 307, 308):
+                        url = response.headers.get("location", "")
+                        continue
+                    _raise_for(response)
+                    data = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        data.extend(chunk)
+                        if len(data) >= limit:
+                            break
+                    return bytes(data[:limit])
+            except httpx2.HTTPError:
+                raise HostUnavailableError from None
+        raise HostUnavailableError
+
     async def aclose(self) -> None:
         await self._client.aclose()
 

@@ -2555,6 +2555,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/readme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a project's README
+         * @description From the project's folder on this computer when it has an allowed one with a README,
+         *     otherwise from the code host it was imported from. At most 256 KB; nothing is stored.
+         */
+        get: operations["get_readme_api_v1_workspaces__workspace_id__projects__project_id__readme_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/links/{kind}/{record_id}": {
         parameters: {
             query?: never;
@@ -20905,6 +20926,35 @@ export interface components {
              */
             done_at: string | null;
         };
+        /** ProjectReadmeResponse */
+        ProjectReadmeResponse: {
+            /**
+             * Source
+             * @description `folder` (this computer) or `host`.
+             * @enum {string}
+             */
+            source: "folder" | "host";
+            /**
+             * Name
+             * @description The file's name.
+             */
+            name: string;
+            /**
+             * Content
+             * @description Markdown, as written.
+             */
+            content: string;
+            /**
+             * Truncated
+             * @description Whether only the start of a long README is included.
+             */
+            truncated: boolean;
+            /**
+             * Html Url
+             * @description Its page on the host, when read from one.
+             */
+            html_url: string | null;
+        };
         /** ProjectRemoteResponse */
         ProjectRemoteResponse: {
             /**
@@ -35752,6 +35802,65 @@ export interface operations {
                 content?: never;
             };
             /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No account is connected, tokens can't be stored, or a limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host refused the token, or a repository wasn't found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host didn't answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_readme_api_v1_workspaces__workspace_id__projects__project_id__readme_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReadmeResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The project or its README isn't there. */
             404: {
                 headers: {
                     [name: string]: unknown;

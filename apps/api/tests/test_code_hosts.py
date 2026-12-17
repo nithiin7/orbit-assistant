@@ -12,8 +12,9 @@ import pytest
 from orbit_api.providers.code_hosts.bitbucket import BitbucketHost
 from orbit_api.providers.code_hosts.github import GitHubHost
 from orbit_api.providers.code_hosts.http import HostHttp
-from orbit_api.providers.code_hosts.huggingface import HuggingFaceHost
+from orbit_api.providers.code_hosts.huggingface import HuggingFaceHost, without_front_matter
 from orbit_api.services.projects.models import (
+    MAX_README_BYTES,
     HostAuthError,
     HostCredentials,
     HostNotFoundError,
@@ -270,3 +271,49 @@ def test_hugging_face_reads_one_repository_by_kind() -> None:
     assert found.private is True
     assert found.html_url == "https://huggingface.co/datasets/ada/data"
     assert found.metrics == (RemoteMetric("downloads", 9),)
+
+
+# READMEs
+
+
+def test_github_reads_the_raw_readme_and_stops_at_the_limit() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert request.url.path == "/repos/ada/app/readme"
+        assert request.headers["accept"] == "application/vnd.github.raw+json"
+        return httpx2.Response(200, content=b"x" * (MAX_README_BYTES * 3))
+
+    found = run(GitHubHost(http(handler)).readme(TOKEN, RemoteRef("repository", "ada/app"), None))
+
+    assert found is not None and len(found) == MAX_README_BYTES + 1
+
+
+def test_a_missing_readme_is_none() -> None:
+    host = GitHubHost(http(lambda _: httpx2.Response(404)))
+
+    assert run(host.readme(TOKEN, RemoteRef("repository", "ada/app"), None)) is None
+
+
+def test_bitbucket_reads_the_readme_on_the_branch() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert request.url.raw_path == b"/2.0/repositories/team/site/src/feature%2Fdocs/README.md"
+        return httpx2.Response(200, content=b"# Site\n")
+
+    host = BitbucketHost(http(handler))
+    credentials = HostCredentials("secret-token", "ada@example.com")
+    ref = RemoteRef("repository", "team/site")
+
+    assert run(host.readme(credentials, ref, "feature/docs")) == b"# Site\n"
+    assert run(host.readme(credentials, ref, "../../user")) is None
+    assert run(host.readme(credentials, ref, None)) is None
+
+
+def test_hugging_face_reads_the_card_without_its_metadata() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert request.url.path == "/spaces/lab/demo/resolve/main/README.md"
+        return httpx2.Response(200, content=b"---\ntitle: Demo\nsdk: gradio\n---\n\n# Demo\n")
+
+    found = run(HuggingFaceHost(http(handler)).readme(TOKEN, RemoteRef("space", "lab/demo"), None))
+
+    assert found == b"# Demo\n"
+    assert without_front_matter(b"# No metadata\n") == b"# No metadata\n"
+    assert without_front_matter(b"---\nunclosed\n") == b"---\nunclosed\n"

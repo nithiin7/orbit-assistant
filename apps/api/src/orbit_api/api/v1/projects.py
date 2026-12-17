@@ -12,6 +12,7 @@ from orbit_api.api.auth import WorkspaceDep
 from orbit_api.api.dependencies import (
     LocalProjectServiceDep,
     ProjectServiceDep,
+    ReadmeServiceDep,
     RemoteProjectServiceDep,
 )
 from orbit_api.schemas.projects import (
@@ -29,6 +30,7 @@ from orbit_api.schemas.projects import (
     LocalRepositoriesResponse,
     LocalRepositoryResponse,
     ProjectGitStatsResponse,
+    ProjectReadmeResponse,
     ProjectResponse,
     ProjectsResponse,
     ScanLocalProjectsRequest,
@@ -48,6 +50,7 @@ from orbit_api.services.projects.models import (
     LocalAccessOffError,
     MilestoneNotFoundError,
     NoLocalFolderError,
+    NoReadmeError,
     NoRemoteError,
     NotARepositoryError,
     OutsideRootsError,
@@ -119,6 +122,8 @@ def _errors() -> Generator[None]:
             "This server can't store tokens. Set ORBIT_INTEGRATIONS_SECRET_KEY, or reconnect "
             "the account if the key changed.",
         ) from None
+    except NoReadmeError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No README found.") from None
     except NoRemoteError:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "This project wasn't imported from a code host."
@@ -450,3 +455,17 @@ async def sync_remote(
     if the project wasn't imported from a code host."""
     with _errors():
         return ProjectResponse.of(await remote.sync(workspace.id, project_id))
+
+
+@router.get(
+    "/{project_id}/readme",
+    summary="Get a project's README",
+    responses={**_HOSTS, 404: {"description": "The project or its README isn't there."}},
+)
+async def get_readme(
+    project_id: ProjectId, workspace: WorkspaceDep, readmes: ReadmeServiceDep
+) -> ProjectReadmeResponse:
+    """From the project's folder on this computer when it has an allowed one with a README,
+    otherwise from the code host it was imported from. At most 256 KB; nothing is stored."""
+    with _errors():
+        return ProjectReadmeResponse.of(await readmes.readme(workspace.id, project_id))

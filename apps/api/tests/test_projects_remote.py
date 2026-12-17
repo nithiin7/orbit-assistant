@@ -68,6 +68,8 @@ class FakeHost:
         self.repos: dict[str, RemoteRepository] = {}
         self.failure: Exception | None = None
         self.seen: list[HostCredentials] = []
+        self.readmes: dict[str, bytes] = {}
+        self.readme_branches: list[str | None] = []
 
     def _check(self, credentials: HostCredentials) -> None:
         self.seen.append(credentials)
@@ -89,6 +91,13 @@ class FakeHost:
         if ref.full_name not in self.repos:
             raise HostNotFoundError
         return self.repos[ref.full_name]
+
+    async def readme(
+        self, credentials: HostCredentials, ref: RemoteRef, branch: str | None
+    ) -> bytes | None:
+        self._check(credentials)
+        self.readme_branches.append(branch)
+        return self.readmes.get(ref.full_name)
 
 
 class FakeHosts:
@@ -401,3 +410,57 @@ def test_the_worker_refreshes_stale_remotes(
 
     send(client, "DELETE", f"{ws}/hosts/github", ada, None, 204)
     assert asyncio.run(run(now + timedelta(hours=20))) == 0  # No account: left alone.
+
+
+# READMEs
+
+
+def test_reads_the_readme_from_the_host(
+    client: TestClient, ws: str, ada: Headers, github: FakeHost
+) -> None:
+    github.repos["ada/app"] = repo("ada/app")
+    github.readmes["ada/app"] = "# App\n\nFrom GitHub \u2728\n".encode()
+    connect(client, ws, ada)
+    project = import_repos(client, ws, ada, "ada/app")[0]
+
+    readme = send(client, "GET", f"{ws}/{project['id']}/readme", ada, None, 200)
+
+    assert readme == {
+        "source": "host",
+        "name": "README.md",
+        "content": "# App\n\nFrom GitHub \u2728\n",
+        "truncated": False,
+        "html_url": "https://example.com/ada/app",
+    }
+    assert github.readme_branches == ["main"]
+
+
+def test_readme_errors_from_the_host(
+    client: TestClient, ws: str, ada: Headers, github: FakeHost
+) -> None:
+    github.repos["ada/app"] = repo("ada/app")
+    connect(client, ws, ada)
+    project = import_repos(client, ws, ada, "ada/app")[0]
+    url = f"{ws}/{project['id']}/readme"
+
+    send(client, "GET", url, ada, None, 404)  # The repository has none.
+    github.failure = HostUnavailableError()
+    send(client, "GET", url, ada, None, 502)
+    github.failure = None
+    send(client, "DELETE", f"{ws}/hosts/github", ada, None, 204)
+    send(client, "GET", url, ada, None, 409)
+
+
+def test_another_workspace_cant_read_the_readme(
+    client: TestClient, ws: str, ada: Headers, github: FakeHost
+) -> None:
+    github.repos["ada/app"] = repo("ada/app")
+    github.readmes["ada/app"] = b"# Private plans\n"
+    connect(client, ws, ada)
+    project = import_repos(client, ws, ada, "ada/app")[0]
+    grace = bearer(sign_up(client, email="grace@example.com", display_name="Grace"))
+
+    response = client.get(f"{projects_url(client, grace)}/{project['id']}/readme", headers=grace)
+
+    assert response.status_code == 404
+    assert "Private plans" not in response.text

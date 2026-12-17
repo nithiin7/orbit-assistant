@@ -251,3 +251,60 @@ def test_cloud_mode_allows_no_folders_by_default(migrated_settings: Settings) ->
 )
 def test_cleans_remote_addresses(remote: str | None, cleaned: str | None) -> None:
     assert clean_remote(remote) == cleaned
+
+
+def test_reads_the_readme_from_the_folder(
+    client: TestClient, ws: str, ada: Headers, code: Path, tmp_path: Path
+) -> None:
+    app = make_repo(code / "app", files={"README.md": "# App\n\nHello.\n"})
+    project = send(client, "POST", f"{ws}/local/import", ada, {"folders": [str(app)]}, 201)[
+        "projects"
+    ][0]
+
+    readme = send(client, "GET", f"{ws}/{project['id']}/readme", ada, None, 200)
+
+    assert readme == {
+        "source": "folder",
+        "name": "README.md",
+        "content": "# App\n\nHello.\n",
+        "truncated": False,
+        "html_url": None,
+    }
+
+
+def test_a_long_readme_is_cut_at_a_line(
+    client: TestClient, ws: str, ada: Headers, code: Path
+) -> None:
+    line = "x" * 99 + "\n"
+    app = make_repo(code / "app", files={"README.md": line * 3000})
+    project = send(client, "POST", ws, ada, {"name": "App", "local_path": str(app)}, 201)
+
+    readme = send(client, "GET", f"{ws}/{project['id']}/readme", ada, None, 200)
+
+    assert readme["truncated"] is True
+    assert readme["content"].endswith("x")
+    assert len(readme["content"]) <= 256 * 1024
+
+
+def test_a_readme_linking_outside_the_folders_is_not_read(
+    client: TestClient, ws: str, ada: Headers, code: Path, tmp_path: Path
+) -> None:
+    secret = tmp_path / "secret.md"
+    secret.write_text("private\n")
+    app = make_repo(code / "app", files={"notes.txt": "hi"})
+    (app / "README.md").symlink_to(secret)
+    project = send(client, "POST", ws, ada, {"name": "App", "local_path": str(app)}, 201)
+
+    response = client.get(f"{ws}/{project['id']}/readme", headers=ada)
+
+    assert response.status_code == 404
+    assert "private" not in response.text
+
+
+def test_no_readme_is_404(client: TestClient, ws: str, ada: Headers, code: Path) -> None:
+    (code / "plain").mkdir()
+    plain = send(client, "POST", ws, ada, {"name": "Plain", "local_path": str(code / "plain")}, 201)
+    bare = send(client, "POST", ws, ada, {"name": "Bare"}, 201)
+
+    send(client, "GET", f"{ws}/{plain['id']}/readme", ada, None, 404)
+    send(client, "GET", f"{ws}/{bare['id']}/readme", ada, None, 404)

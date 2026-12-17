@@ -36,11 +36,13 @@ from orbit_api.services.projects.models import (
     Project,
     ProjectDraft,
     ProjectRemote,
+    Readme,
     RemoteKind,
     RemoteRef,
     RemoteRepository,
     SyncError,
     UsernameRequiredError,
+    readme_text,
 )
 from orbit_api.services.projects.service import ProjectService
 from orbit_api.services.transactions import Transaction
@@ -58,6 +60,13 @@ class CodeHostClient(Protocol):
 
     async def repository(self, credentials: HostCredentials, ref: RemoteRef) -> RemoteRepository:
         """One repository as it is now, with its numbers."""
+        ...
+
+    async def readme(
+        self, credentials: HostCredentials, ref: RemoteRef, branch: str | None
+    ) -> bytes | None:
+        """The start of the README on `branch` (or the default one), at most
+        `MAX_README_BYTES + 1` bytes; `None` without one."""
         ...
 
 
@@ -215,6 +224,26 @@ class RemoteProjectService:
         await self._remotes.put_remote(workspace_id, project_id, remote)
         await self._transaction.commit()
         return await self._projects.get(workspace_id, project_id)
+
+    async def readme(self, project: Project) -> Readme | None:
+        """The README of the repository the project was imported from, if it has one."""
+        remote = project.remote
+        if remote is None:
+            return None
+        credentials = await self._credentials(project.workspace_id, remote.host)
+        data = await self._hosts.client(remote.host).readme(
+            credentials, RemoteRef(remote.kind, remote.full_name), remote.default_branch
+        )
+        if data is None:
+            return None
+        content, truncated = readme_text(data)
+        return Readme(
+            source="host",
+            name="README.md",
+            content=content,
+            truncated=truncated,
+            html_url=remote.html_url,
+        )
 
     async def _credentials(self, workspace_id: uuid.UUID, host: CodeHost) -> HostCredentials:
         found = await self._accounts.get(workspace_id, host)

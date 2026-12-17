@@ -156,6 +156,7 @@ export type LocalRepositories = Schemas["LocalRepositoriesResponse"];
 export type ImportLocalProjectsRequest = Schemas["ImportLocalProjectsRequest"];
 export type ProjectGitStats = Schemas["ProjectGitStatsResponse"];
 export type ProjectRemote = Schemas["ProjectRemoteResponse"];
+export type ProjectReadme = Schemas["ProjectReadmeResponse"];
 export type RemoteMetric = Schemas["RemoteMetricResponse"];
 export type CodeHost = ProjectRemote["host"];
 export type RemoteKind = ProjectRemote["kind"];

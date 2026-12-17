@@ -360,3 +360,41 @@ class NoRemoteError(Exception):
 
 class UsernameRequiredError(Exception):
     """Bitbucket tokens need the Atlassian account email they belong to."""
+
+
+# READMEs
+
+ReadmeSource = Literal["folder", "host"]
+# The most of a README read; longer ones are cut at a line break.
+MAX_README_BYTES = 256 * 1024
+# Looked for in this order in a project's folder.
+README_NAMES = ("README.md", "readme.md", "Readme.md", "README.markdown", "README.MD", "README")
+
+
+@dataclass(frozen=True, slots=True)
+class Readme:
+    """A project's README, read on request; nothing is stored."""
+
+    source: ReadmeSource
+    # The file's name in the folder, or `README.md` from a host.
+    name: str
+    # Markdown, as written.
+    content: str
+    truncated: bool
+    # Its page on the host, when read from one.
+    html_url: str | None = None
+
+
+class NoReadmeError(Exception):
+    """Neither the project's folder nor its code host has a README."""
+
+
+def readme_text(data: bytes) -> tuple[str, bool]:
+    """README bytes as text, cut at the last line break within `MAX_README_BYTES`."""
+    truncated = len(data) > MAX_README_BYTES
+    if truncated:
+        data = data[:MAX_README_BYTES]
+        cut = data.rfind(b"\n")
+        if cut > 0:
+            data = data[:cut]
+    return data.decode("utf-8", errors="replace"), truncated
