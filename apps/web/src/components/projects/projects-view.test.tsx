@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
-import { hostRepository, project, projectLink } from "@/test/projects";
+import { hostRepository, milestone, project, projectLink } from "@/test/projects";
 import { renderSignedIn } from "@/test/session";
 
 import { ProjectsPanel } from "./projects-view";
@@ -87,6 +87,7 @@ describe("ProjectsPanel", () => {
   });
 
   it("lists projects with their quick links, searches, and stars them", async () => {
+    search = new URLSearchParams("view=all");
     const user = userEvent.setup();
     const changes: unknown[] = [];
     mockApi({
@@ -128,6 +129,86 @@ describe("ProjectsPanel", () => {
 
     await user.click(screen.getByRole("button", { name: "Favourite Model" }));
     await vi.waitFor(() => expect(changes).toEqual([{ favorite: true }]));
+  });
+
+  it("opens on an overview of progress, milestones, favourites, and code", async () => {
+    mockApi({
+      ...session,
+      [`GET ${PROJECTS}`]: json({
+        projects: [
+          project({
+            id: "a",
+            name: "Blog",
+            favorite: true,
+            repo_url: "git@github.com:me/blog.git",
+            milestones: [
+              milestone({ id: "m1", title: "Launch", due_on: "2020-01-01" }),
+              milestone({ id: "m2", title: "Draft", done_at: "2026-12-01T00:00:00Z" }),
+            ],
+          }),
+          project({ id: "b", name: "Model", status: "paused", local_path: "/Users/me/model" }),
+          project({ id: "c", name: "Old", status: "archived" }),
+        ],
+      }),
+    });
+
+    await renderSignedIn(<ProjectsPanel />);
+
+    expect(await screen.findByRole("heading", { name: "1 milestone overdue" })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Overall progress" })).toHaveAttribute(
+      "aria-valuenow",
+      "50",
+    );
+    expect(screen.getByRole("link", { name: /Paused\s*1/ })).toHaveAttribute(
+      "href",
+      "/projects?view=paused",
+    );
+    const upcoming = screen.getByRole("region", { name: "Coming up" });
+    expect(within(upcoming).getByRole("link", { name: /Launch/ })).toHaveAttribute(
+      "href",
+      "/projects/a?view=milestones",
+    );
+    expect(within(upcoming).getByText(/Overdue/)).toBeInTheDocument();
+    const favourites = screen.getByRole("region", { name: "Favourites" });
+    expect(within(favourites).getByRole("link", { name: /Blog/ })).toHaveAttribute(
+      "href",
+      "/projects/a",
+    );
+    const code = screen.getByRole("region", { name: "Where the code lives" });
+    expect(within(code).getByText("Git repositories").nextSibling).toHaveTextContent("1");
+    expect(within(code).getByText("Only on this computer").nextSibling).toHaveTextContent("1");
+    expect(screen.queryByRole("searchbox", { name: "Search projects" })).not.toBeInTheDocument();
+  });
+
+  it("orders projects by name, and by the order chosen", async () => {
+    search = new URLSearchParams("view=all");
+    const user = userEvent.setup();
+    mockApi({
+      ...session,
+      [`GET ${PROJECTS}`]: json({
+        projects: [
+          project({ id: "z", name: "Zebra", favorite: true, created_at: "2026-12-01T00:00:00Z" }),
+          project({ id: "a", name: "apple", created_at: "2026-12-03T00:00:00Z" }),
+          project({ id: "m", name: "Mango", created_at: "2026-12-02T00:00:00Z" }),
+        ],
+      }),
+    });
+
+    await renderSignedIn(<ProjectsPanel />);
+
+    const names = () =>
+      screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+    await screen.findByRole("link", { name: "Zebra" });
+    expect(names()).toEqual(["apple", "Mango", "Zebra"]);
+
+    const sort = screen.getByRole("combobox", { name: "Sort by" });
+    await user.click(sort);
+    await user.click(await screen.findByRole("option", { name: "Favourites first" }));
+    expect(names()).toEqual(["Zebra", "apple", "Mango"]);
+
+    await user.click(sort);
+    await user.click(await screen.findByRole("option", { name: "Newest first" }));
+    expect(names()).toEqual(["apple", "Mango", "Zebra"]);
   });
 
   it("shows archived projects in their own view", async () => {

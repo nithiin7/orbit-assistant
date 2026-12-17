@@ -11,14 +11,19 @@ import {
   isRepoUrl,
   linkService,
   metricLabel,
+  projectInitials,
   projectProgress,
   projectsHref,
   projectsInView,
+  projectSource,
+  projectsOverview,
+  projectsViewHref,
   projectValues,
   repoHost,
   repoName,
   repoWebUrl,
   searchProjects,
+  sortProjects,
   suggestRepositoryName,
   syncErrorMessage,
   timeAgo,
@@ -186,5 +191,96 @@ describe("creating repositories", () => {
     await expect(
       createRepositorySchema("github").isValid({ ...values, name: "a/b" }),
     ).resolves.toBe(false);
+  });
+});
+
+describe("sortProjects", () => {
+  const list = [
+    project({ id: "1", name: "project 10", created_at: "2026-12-01T00:00:00Z" }),
+    project({ id: "2", name: "Éclair", favorite: true, created_at: "2026-12-03T00:00:00Z" }),
+    project({ id: "3", name: "project 9", created_at: "2026-12-02T00:00:00Z" }),
+    project({ id: "4", name: "apple", created_at: "2026-12-01T00:00:00Z" }),
+  ];
+  const names = (sorted: ReturnType<typeof sortProjects>) => sorted.map((entry) => entry.name);
+
+  it("orders by name ignoring case and accents, numbers by value", () => {
+    expect(names(sortProjects(list, "name"))).toEqual([
+      "apple",
+      "Éclair",
+      "project 9",
+      "project 10",
+    ]);
+    expect(names(sortProjects(list, "name-desc"))).toEqual([
+      "project 10",
+      "project 9",
+      "Éclair",
+      "apple",
+    ]);
+  });
+
+  it("puts favourites or the newest first, then by name", () => {
+    expect(names(sortProjects(list, "favorites"))).toEqual([
+      "Éclair",
+      "apple",
+      "project 9",
+      "project 10",
+    ]);
+    expect(names(sortProjects(list, "newest"))).toEqual([
+      "Éclair",
+      "project 9",
+      "apple",
+      "project 10",
+    ]);
+  });
+});
+
+describe("project logos", () => {
+  it("uses the first letters of the first two words", () => {
+    expect(projectInitials("orbit assistant app")).toBe("OA");
+    expect(projectInitials("my-next_site")).toBe("MN");
+    expect(projectInitials("Orbit")).toBe("O");
+    expect(projectInitials("   ")).toBe("?");
+  });
+
+  it("badges where the code lives", () => {
+    expect(projectSource(project({ repo_url: "git@github.com:me/app.git" }))).toBe("repository");
+    expect(projectSource(project({ repo_url: "https://huggingface.co/me/model" }))).toBe(
+      "huggingface",
+    );
+    expect(projectSource(project({ local_path: "/Users/me/app" }))).toBe("folder");
+    expect(projectSource(project())).toBeNull();
+  });
+});
+
+describe("projectsOverview", () => {
+  it("counts, sums progress, and lists what's coming up", () => {
+    const overview = projectsOverview(
+      [
+        project({
+          id: "a",
+          name: "B",
+          favorite: true,
+          task_total: 2,
+          task_done: 1,
+          milestones: [
+            milestone({ id: "m1", due_on: "2026-12-20" }),
+            milestone({ id: "m2", due_on: "2026-12-10" }),
+            milestone({ id: "m3", due_on: null }),
+          ],
+        }),
+        project({ id: "b", name: "A", status: "paused" }),
+        project({ id: "c", name: "C", status: "archived", favorite: true }),
+      ],
+      "2026-12-17",
+    );
+    expect(overview.counts).toEqual({ open: 2, active: 1, paused: 1, archived: 1, favorites: 2 });
+    expect(overview.progress).toEqual({ done: 1, total: 5, percent: 20 });
+    expect(overview.upcoming.map((entry) => [entry.milestone.id, entry.overdue])).toEqual([
+      ["m2", true],
+      ["m1", false],
+    ]);
+    expect(overview.favorites.map((entry) => entry.name)).toEqual(["B", "C"]);
+    expect(projectsViewHref("overview")).toBe("/projects");
+    expect(projectsViewHref("paused")).toBe("/projects?view=paused");
   });
 });

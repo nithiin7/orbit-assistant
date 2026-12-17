@@ -11,6 +11,7 @@ import {
   FolderDown,
   FolderGit2,
   Globe,
+  Info,
   LayoutGrid,
   Link2,
   type LucideIcon,
@@ -19,6 +20,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -30,6 +32,7 @@ import { FormAlert } from "@/components/form-field";
 import { RelatedRecords } from "@/components/links/related-records";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
 import { Menu } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProject, useProjectMutations } from "@/hooks/use-projects";
@@ -69,7 +72,10 @@ import {
   OpenInEditor,
   ProgressBar,
   ProjectTile,
+  type ProjectTone,
   SERVICE_ICONS,
+  SERVICE_TONES,
+  TONE_TEXT,
 } from "./project-parts";
 import { RemoteCard } from "./project-remote";
 
@@ -78,6 +84,13 @@ const VIEW_ICONS: Record<ProjectView, LucideIcon> = {
   docs: BookOpen,
   milestones: MilestoneIcon,
   related: Link2,
+};
+
+const VIEW_TONES: Record<ProjectView, ProjectTone> = {
+  overview: "blue",
+  docs: "teal",
+  milestones: "amber",
+  related: "violet",
 };
 
 /** One project's page for the active workspace. */
@@ -433,7 +446,7 @@ function OverviewView({
         <LinksCard project={project} actions={linkActions} />
       </div>
       <div className="grid gap-6">
-        <Card title="Progress">
+        <Card title="Progress" icon={TrendingUp} tone="green">
           <ProgressBar progress={progress} label="Project progress" />
           <p className="text-sm text-muted-foreground">
             {next ? (
@@ -452,7 +465,7 @@ function OverviewView({
             Milestones
           </Button>
         </Card>
-        <Card title="About">
+        <Card title="About" icon={Info} tone="slate">
           {project.description ? (
             <p className="text-sm whitespace-pre-line">{project.description}</p>
           ) : (
@@ -475,17 +488,24 @@ function OverviewView({
 
 function Card({
   title,
+  icon,
+  tone,
   action,
   children,
 }: {
   title: string;
+  icon: LucideIcon;
+  tone: IconChipTone;
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-elevation-1">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-semibold">{title}</h3>
+        <h3 className="flex items-center gap-2.5 font-semibold">
+          <IconChip icon={icon} tone={tone} />
+          {title}
+        </h3>
         {action}
       </div>
       {children}
@@ -509,7 +529,7 @@ function CodeCard({
   const { repo_url: repoUrl, local_path: localPath } = project;
   if (!repoUrl && !localPath) {
     return (
-      <Card title="Code">
+      <Card title="Code" icon={FolderGit2} tone="violet">
         <p className="text-sm text-muted-foreground">
           Add the repository and the folder it lives in to clone it or open it in your editor from
           here.
@@ -531,7 +551,7 @@ function CodeCard({
   }
 
   return (
-    <Card title="Code">
+    <Card title="Code" icon={FolderGit2} tone="violet">
       {repoUrl ? (
         <div className="space-y-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -596,6 +616,8 @@ function LinksCard({ project, actions }: { project: Project; actions: LinkAction
   return (
     <Card
       title="Quick links"
+      icon={Link2}
+      tone="blue"
       action={
         <Button variant="ghost" size="sm" onClick={actions.add}>
           <Plus aria-hidden="true" />
@@ -607,13 +629,14 @@ function LinksCard({ project, actions }: { project: Project; actions: LinkAction
         <ul className="grid gap-2 @2xl/project:grid-cols-2">
           {project.homepage_url ? (
             <li>
-              <LinkRow icon={Globe} label="Live site" url={project.homepage_url} />
+              <LinkRow icon={Globe} tone="teal" label="Live site" url={project.homepage_url} />
             </li>
           ) : null}
           {project.links.map((link) => (
             <li key={link.id}>
               <LinkRow
                 icon={SERVICE_ICONS[linkService(link.url).service]}
+                tone={SERVICE_TONES[linkService(link.url).service]}
                 label={link.label}
                 url={link.url}
                 menu={
@@ -658,12 +681,14 @@ function LinksCard({ project, actions }: { project: Project; actions: LinkAction
 }
 
 function LinkRow({
-  icon: Icon,
+  icon,
+  tone,
   label,
   url,
   menu,
 }: {
   icon: LucideIcon;
+  tone: ProjectTone;
   label: string;
   url: string;
   menu?: ReactNode;
@@ -676,9 +701,7 @@ function LinkRow({
         rel="noopener noreferrer"
         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
-          <Icon className="size-4" aria-hidden="true" />
-        </span>
+        <IconChip icon={icon} tone={tone} className="rounded-lg" />
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{label}</span>
           <span className="block truncate text-xs text-muted-foreground">
@@ -794,7 +817,7 @@ function Cover({ project, actions }: { project: Project; actions: ReactNode }) {
     >
       <div className="flex flex-col gap-4 @3xl/project:flex-row @3xl/project:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-4">
-          <ProjectTile name={project.name} color={project.color} size="lg" />
+          <ProjectTile project={project} size="lg" />
           <div className="min-w-0 space-y-1">
             <h1 className="truncate text-2xl font-semibold tracking-tight @3xl/project:text-3xl">
               {project.name}
@@ -896,7 +919,10 @@ function ProjectNav({
                     : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground @5xl/project:bg-transparent",
                 )}
               >
-                <Icon className="size-4" aria-hidden="true" />
+                <Icon
+                  className={cn("size-4", !selected && TONE_TEXT[VIEW_TONES[option.value]])}
+                  aria-hidden="true"
+                />
                 <span className="flex-1 text-left">{option.label}</span>
                 {count !== undefined && count > 0 ? (
                   <span className="text-xs tabular-nums opacity-70">{count}</span>
