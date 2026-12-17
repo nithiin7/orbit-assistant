@@ -398,3 +398,52 @@ def readme_text(data: bytes) -> tuple[str, bool]:
         if cut > 0:
             data = data[:cut]
     return data.decode("utf-8", errors="replace"), truncated
+
+
+# Creating and cloning
+
+# A new repository's name, and an owner (organization, Bitbucket workspace) to create it under.
+REPOSITORY_NAME = re.compile(r"^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$")
+MAX_CLONE_SECONDS = 300
+SpaceSdk = Literal["gradio", "streamlit", "docker", "static"]
+
+
+@dataclass(frozen=True, slots=True)
+class NewRepository:
+    kind: RemoteKind
+    name: str
+    description: str = ""
+    private: bool = True
+    # An organization (GitHub, Hugging Face) or workspace (Bitbucket, required); `None` for the
+    # account itself.
+    owner: str | None = None
+    # Hugging Face Spaces only.
+    sdk: SpaceSdk | None = None
+
+
+class NameTakenError(Exception):
+    """The host refused the new repository: the name is taken or not allowed there."""
+
+
+class OwnerRequiredError(Exception):
+    """Bitbucket creates repositories in a workspace, which must be named."""
+
+
+class AlreadyHasRemoteError(Exception):
+    """The project is already linked to a code host repository."""
+
+
+class NoRepositoryError(Exception):
+    """The project has no repository address to clone."""
+
+
+class AlreadyHasFolderError(Exception):
+    """The project already has a folder on this computer."""
+
+
+class TargetExistsError(Exception):
+    """Something already exists where the clone would go."""
+
+
+class CloneFailedError(Exception):
+    """Git couldn't clone: no access, no such repository, or no network."""

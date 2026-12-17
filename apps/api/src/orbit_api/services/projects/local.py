@@ -28,16 +28,21 @@ from orbit_api.services.projects.models import (
     MAX_SCAN_RESULTS,
     MAX_URL_LENGTH,
     README_NAMES,
+    REPOSITORY_NAME,
+    AlreadyHasFolderError,
     GitStats,
     GitUnavailableError,
     LocalAccessOffError,
     LocalRepository,
     NoLocalFolderError,
+    NoRepositoryError,
     NotARepositoryError,
     OutsideRootsError,
     Project,
+    ProjectChanges,
     ProjectDraft,
     Readme,
+    TargetExistsError,
     readme_text,
 )
 from orbit_api.services.projects.service import ProjectService
@@ -59,6 +64,8 @@ class GitInspector(Protocol):
     async def origin(self, path: Path) -> str | None: ...
 
     async def stats(self, path: Path, now: datetime) -> GitStats: ...
+
+    async def clone(self, url: str, target: Path) -> None: ...
 
 
 class LocalProjectService:
@@ -136,6 +143,33 @@ class LocalProjectService:
         self._require_git()
         return await self._git.stats(path, self._clock())
 
+    async def clone(
+        self, workspace_id: uuid.UUID, project_id: uuid.UUID, folder: str, name: str | None
+    ) -> Project:
+        """Clone the project's repository into a new folder `name` (its repository's name by
+        default) inside `folder`, with the person's own git credentials, and make that the
+        project's folder."""
+        project = await self._projects.get(workspace_id, project_id)
+        if project.local_path is not None:
+            raise AlreadyHasFolderError
+        url = project.repo_url
+        if url is None or not (url.startswith("https://") or _SSH_REMOTE.match(url)):
+            raise NoRepositoryError
+        parent = self._allowed(folder)
+        self._require_git()
+        target_name = name or _repository_name(url)
+        if not REPOSITORY_NAME.match(target_name):
+            raise OutsideRootsError
+        target = parent / target_name
+        if len(str(target)) > MAX_PATH_LENGTH:
+            raise OutsideRootsError
+        if target.exists() or target.is_symlink():
+            raise TargetExistsError
+        await self._git.clone(url, target)
+        return await self._projects.update(
+            workspace_id, project_id, ProjectChanges(local_path=str(target))
+        )
+
     async def readme(self, project: Project) -> Readme | None:
         """The README in the project's folder, if it has an allowed folder with one."""
         if project.local_path is None:
@@ -211,6 +245,13 @@ def clean_remote(url: str | None) -> str | None:
         return None
     netloc = host if port is None else f"{host}:{port}"
     return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
+
+
+def _repository_name(url: str) -> str:
+    """The last part of a repository address, without `.git`: `app` for
+    `git@github.com:ada/app.git`."""
+    tail = url.rstrip("/").replace(":", "/").rsplit("/", 1)[-1]
+    return tail.removesuffix(".git") or "project"
 
 
 def _read_start(path: Path) -> bytes | None:

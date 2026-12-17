@@ -23,6 +23,8 @@ from orbit_api.services.projects.models import (
     HostCredentials,
     HostNotFoundError,
     HostUnavailableError,
+    NameTakenError,
+    NewRepository,
     RemoteKind,
     RemoteMetric,
     RemoteRef,
@@ -81,6 +83,25 @@ class HuggingFaceHost:
         if found is None:
             raise HostNotFoundError
         return found
+
+    async def create_repository(
+        self, credentials: HostCredentials, new: NewRepository
+    ) -> RemoteRepository:
+        if new.kind == "repository":
+            raise NameTakenError
+        body: dict[str, object] = {"type": new.kind, "name": new.name, "private": new.private}
+        if new.owner:
+            body["organization"] = new.owner
+        if new.kind == "space":
+            body["sdk"] = new.sdk or "static"
+        await self._http.post(
+            self._base,
+            f"{self._base}/api/repos/create",
+            headers={"Authorization": f"Bearer {credentials.token}"},
+            body=body,
+        )
+        owner = new.owner or (await self._whoami(credentials))[0]
+        return await self.repository(credentials, RemoteRef(new.kind, f"{owner}/{new.name}"))
 
     async def readme(
         self, credentials: HostCredentials, ref: RemoteRef, branch: str | None

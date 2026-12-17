@@ -24,6 +24,8 @@ from orbit_api.services.projects.models import (
     MAX_TAG_LENGTH,
     MAX_TAGS,
     MAX_URL_LENGTH,
+    REPOSITORY_NAME,
+    AlreadyHasRemoteError,
     CodeHost,
     HostAccount,
     HostAuthError,
@@ -32,8 +34,12 @@ from orbit_api.services.projects.models import (
     HostNotFoundError,
     HostUnavailableError,
     ListedRepository,
+    NameTakenError,
+    NewRepository,
     NoRemoteError,
+    OwnerRequiredError,
     Project,
+    ProjectChanges,
     ProjectDraft,
     ProjectRemote,
     Readme,
@@ -60,6 +66,12 @@ class CodeHostClient(Protocol):
 
     async def repository(self, credentials: HostCredentials, ref: RemoteRef) -> RemoteRepository:
         """One repository as it is now, with its numbers."""
+        ...
+
+    async def create_repository(
+        self, credentials: HostCredentials, new: NewRepository
+    ) -> RemoteRepository:
+        """Create an empty repository and return it. Needs a token allowed to create them."""
         ...
 
     async def readme(
@@ -102,6 +114,12 @@ class RemoteStore(Protocol):
     async def imported(
         self, workspace_id: uuid.UUID, host: CodeHost
     ) -> dict[tuple[RemoteKind, str], uuid.UUID]: ...
+
+    async def add_remote(
+        self, workspace_id: uuid.UUID, project_id: uuid.UUID, remote: ProjectRemote
+    ) -> None:
+        """Link an existing project without a remote to one; doesn't commit."""
+        ...
 
 
 class RemoteProjectService:
@@ -194,6 +212,40 @@ class RemoteProjectService:
         return [
             await self._projects.add(workspace_id, _draft(repository, now)) for repository in chosen
         ]
+
+    # Creating
+
+    async def create_repository(
+        self,
+        workspace_id: uuid.UUID,
+        host: CodeHost,
+        new: NewRepository,
+        project_id: uuid.UUID | None = None,
+    ) -> Project:
+        """Create an empty repository on `host`, then link it: to the project `project_id`
+        (which must not have a remote yet; its repository address is set) or to a new project
+        named after it. Only ever run on a person's request, never by the agent."""
+        if host == "bitbucket" and not new.owner:
+            raise OwnerRequiredError
+        # Both go into the host's API path.
+        if not REPOSITORY_NAME.match(new.name) or (
+            new.owner is not None and not REPOSITORY_NAME.match(new.owner)
+        ):
+            raise NameTakenError
+        existing = None
+        if project_id is not None:
+            existing = await self._projects.get(workspace_id, project_id)
+            if existing.remote is not None:
+                raise AlreadyHasRemoteError
+        credentials = await self._credentials(workspace_id, host)
+        created = await self._hosts.client(host).create_repository(credentials, new)
+        now = self._clock()
+        if existing is None:
+            return await self._projects.add(workspace_id, _draft(created, now))
+        await self._remotes.add_remote(workspace_id, existing.id, _remote(created, now))
+        return await self._projects.update(
+            workspace_id, existing.id, ProjectChanges(repo_url=created.html_url)
+        )
 
     # Refreshing
 
