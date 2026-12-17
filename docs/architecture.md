@@ -2350,6 +2350,59 @@ searched or shown).
 No contact import (vCard, Google), photos, payment requests or reminders about money, or currency
 conversion. Calendar dates aren't exported to `.ics`; the agent can add people but not read them.
 
+## Projects
+
+`/projects` (Collections): things being built, each with its repository, the folder it lives in
+on this computer, a live site, quick links (deployments, analytics, CMS…), milestones, and the
+tasks, notes, and documents linked to it. Workspace-wide, like Trips. Phase 1 of five; later
+phases add local folder import with git stats, GitHub/Bitbucket/Hugging Face import with
+read-only personal tokens, README and Mermaid docs, and creating remote repositories.
+
+### Data
+
+Migration `0065`, three new tables (RLS on PostgreSQL), and `project_id` on `record_links`.
+
+- `projects`: name, description, status (`active`, `paused`, `archived`), favourite, colour (the
+  eight list colours), tags (JSON, at most 10 of 30 characters, duplicates ignoring case
+  dropped), and optional `repo_url` (a web address or an SSH remote such as
+  `git@github.com:me/app.git`), `local_path` (absolute: `/…` or `C:\…`), and `homepage_url`.
+  Unique `(id, workspace_id)` for the children's composite keys. At most 500 per workspace.
+- `project_links`: label and `http(s)` URL, `position` in the order added. At most 30 per project.
+- `project_milestones`: title, optional due day, `done_at` (set by the API when ticked),
+  `position`. At most 100 per project.
+- `record_links.project_id` makes a project a link subject. On SQLite this rebuilds
+  `record_links` in batch mode with foreign keys off; nothing references it.
+
+### API
+
+`/workspaces/{id}/projects`: list (favourites first, then by name), create, get, patch (null
+clears the repository, folder, or homepage), delete (links, milestones, and record links go; the
+tasks, notes, and documents stay). `…/{project}/links` and `…/{project}/milestones`: create,
+patch (`done` ticks a milestone), delete. Every response is the whole project, with its links,
+milestones, and `task_total`/`task_done` counted from linked tasks.
+
+### Web
+
+List page with a side rail (All, which leaves out archived projects, Favourites, Active, Paused,
+Archived), search, and cards showing progress (milestones and linked tasks done), an "Open in"
+menu, the live site, and the first quick links. The detail page's rail has Overview (code card
+with the repository link, copyable `git clone` command, and Clone in VS Code or Cursor; quick
+links with an icon for the recognised service), Milestones, and Docs & tasks (the Related
+list). Editors open through their URL handlers, `vscode://file/<path>` and
+`vscode://vscode.git/clone?url=…` (and the `cursor://` equivalents): the browser hands them to
+the editor, and the API never runs anything. Project queries count as summary queries, so any
+change (such as completing a linked task) refreshes progress.
+
+### Backup and search
+
+Module `projects`: all three tables, JSON/CSV; record links stay under People. Universal search:
+name and description; archived projects are inactive.
+
+### Limitations
+
+No import from local folders or code hosts yet, no repository stats, no server-side cloning,
+and no reordering of links or milestones (they keep the order they were added in).
+
 ## Garage
 
 `/garage` (Collections): your vehicles, their papers and renewals, services, and fuel. Per
@@ -3052,13 +3105,14 @@ semantic `RankingStrategy`, or a provider merging AI hits into `UniversalHit`, w
 
 ## Links between modules
 
-A task, note, or document can be related to a person, a place, a savings goal, or a trip. The link shows
+A task, note, or document can be related to a person, a place, a savings goal, a trip, or a project. The link shows
 as a **Related** list on both records; nothing is copied or moved.
 
 ### Links data model
 
 Migration `0058_create_record_links`: `record_links` has one nullable column per kind on each
-side (`person_id`, `place_id`, `savings_goal_id`, and since `0062` `trip_id`; `task_id`,
+side (`person_id`, `place_id`, `savings_goal_id`, since `0062` `trip_id`, and since `0065`
+`project_id`; `task_id`,
 `note_id`, `document_id`). Each
 is a composite FK on `(id, workspace_id)` that cascades, so a link never crosses workspaces and
 disappears with either record. CHECKs require exactly one subject and one item; nine unique
