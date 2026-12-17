@@ -86,6 +86,7 @@ Backups (see [Backups](#backups)):
 | Variable                           | Default                           | Purpose                                                                  |
 | ---------------------------------- | --------------------------------- | ------------------------------------------------------------------------ |
 | `ORBIT_BACKUPS_PATH`               | `backups/` beside the SQLite file | Folder for stored backups and staged uploads (cloud: `apps/api/.data/…`) |
+| `ORBIT_PROJECTS_ROOTS`             | home folder (local), none (cloud) | JSON list of folders Projects may scan for git repos and read stats from |
 | `ORBIT_BACKUP_UPLOAD_MAX_BYTES`    | `2147483648` (2 GB)               | Largest backup or export that can be uploaded to restore or import       |
 | `ORBIT_BACKUP_MAX_EXTRACTED_BYTES` | `21474836480` (20 GB)             | Most an uploaded archive may expand to (guards against ZIP bombs)        |
 

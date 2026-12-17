@@ -2354,9 +2354,9 @@ conversion. Calendar dates aren't exported to `.ics`; the agent can add people b
 
 `/projects` (Collections): things being built, each with its repository, the folder it lives in
 on this computer, a live site, quick links (deployments, analytics, CMS…), milestones, and the
-tasks, notes, and documents linked to it. Workspace-wide, like Trips. Phase 1 of five; later
-phases add local folder import with git stats, GitHub/Bitbucket/Hugging Face import with
-read-only personal tokens, README and Mermaid docs, and creating remote repositories.
+tasks, notes, and documents linked to it. Workspace-wide, like Trips. Phases 1 and 2 of five
+are built; later phases add GitHub/Bitbucket/Hugging Face import with read-only personal
+tokens, README and Mermaid docs, and creating remote repositories.
 
 ### Data
 
@@ -2381,13 +2381,39 @@ tasks, notes, and documents stay). `…/{project}/links` and `…/{project}/mile
 patch (`done` ticks a milestone), delete. Every response is the whole project, with its links,
 milestones, and `task_total`/`task_done` counted from linked tasks.
 
+### Repositories on this computer
+
+The API reads git repositories on its own machine, only inside `ORBIT_PROJECTS_ROOTS` (a JSON
+list; unset means the home folder in local mode and nothing in cloud mode, where the API runs
+on a server). Paths are resolved, symlinks included, before the check, and the scan never
+follows symlinks. `providers/git/local.py` (`LocalGit`, on `app.state.git`) runs fixed,
+read-only git commands (no shell) with prompts off, `core.fsmonitor=false`, no optional locks,
+and a 15-second limit; `services/projects/local.py` (`LocalProjectService`) checks folders and
+builds on `ProjectService`. No migration: nothing new is stored.
+
+- `GET …/projects/local/status`: whether any folders are allowed, which, and whether git is
+  installed.
+- `POST …/projects/local/scan {folder}`: repositories up to four levels down (hidden,
+  dependency, and build folders skipped; a repository's subfolders not searched; at most 300),
+  each with `origin` (credentials stripped; local paths and other schemes dropped) and the
+  project already using the folder.
+- `POST …/projects/local/import {folders}`: one project per repository, named after its
+  folder, `local_path` and `repo_url` filled in; folders already used are skipped. Any folder
+  outside the roots or not a repository rejects the whole request (422).
+- `GET …/projects/{id}/git`: branch, last commit, commit count, uncommitted files,
+  ahead/behind upstream, commits in each of the last 12 weeks, and tracked files by language
+  (by extension). Read on request, never stored; 409 without a folder, 422 outside the roots,
+  503 without git.
+
 ### Web
 
 List page with a side rail (All, which leaves out archived projects, Favourites, Active, Paused,
-Archived), search, and cards showing progress (milestones and linked tasks done), an "Open in"
+Archived), search, a "New project" menu (Blank project, or From this computer: pick a folder,
+find repositories, choose which to add), and cards showing progress (milestones and linked tasks done), an "Open in"
 menu, the live site, and the first quick links. The detail page's rail has Overview (code card
 with the repository link, copyable `git clone` command, and Clone in VS Code or Cursor; quick
-links with an icon for the recognised service), Milestones, and Docs & tasks (the Related
+links with an icon for the recognised service; a Git card with the stats above when the
+project has a folder), Milestones, and Docs & tasks (the Related
 list). Editors open through their URL handlers, `vscode://file/<path>` and
 `vscode://vscode.git/clone?url=…` (and the `cursor://` equivalents): the browser hands them to
 the editor, and the API never runs anything. Project queries count as summary queries, so any
@@ -2400,7 +2426,8 @@ name and description; archived projects are inactive.
 
 ### Limitations
 
-No import from local folders or code hosts yet, no repository stats, no server-side cloning,
+No import from code hosts yet, no stats for projects without a local folder, no server-side
+cloning,
 and no reordering of links or milestones (they keep the order they were added in).
 
 ## Garage
