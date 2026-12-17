@@ -5,6 +5,29 @@ All notable changes to Orbit are recorded here. Orbit uses
 [Release workflow](.github/workflows/release.yml) from the Conventional Commit messages since
 the previous release.
 
+## [1.9.0](https://github.com/nithiin7/orbit-assistant/compare/v1.8.0...v1.9.0) (2026-12-17)
+
+
+### Features
+
+* add Projects module (phase 1) ([f2ac009](https://github.com/nithiin7/orbit-assistant/commit/f2ac009a65a250edaf7b185b0e85230cabeff117))
+* **api:** add projects with quick links and milestones ([8052625](https://github.com/nithiin7/orbit-assistant/commit/80526255ae8ad308b37f04538d3ef16343bbd20c))
+* **api:** create repositories on code hosts and clone projects ([825f9e0](https://github.com/nithiin7/orbit-assistant/commit/825f9e069b65c981de0993977f7d073ed9ac1732))
+* **api:** import local git repositories and read git stats ([47c8e6b](https://github.com/nithiin7/orbit-assistant/commit/47c8e6bb27b577cd72fa946475cf88f98f9bfa9e))
+* **api:** import projects from GitHub, Bitbucket and Hugging Face ([ed32186](https://github.com/nithiin7/orbit-assistant/commit/ed32186984f927777696b30a610db4033c2337ce))
+* **api:** read a project's README from its folder or code host ([4e918de](https://github.com/nithiin7/orbit-assistant/commit/4e918de1a61f0e4d2870ac13ef485f73e2a5a4b3))
+* create repositories and clone projects (Projects phase 5) ([cca85b0](https://github.com/nithiin7/orbit-assistant/commit/cca85b00cf57c7c2b36cd84bbd8b77e64a68faf7))
+* import projects from GitHub, Bitbucket and Hugging Face ([1bedff4](https://github.com/nithiin7/orbit-assistant/commit/1bedff48140d11f3c620f9e8b0f70bc086b0d4ba))
+* import projects from this computer with git stats ([a3a237b](https://github.com/nithiin7/orbit-assistant/commit/a3a237b683347f8cc47751a70eaae7deb04824ee))
+* project docs with README view, templates and Mermaid ([67ee168](https://github.com/nithiin7/orbit-assistant/commit/67ee1686aa384b51ad546ea405b529224ea92765))
+* Projects module ([f64a215](https://github.com/nithiin7/orbit-assistant/commit/f64a21555f82cebaff7e56b1b570d061519aa038))
+* **web:** add project docs with README, templates and Mermaid ([2bb6b05](https://github.com/nithiin7/orbit-assistant/commit/2bb6b05234cf688a62524fdf7c515b5290baef62))
+* **web:** add projects overview, sorting, colours and logos ([6e7d6cb](https://github.com/nithiin7/orbit-assistant/commit/6e7d6cb7c54f9dc6e70e63793b52bc7c89bcde19))
+* **web:** add Projects pages with editor and clone actions ([f5cf025](https://github.com/nithiin7/orbit-assistant/commit/f5cf0253563a671c6e9a8e09d84c3da277e7641c))
+* **web:** create repositories and clone projects ([6ba005a](https://github.com/nithiin7/orbit-assistant/commit/6ba005a11fdd8f1b7c5564c2181d81c0e09e1a5d))
+* **web:** import projects from code hosts and show their numbers ([311a238](https://github.com/nithiin7/orbit-assistant/commit/311a2385f0b65e9be87f2566be77bdc8d51b70ff))
+* **web:** import projects from this computer and show git stats ([a41be35](https://github.com/nithiin7/orbit-assistant/commit/a41be35e97cadbc305e82cd5f00e6ec4dc982d00))
+
 ## [1.8.0](https://github.com/nithiin7/orbit-assistant/compare/v1.7.0...v1.8.0) (2026-12-15)
 
 
