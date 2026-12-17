@@ -5,6 +5,94 @@ All notable changes to Orbit are recorded here. Orbit uses
 [Release workflow](.github/workflows/release.yml) from the Conventional Commit messages since
 the previous release.
 
+## [1.8.0](https://github.com/nithiin7/orbit-assistant/compare/v1.7.0...v1.8.0) (2026-12-15)
+
+
+### Features
+
+* add trip packing lists and redesign the trips pages ([d72bcf3](https://github.com/nithiin7/orbit-assistant/commit/d72bcf3a40cda46bc9b2f68dba272fb36febf109))
+* add trips ([5e75404](https://github.com/nithiin7/orbit-assistant/commit/5e7540418119fca37aa3c8ea061fb7ff1edd3017))
+* add trips across Orbit: route map, dashboard, briefing, AI packing ([77cd260](https://github.com/nithiin7/orbit-assistant/commit/77cd260c2d536385473f53116fd0ba767538b5e8))
+* **api:** add packing lists to trips ([a054e6a](https://github.com/nithiin7/orbit-assistant/commit/a054e6a23d4869a25571996bcc7e85f94fd7a294))
+* **api:** add trip bookings, a trip reminder, and trip links ([af69583](https://github.com/nithiin7/orbit-assistant/commit/af695831cbe1e5503eb2742a92f34dc8b40d7147))
+* **api:** add trip budgets and spending linked to Finance ([c5beffa](https://github.com/nithiin7/orbit-assistant/commit/c5beffaac276554422dbceed9333a9a67766afc1))
+* **api:** add trips with destinations and an itinerary ([de269e1](https://github.com/nithiin7/orbit-assistant/commit/de269e169b55bb26f2ca96974d371e44ec4fe3bd))
+* **web:** add a trip budget view with expenses from Finance ([5416a7c](https://github.com/nithiin7/orbit-assistant/commit/5416a7c115eeb654068c8146eafbc6867e8ef373))
+* **web:** add a trip route map, trips widget, and AI packing ideas ([abce846](https://github.com/nithiin7/orbit-assistant/commit/abce846853f6d01e846b761d83731fc2ebc832d1))
+* **web:** add the trips page and a trip's overview and itinerary ([e27cb8b](https://github.com/nithiin7/orbit-assistant/commit/e27cb8b525062528b68361ab3015b1a7058548f9))
+* **web:** add trip bookings and show trips on the calendar ([6bec1b1](https://github.com/nithiin7/orbit-assistant/commit/6bec1b10c95ada36b35eb2416bdf0a8078480726))
+* **web:** add trip packing and redesign the trips pages ([2b85b84](https://github.com/nithiin7/orbit-assistant/commit/2b85b8419bd63f273079755b8f021ca0533d3056))
+
+## [1.7.0](https://github.com/nithiin7/orbit-assistant/compare/v1.6.0...v1.7.0) (2026-12-15)
+
+
+### Features
+
+* add a weekly review ([0ca5bf8](https://github.com/nithiin7/orbit-assistant/commit/0ca5bf8e779bc8e0202298ea6b03027867248902))
+* add a weekly review ([e2e6511](https://github.com/nithiin7/orbit-assistant/commit/e2e65111695c37b8b5e9c9cb0552da825cc1cbf9))
+* **api:** add the weekly review and week plans ([c444f7c](https://github.com/nithiin7/orbit-assistant/commit/c444f7c2598c4401c77bb9e84cc3225617cb41c0))
+* **contracts:** add weekly review types ([c2c28c9](https://github.com/nithiin7/orbit-assistant/commit/c2c28c9c9fecf13587abfadbd2fabd4ebaa30f68))
+* **web:** add the weekly review page and pinned priorities ([4763e16](https://github.com/nithiin7/orbit-assistant/commit/4763e16dd16acc7607edde16d10003d5d8e44941))
+* **web:** open the weekly review inside the dashboard greeting ([2a925f1](https://github.com/nithiin7/orbit-assistant/commit/2a925f12d43afd4c25af14a75b6c0b3e1ae27b16))
+
+
+### Bug Fixes
+
+* **web:** tidy the garage page layout on wide screens ([bef65c8](https://github.com/nithiin7/orbit-assistant/commit/bef65c8ff0570f9eda092bfd9bb0e542802994f6))
+
+## [1.6.0](https://github.com/nithiin7/orbit-assistant/compare/v1.5.0...v1.6.0) (2026-12-15)
+
+
+### Features
+
+* answer spending comparisons and person history questions ([adac6ee](https://github.com/nithiin7/orbit-assistant/commit/adac6ee31f5ac0207351c93d5ebc83bbbbbc2474))
+* **api:** link tasks, notes, and documents to people, places, goals ([28cf050](https://github.com/nithiin7/orbit-assistant/commit/28cf050ac41c3997636c28ca631a67325b9c4d50))
+* ask your data — spending comparisons and person history ([ed54cc5](https://github.com/nithiin7/orbit-assistant/commit/ed54cc578c6de567ad856a70cf0b16c854d95bf7))
+* ask your data — spending comparisons and person history ([bd3c158](https://github.com/nithiin7/orbit-assistant/commit/bd3c158c453ab6bb7fcad2ee4b7835fb4c94b795))
+* links between modules (Related panel) ([885f4b7](https://github.com/nithiin7/orbit-assistant/commit/885f4b73e02817c20e0684faf66a10c071c6c120))
+* links between modules (Related panel) ([24f12ec](https://github.com/nithiin7/orbit-assistant/commit/24f12ece2d8dd76c47b8d0bdcad1bca1104c4aba))
+* **web:** add a Related panel for links between modules ([7c18a87](https://github.com/nithiin7/orbit-assistant/commit/7c18a87798995b0c0bebe44a282e4613c2950e6b))
+
+## [1.5.0](https://github.com/nithiin7/orbit-assistant/compare/v1.4.0...v1.5.0) (2026-12-14)
+
+
+### Features
+
+* add garage for vehicles, papers, services, and fuel ([ae27b37](https://github.com/nithiin7/orbit-assistant/commit/ae27b3731baf5a14185b0417410fd52aad172a83))
+* add garage for vehicles, papers, services, and fuel ([66fee9e](https://github.com/nithiin7/orbit-assistant/commit/66fee9e0f68b6836fd2437018327db6042b27679))
+* **api:** add garage vehicles, papers, services, and fuel ([79734ac](https://github.com/nithiin7/orbit-assistant/commit/79734ac8e12d11914541a6ad10cf227f5a951778))
+* **api:** add vehicles to universal search ([8e1c1ef](https://github.com/nithiin7/orbit-assistant/commit/8e1c1efeb3965ba83e4e7b3439cce0e78a16190b))
+* **web:** add garage pages, calendar dates, and 3D vehicle view ([b69dea4](https://github.com/nithiin7/orbit-assistant/commit/b69dea452d12788384f5f35a23d671ae825147ea))
+
+## [1.4.0](https://github.com/nithiin7/orbit-assistant/compare/v1.3.0...v1.4.0) (2026-12-14)
+
+
+### Features
+
+* **api:** accept an activity rings widget on the dashboard ([d39527d](https://github.com/nithiin7/orbit-assistant/commit/d39527dc80ce4d767540b9908f0e4cf9c8a3edb1))
+* clearer sidebar and health layout, dashboard activity rings, AI food estimate ([9de201a](https://github.com/nithiin7/orbit-assistant/commit/9de201a806251c1a0cc514d07cdc84a96db934af))
+* **web:** calmer finance overview with attention and summary cards ([ab5c989](https://github.com/nithiin7/orbit-assistant/commit/ab5c98920d1c559bc740c1732ce0bd6d69da7248))
+* **web:** estimate a typed-in food with AI when adding it to a meal ([1505a02](https://github.com/nithiin7/orbit-assistant/commit/1505a02865611383d004ebd40139b44085cf212e))
+* **web:** fold investment kinds into one Holdings tab with filters ([c71d9cd](https://github.com/nithiin7/orbit-assistant/commit/c71d9cd45bad645a50ac59a8caa566da34dd7c73))
+* **web:** fold loans, subscriptions, and bills under Bills & loans ([a08d334](https://github.com/nithiin7/orbit-assistant/commit/a08d3343f1d3fa8b5419feb0faf4097dd4f0d342))
+* **web:** group the sidebar into Today, Life, Collections, Automate ([76a0b8f](https://github.com/nithiin7/orbit-assistant/commit/76a0b8f2897fdcd22876785fc9f577b71ba84457))
+* **web:** log rings from the dashboard and refresh its look ([d145972](https://github.com/nithiin7/orbit-assistant/commit/d1459727af6e81957c0020f8291c43291a699229))
+* **web:** order quick actions by use and let people pin them ([03c6f15](https://github.com/nithiin7/orbit-assistant/commit/03c6f1567e3efbe36b87d521b6e7f2109ccf1f1c))
+* **web:** preview widgets below the dashboard when customizing ([35ee2cd](https://github.com/nithiin7/orbit-assistant/commit/35ee2cd313130e2006d1bd667885c312b89b8dab))
+* **web:** preview widgets below the dashboard when customizing ([9967ff1](https://github.com/nithiin7/orbit-assistant/commit/9967ff108ed864716804f2000f70360357c49a3e))
+* **web:** put templates on the health rail and exercises under Workouts ([3da25f8](https://github.com/nithiin7/orbit-assistant/commit/3da25f8882f4725e6969445d456e43dbb721f5b6))
+* **web:** put the month plan under Budgets as a tab ([6ca4a49](https://github.com/nithiin7/orbit-assistant/commit/6ca4a49e4445107e72dba67df5c4989f04fe0fff))
+* **web:** regroup finance views and share one month control ([f020eb4](https://github.com/nithiin7/orbit-assistant/commit/f020eb43c6e6aa215f7233d93a67b6ab6ac7a6f5))
+* **web:** reorganize the finance page ([25373b6](https://github.com/nithiin7/orbit-assistant/commit/25373b66f0e8513829884135c29ff10d575e9ccb))
+
+
+### Bug Fixes
+
+* **api:** use the UTC date in AI tests ([32924fc](https://github.com/nithiin7/orbit-assistant/commit/32924fcb48f40ce8ebec8fa78f8e89da4f26b8be))
+* **contracts:** regenerate the API contract for FastAPI 0.165.2 ([e26a607](https://github.com/nithiin7/orbit-assistant/commit/e26a6076254fd93164ff6fbff2ca447aa791f353))
+* repair main's contract check, speed up CI, dashboard fixes ([3322ffe](https://github.com/nithiin7/orbit-assistant/commit/3322ffe25a6acffa9db8115de5697cecb7366469))
+* **web:** keep the scroll position when removing a dashboard widget ([2c4545a](https://github.com/nithiin7/orbit-assistant/commit/2c4545a0a9a0b4e08d8bd3bfff5a35032719d122))
+
 ## [1.3.0](https://github.com/nithiin7/orbit-assistant/compare/v1.2.0...v1.3.0) (2026-12-13)
 
 
