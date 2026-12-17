@@ -13,6 +13,7 @@ import type {
   LocalRepositories,
   Project,
   ProjectGitStats,
+  ProjectReadme,
   Projects,
   UpdateProjectLinkRequest,
   UpdateProjectMilestoneRequest,
@@ -267,5 +268,18 @@ export function syncProjectRemote(
   return request<Project>(projectPath(workspaceId, projectId, "/remote/sync"), {
     method: "POST",
     token,
+  });
+}
+
+/** The project's README, from its folder or its code host; nothing is stored. */
+export function getProjectReadme(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  { signal }: Signal = {},
+): Promise<ProjectReadme> {
+  return request<ProjectReadme>(projectPath(workspaceId, projectId, "/readme"), {
+    token,
+    signal,
   });
 }

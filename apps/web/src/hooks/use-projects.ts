@@ -6,6 +6,7 @@ import type {
   CreateProjectLinkRequest,
   CreateProjectMilestoneRequest,
   CreateProjectRequest,
+  NoteContent,
   Project,
   RemoteKind,
   UpdateProjectLinkRequest,
@@ -14,6 +15,9 @@ import type {
 } from "@orbit/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { ApiError } from "@/api/client";
+import { linkKeys, linkRecords } from "@/api/links";
+import { createNote } from "@/api/notes";
 import {
   addProjectLink,
   addProjectMilestone,
@@ -32,6 +36,7 @@ import {
   projectKeys,
   projectOptions,
   projectsOptions,
+  readmeOptions,
   scanLocalFolder,
   syncProjectRemote,
   updateProject,
@@ -253,6 +258,45 @@ export function useSyncRemote(workspaceId: string) {
     onSuccess: (project: Project) => {
       queryClient.setQueryData(projectKeys.project(workspaceId, project.id), project);
       void queryClient.invalidateQueries({ queryKey: projectKeys.list(workspaceId) });
+    },
+  });
+}
+
+/** The project's README; `missing` when neither its folder nor its host has one. */
+export function useProjectReadme(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  const query = useQuery({
+    ...readmeOptions(withToken, workspaceId, projectId),
+    staleTime: 5 * 60_000,
+    // A missing README is an answer, not a failure worth retrying.
+    retry: false,
+  });
+  const missing = query.error instanceof ApiError && query.error.status === 404;
+  return {
+    readme: queryResource(query, "Couldn’t read the README."),
+    missing,
+    reload: query.refetch,
+  };
+}
+
+/** A new note linked to the project, such as an architecture doc from a template. */
+export function useCreateProjectDoc(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { title: string; content: NoteContent }) =>
+      withToken(async (token) => {
+        const note = await createNote(token, workspaceId, { ...body, note_type: "note" });
+        await linkRecords(
+          token,
+          workspaceId,
+          { kind: "project", id: projectId },
+          { kind: "note", id: note.id },
+        );
+        return note;
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: linkKeys.all(workspaceId) });
     },
   });
 }

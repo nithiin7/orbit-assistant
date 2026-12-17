@@ -3,13 +3,14 @@
 import type { Project, ProjectLink, ProjectMilestone } from "@orbit/contracts";
 import {
   ArrowLeft,
+  BookOpen,
   Check,
   Copy,
   ExternalLink,
-  FileText,
   FolderGit2,
   Globe,
   LayoutGrid,
+  Link2,
   type LucideIcon,
   Milestone as MilestoneIcon,
   MoreHorizontal,
@@ -55,6 +56,7 @@ import { cn } from "@/utils/common";
 import { formatCalendarDate, localDateString } from "@/utils/dates";
 
 import { MilestoneDialog, ProjectDialog, ProjectLinkDialog } from "./project-dialogs";
+import { DocsView } from "./project-docs";
 import { GitCard } from "./project-git";
 import {
   CloneInEditor,
@@ -69,8 +71,9 @@ import { RemoteCard } from "./project-remote";
 
 const VIEW_ICONS: Record<ProjectView, LucideIcon> = {
   overview: LayoutGrid,
+  docs: BookOpen,
   milestones: MilestoneIcon,
-  related: FileText,
+  related: Link2,
 };
 
 /** One project's page for the active workspace. */
@@ -283,12 +286,14 @@ function ProjectPage({
   let content: ReactNode;
   if (view === "milestones") {
     content = <MilestonesView project={project} actions={milestoneActions} />;
+  } else if (view === "docs") {
+    content = <DocsView workspaceId={workspaceId} project={project} />;
   } else if (view === "related") {
     content = (
       <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-elevation-1">
         <p className="text-sm text-muted-foreground">
-          Keep the project’s docs here: write architecture notes, runbooks, and decisions in Notes,
-          keep diagrams and files in Documents, and link the tasks that move it forward.
+          Link the tasks that move the project forward, its notes, and files kept in Documents. Docs
+          you start from the Docs view are linked here too.
         </p>
         <RelatedRecords
           workspaceId={workspaceId}
@@ -872,6 +877,11 @@ function ProjectSkeleton({ projectId, view }: { projectId: string; view: Project
             <Skeleton className="h-36 rounded-2xl" />
             <Skeleton className="h-32 rounded-2xl" />
           </div>
+        </div>
+      ) : view === "docs" ? (
+        <div className="grid items-start gap-6 @4xl/project:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <Skeleton className="h-48 rounded-2xl" />
+          <Skeleton className="h-80 rounded-2xl" />
         </div>
       ) : (
         <div className="space-y-4">

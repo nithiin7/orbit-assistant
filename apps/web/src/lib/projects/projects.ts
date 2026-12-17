@@ -65,12 +65,13 @@ export function searchProjects(projects: readonly Project[], query: string): Pro
   );
 }
 
-export type ProjectView = "overview" | "milestones" | "related";
+export type ProjectView = "overview" | "docs" | "milestones" | "related";
 
 export const PROJECT_VIEWS: readonly Option<ProjectView>[] = [
   { value: "overview", label: "Overview" },
+  { value: "docs", label: "Docs" },
   { value: "milestones", label: "Milestones" },
-  { value: "related", label: "Docs & tasks" },
+  { value: "related", label: "Linked" },
 ];
 
 export function parseProjectView(params: URLSearchParams): ProjectView {
