@@ -2354,8 +2354,8 @@ conversion. Calendar dates aren't exported to `.ics`; the agent can add people b
 
 `/projects` (Collections): things being built, each with its repository, the folder it lives in
 on this computer, a live site, quick links (deployments, analytics, CMS…), milestones, and the
-tasks, notes, and documents linked to it. Workspace-wide, like Trips. Phases 1 to 3 of five
-are built; later phases add README and Mermaid docs, and creating remote repositories.
+tasks, notes, and documents linked to it. Workspace-wide, like Trips. Phases 1 to 4 of five
+are built; the last adds creating remote repositories.
 
 ### Data
 
@@ -2452,11 +2452,29 @@ menu, the live site, and the first quick links. The detail page's rail has Overv
 with the repository link, copyable `git clone` command, and Clone in VS Code or Cursor; quick
 links with an icon for the recognised service; a host card with the remote's numbers and a
 refresh button when it was imported; a Git card with the stats above when the project has a
-folder), Milestones, and Docs & tasks (the Related
-list). Editors open through their URL handlers, `vscode://file/<path>` and
+folder), Docs (below), Milestones, and Linked (the Related list). Editors open through their URL handlers, `vscode://file/<path>` and
 `vscode://vscode.git/clone?url=…` (and the `cursor://` equivalents): the browser hands them to
 the editor, and the API never runs anything. Project queries count as summary queries, so any
 change (such as completing a linked task) refreshes progress.
+
+### Docs and README
+
+`GET …/projects/{id}/readme` returns the README as Markdown (`services/projects/readme.py`):
+from the project's folder when it has an allowed one with a README (`README.md` and common
+variants; resolved, so a link can't leave the allowed folders), otherwise from the code host it
+was imported from (GitHub's README endpoint, Bitbucket's file on the default branch, a Hugging
+Face card without its YAML metadata). At most 256 KB, cut at a line break and marked
+`truncated`; the rest of a longer file is never downloaded. Nothing is stored. 404 without a
+README, 409 if the host's account was disconnected, 502 if the host doesn't answer.
+
+The Docs view shows the README and the project's docs: notes linked to the project. "New doc"
+starts one from a template (Architecture, with a Mermaid diagram starter; Runbook; Decision
+record; Blank), links it, and opens it in Notes for writing. Both are shown read-only with the
+notes editor's extensions (`components/projects/doc-reader.tsx`), with code blocks in the
+`mermaid` language drawn as diagrams. Mermaid (a web dependency) loads only when a diagram is
+shown and runs at `securityLevel: "strict"`; a diagram that doesn't parse shows its source.
+README and code host queries live outside the `projects` key, so unrelated changes don't make
+Orbit ask a host again.
 
 ### Backup and search
 
