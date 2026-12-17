@@ -25,7 +25,9 @@ from orbit_api.db.columns import utc_now
 from orbit_api.db.database import open_database
 from orbit_api.observability import RequestContextMiddleware
 from orbit_api.providers.ai.registry import HttpProviderFactory
+from orbit_api.providers.code_hosts.registry import HttpCodeHosts
 from orbit_api.providers.geo.nominatim import NominatimGeocoder
+from orbit_api.providers.git.local import LocalGit
 from orbit_api.providers.integrations.registry import HttpConnectorRegistry
 from orbit_api.providers.media.tmdb import TmdbClient
 from orbit_api.providers.prices.feed import HttpPriceFeed
@@ -40,6 +42,7 @@ from orbit_api.scheduler.worker import (
     IntegrationSync,
     MarketData,
     ReminderWorker,
+    RemoteRefresh,
 )
 from orbit_api.services.local_auth.throttle import SignInThrottle
 from orbit_api.system.attachment_store import FileAttachmentStore
@@ -78,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         tmdb = app.state.tmdb
         geocoder = app.state.geocoder
         releases = app.state.release_feed
+        code_hosts = app.state.code_hosts
         app.state.started_at = utc_now()
         stop = asyncio.Event()
         worker = None
@@ -91,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     backups=BackupJobs(settings),
                     agents=AgentJobs(settings, providers, connectors),
                     market=MarketData(settings, prices),
+                    remotes=RemoteRefresh(settings, code_hosts),
                     push=app.state.push_sender,
                 ).run(stop, settings.scheduler_poll_seconds)
             )
@@ -108,6 +113,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await tmdb.aclose()
             await geocoder.aclose()
             await releases.aclose()
+            await code_hosts.aclose()
             await database.dispose()
 
     app = FastAPI(
@@ -124,6 +130,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.device_authenticator = WebAuthnDevices()
     app.state.sign_in_throttle = SignInThrottle()
     app.state.file_revealer = SystemFileRevealer()
+    app.state.git = LocalGit()
     # One HTTP client for every AI provider call; tests replace the factory with fakes.
     app.state.ai_providers = HttpProviderFactory()
     # One HTTP client for speech (transcription, text-to-speech); tests replace it with fakes.
@@ -142,6 +149,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.link_previews = LinkPreviewClient()
     # Update notices, only once someone turns them on in Settings → System.
     app.state.release_feed = GitHubReleaseFeed()
+    # GitHub, Bitbucket, and Hugging Face, only with tokens people connect in Projects.
+    app.state.code_hosts = HttpCodeHosts()
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

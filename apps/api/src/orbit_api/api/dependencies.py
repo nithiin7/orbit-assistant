@@ -51,7 +51,7 @@ from orbit_api.repositories.notifications import SqlNotificationRepository
 from orbit_api.repositories.people import build_ledger_service, build_people_service
 from orbit_api.repositories.places import SqlPlaceRepository, SqlPlaceSettings
 from orbit_api.repositories.planning import build_planning_service
-from orbit_api.repositories.projects import SqlProjectRepository
+from orbit_api.repositories.projects import SqlProjectRepository, build_remote_project_service
 from orbit_api.repositories.push import build_push_service
 from orbit_api.repositories.reminders import (
     SqlOccurrenceRepository,
@@ -106,6 +106,9 @@ from orbit_api.services.people.ledger import PeopleLedgerService
 from orbit_api.services.people.service import PeopleService
 from orbit_api.services.places.service import Geocoder, PlaceService
 from orbit_api.services.planning.service import PlanningService
+from orbit_api.services.projects.local import GitInspector, LocalProjectService
+from orbit_api.services.projects.readme import ReadmeService
+from orbit_api.services.projects.remote import CodeHosts, RemoteProjectService
 from orbit_api.services.projects.service import ProjectService
 from orbit_api.services.push.models import PushSender
 from orbit_api.services.push.service import PushService
@@ -728,3 +731,34 @@ def get_project_service(session: SessionDep) -> ProjectService:
 
 
 ProjectServiceDep = Annotated[ProjectService, Depends(get_project_service)]
+
+
+def get_local_project_service(
+    request: Request, projects: ProjectServiceDep, settings: SettingsDep
+) -> LocalProjectService:
+    # Tests replace the git reader with one pointed at temporary repositories.
+    git: GitInspector = getattr(request.app.state, "git")  # noqa: B009 - untyped State
+    return LocalProjectService(projects, git, settings.project_roots)
+
+
+LocalProjectServiceDep = Annotated[LocalProjectService, Depends(get_local_project_service)]
+
+
+def get_remote_project_service(
+    request: Request, session: SessionDep, settings: SettingsDep
+) -> RemoteProjectService:
+    # Tests replace the code hosts with fakes.
+    hosts: CodeHosts = getattr(request.app.state, "code_hosts")  # noqa: B009 - untyped State
+    return build_remote_project_service(session, hosts, settings)
+
+
+RemoteProjectServiceDep = Annotated[RemoteProjectService, Depends(get_remote_project_service)]
+
+
+def get_readme_service(
+    projects: ProjectServiceDep, local: LocalProjectServiceDep, remote: RemoteProjectServiceDep
+) -> ReadmeService:
+    return ReadmeService(projects, local, remote)
+
+
+ReadmeServiceDep = Annotated[ReadmeService, Depends(get_readme_service)]

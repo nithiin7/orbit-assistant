@@ -150,6 +150,25 @@ export type CreateProjectLinkRequest = Schemas["CreateProjectLinkRequest"];
 export type UpdateProjectLinkRequest = Schemas["UpdateProjectLinkRequest"];
 export type CreateProjectMilestoneRequest = Schemas["CreateProjectMilestoneRequest"];
 export type UpdateProjectMilestoneRequest = Schemas["UpdateProjectMilestoneRequest"];
+export type LocalProjectsStatus = Schemas["LocalProjectsStatusResponse"];
+export type LocalRepository = Schemas["LocalRepositoryResponse"];
+export type LocalRepositories = Schemas["LocalRepositoriesResponse"];
+export type ImportLocalProjectsRequest = Schemas["ImportLocalProjectsRequest"];
+export type ProjectGitStats = Schemas["ProjectGitStatsResponse"];
+export type ProjectRemote = Schemas["ProjectRemoteResponse"];
+export type ProjectReadme = Schemas["ProjectReadmeResponse"];
+export type CreateCodeHostRepositoryRequest = Schemas["CreateCodeHostRepositoryRequest"];
+export type SpaceSdk = NonNullable<CreateCodeHostRepositoryRequest["sdk"]>;
+export type CloneProjectRequest = Schemas["CloneProjectRequest"];
+export type RemoteMetric = Schemas["RemoteMetricResponse"];
+export type CodeHost = ProjectRemote["host"];
+export type RemoteKind = ProjectRemote["kind"];
+export type CodeHostAccount = Schemas["CodeHostAccountResponse"];
+export type CodeHostAccounts = Schemas["CodeHostAccountsResponse"];
+export type ConnectCodeHostRequest = Schemas["ConnectCodeHostRequest"];
+export type CodeHostRepository = Schemas["CodeHostRepositoryResponse"];
+export type CodeHostRepositories = Schemas["CodeHostRepositoriesResponse"];
+export type ImportCodeHostRepositoriesRequest = Schemas["ImportCodeHostRepositoriesRequest"];
 
 // Links between modules
 export type RelatedRecord = Schemas["RelatedRecordResponse"];

@@ -9904,6 +9904,612 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/projects/local/status": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Whether projects can be found on this computer",
+        "operationId": "local_status_api_v1_workspaces__workspace_id__projects_local_status_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalProjectsStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/local/scan": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Find git repositories in a folder",
+        "description": "Looks a few levels down, skipping hidden, dependency, and build folders. Reads each\nrepository's `origin` address (credentials removed); nothing is saved.",
+        "operationId": "scan_local_api_v1_workspaces__workspace_id__projects_local_scan_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanLocalProjectsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalRepositoriesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "The server lets Projects read no folders, or a limit was reached."
+          },
+          "422": {
+            "description": "The folder is outside the allowed folders or isn't a repository."
+          },
+          "503": {
+            "description": "Git isn't available."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/local/import": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Add projects from git repositories on this computer",
+        "description": "One project per folder, named after it, with its `origin` as the repository. Folders a\nproject already uses are skipped; the response lists only the projects added.",
+        "operationId": "import_local_api_v1_workspaces__workspace_id__projects_local_import_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportLocalProjectsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "The server lets Projects read no folders, or a limit was reached."
+          },
+          "422": {
+            "description": "The folder is outside the allowed folders or isn't a repository."
+          },
+          "503": {
+            "description": "Git isn't available."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/hosts": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "List connected code host accounts",
+        "operationId": "list_hosts_api_v1_workspaces__workspace_id__projects_hosts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeHostAccountsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/hosts/{host}": {
+      "put": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Connect a code host account",
+        "description": "Checks the token with the host, then stores it encrypted, replacing any earlier one. Use\na read-only token; it is never returned.",
+        "operationId": "connect_host_api_v1_workspaces__workspace_id__projects_hosts__host__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "github",
+                "bitbucket",
+                "huggingface"
+              ],
+              "type": "string",
+              "description": "`github`, `bitbucket`, or `huggingface`.",
+              "title": "Host"
+            },
+            "description": "`github`, `bitbucket`, or `huggingface`."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectCodeHostRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeHostAccountResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "No account is connected, tokens can't be stored, or a limit."
+          },
+          "422": {
+            "description": "The host refused the token, or a repository wasn't found."
+          },
+          "502": {
+            "description": "The host didn't answer."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Disconnect a code host account",
+        "description": "Forgets the token. Projects imported from the host stay, with their last numbers.",
+        "operationId": "disconnect_host_api_v1_workspaces__workspace_id__projects_hosts__host__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "github",
+                "bitbucket",
+                "huggingface"
+              ],
+              "type": "string",
+              "description": "`github`, `bitbucket`, or `huggingface`.",
+              "title": "Host"
+            },
+            "description": "`github`, `bitbucket`, or `huggingface`."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "No account is connected, tokens can't be stored, or a limit."
+          },
+          "422": {
+            "description": "The host refused the token, or a repository wasn't found."
+          },
+          "502": {
+            "description": "The host didn't answer."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/hosts/{host}/repositories": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "List the repositories a code host account can read",
+        "operationId": "list_host_repositories_api_v1_workspaces__workspace_id__projects_hosts__host__repositories_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "github",
+                "bitbucket",
+                "huggingface"
+              ],
+              "type": "string",
+              "description": "`github`, `bitbucket`, or `huggingface`.",
+              "title": "Host"
+            },
+            "description": "`github`, `bitbucket`, or `huggingface`."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeHostRepositoriesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "No account is connected, tokens can't be stored, or a limit."
+          },
+          "422": {
+            "description": "The host refused the token, or a repository wasn't found."
+          },
+          "502": {
+            "description": "The host didn't answer."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/hosts/{host}/import": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Add projects from code host repositories",
+        "description": "One project per repository, with its name, description, address, website, and topics\nas tags. Repositories already imported are skipped; the response lists only the projects\nadded.",
+        "operationId": "import_host_repositories_api_v1_workspaces__workspace_id__projects_hosts__host__import_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "github",
+                "bitbucket",
+                "huggingface"
+              ],
+              "type": "string",
+              "description": "`github`, `bitbucket`, or `huggingface`.",
+              "title": "Host"
+            },
+            "description": "`github`, `bitbucket`, or `huggingface`."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportCodeHostRepositoriesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "No account is connected, tokens can't be stored, or a limit."
+          },
+          "422": {
+            "description": "The host refused the token, or a repository wasn't found."
+          },
+          "502": {
+            "description": "The host didn't answer."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/hosts/{host}/create": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Create a repository on a code host",
+        "description": "Creates an empty repository with the connected account's token (which must be allowed to\ncreate repositories), then adds a project for it, or links it to `project_id`.",
+        "operationId": "create_host_repository_api_v1_workspaces__workspace_id__projects_hosts__host__create_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "github",
+                "bitbucket",
+                "huggingface"
+              ],
+              "type": "string",
+              "description": "`github`, `bitbucket`, or `huggingface`.",
+              "title": "Host"
+            },
+            "description": "`github`, `bitbucket`, or `huggingface`."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCodeHostRepositoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "No account is connected, tokens can't be stored, or a limit."
+          },
+          "422": {
+            "description": "The host refused the token, or a repository wasn't found."
+          },
+          "502": {
+            "description": "The host didn't answer."
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}": {
       "get": {
         "tags": [
@@ -10584,6 +11190,283 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/git": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Get a project's git stats",
+        "description": "Read from the project's folder on request: branch, last commit, uncommitted changes,\ncommits ahead and behind, weekly activity, and languages. Nothing is stored. 409 if the\nproject has no folder.",
+        "operationId": "get_git_stats_api_v1_workspaces__workspace_id__projects__project_id__git_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The project's ID.",
+              "title": "Project Id"
+            },
+            "description": "The project's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectGitStatsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "The server lets Projects read no folders, or a limit was reached."
+          },
+          "422": {
+            "description": "The folder is outside the allowed folders or isn't a repository."
+          },
+          "503": {
+            "description": "Git isn't available."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/remote/sync": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Refresh a project's numbers from its code host",
+        "description": "A failed refresh is recorded on the remote (`sync_error`) and keeps the old numbers. 409\nif the project wasn't imported from a code host.",
+        "operationId": "sync_remote_api_v1_workspaces__workspace_id__projects__project_id__remote_sync_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The project's ID.",
+              "title": "Project Id"
+            },
+            "description": "The project's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "No account is connected, tokens can't be stored, or a limit."
+          },
+          "422": {
+            "description": "The host refused the token, or a repository wasn't found."
+          },
+          "502": {
+            "description": "The host didn't answer."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/readme": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Get a project's README",
+        "description": "From the project's folder on this computer when it has an allowed one with a README,\notherwise from the code host it was imported from. At most 256 KB; nothing is stored.",
+        "operationId": "get_readme_api_v1_workspaces__workspace_id__projects__project_id__readme_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The project's ID.",
+              "title": "Project Id"
+            },
+            "description": "The project's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectReadmeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The project or its README isn't there."
+          },
+          "409": {
+            "description": "No account is connected, tokens can't be stored, or a limit."
+          },
+          "422": {
+            "description": "The host refused the token, or a repository wasn't found."
+          },
+          "502": {
+            "description": "The host didn't answer."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/clone": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Clone a project's repository to this computer",
+        "description": "Runs `git clone` (HTTPS or SSH, no submodules, up to five minutes) with your own git\ncredentials into a new folder inside `folder`, then makes it the project's folder.",
+        "operationId": "clone_project_api_v1_workspaces__workspace_id__projects__project_id__clone_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The project's ID.",
+              "title": "Project Id"
+            },
+            "description": "The project's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloneProjectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, project, link, or milestone is not accessible."
+          },
+          "409": {
+            "description": "No account is connected, tokens can't be stored, or a limit."
+          },
+          "422": {
+            "description": "The host refused the token, or a repository wasn't found."
+          },
+          "503": {
+            "description": "Git isn't available."
+          },
+          "502": {
+            "description": "The host didn't answer."
           }
         }
       }
@@ -55302,6 +56185,35 @@
         ],
         "title": "CheckInResponse"
       },
+      "CloneProjectRequest": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Folder",
+            "description": "The folder to clone into, inside an allowed one."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "The new folder's name; the repository's name by default."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "folder"
+        ],
+        "title": "CloneProjectRequest"
+      },
       "CloseDepositRequest": {
         "properties": {
           "closed_on": {
@@ -55346,6 +56258,187 @@
         ],
         "title": "CloseDepositRequest",
         "description": "Close at maturity or early. `amount` is everything received: above the principal is\ninterest income; below it, a loss."
+      },
+      "CodeHostAccountResponse": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "enum": [
+              "github",
+              "bitbucket",
+              "huggingface"
+            ],
+            "title": "Host"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name",
+            "description": "The account's name on the host."
+          },
+          "connected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Connected At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "host",
+          "account_name",
+          "connected_at"
+        ],
+        "title": "CodeHostAccountResponse"
+      },
+      "CodeHostAccountsResponse": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/CodeHostAccountResponse"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "description": "Connected hosts only."
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts"
+        ],
+        "title": "CodeHostAccountsResponse"
+      },
+      "CodeHostRepositoriesResponse": {
+        "properties": {
+          "repositories": {
+            "items": {
+              "$ref": "#/components/schemas/CodeHostRepositoryResponse"
+            },
+            "type": "array",
+            "title": "Repositories",
+            "description": "Most recently changed first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "repositories"
+        ],
+        "title": "CodeHostRepositoriesResponse"
+      },
+      "CodeHostRepositoryRef": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "repository",
+              "model",
+              "dataset",
+              "space"
+            ],
+            "title": "Kind"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name",
+            "description": "`owner/name`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "full_name"
+        ],
+        "title": "CodeHostRepositoryRef"
+      },
+      "CodeHostRepositoryResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "repository",
+              "model",
+              "dataset",
+              "space"
+            ],
+            "title": "Kind"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "private": {
+            "type": "boolean",
+            "title": "Private"
+          },
+          "html_url": {
+            "type": "string",
+            "title": "Html Url"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "pushed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushed At"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/RemoteMetricResponse"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id",
+            "description": "The project already imported from it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "full_name",
+          "name",
+          "description",
+          "private",
+          "html_url",
+          "language",
+          "pushed_at",
+          "metrics",
+          "project_id"
+        ],
+        "title": "CodeHostRepositoryResponse"
       },
       "CommitmentSummaryResponse": {
         "properties": {
@@ -55465,6 +56558,37 @@
         ],
         "title": "CompleteAuthorizationRequest",
         "description": "What the provider sent back to the callback page."
+      },
+      "ConnectCodeHostRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Token",
+            "description": "A read-only personal access token. Never returned."
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username",
+            "description": "Bitbucket only: the Atlassian account email."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "ConnectCodeHostRequest"
       },
       "ContributionListResponse": {
         "properties": {
@@ -56208,6 +57332,86 @@
           "type"
         ],
         "title": "CreateCategoryRequest"
+      },
+      "CreateCodeHostRepositoryRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "repository",
+              "model",
+              "dataset",
+              "space"
+            ],
+            "title": "Kind",
+            "description": "`repository` on GitHub and Bitbucket; `model`, `dataset`, or `space` on Hugging Face."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Description",
+            "default": ""
+          },
+          "private": {
+            "type": "boolean",
+            "title": "Private",
+            "default": true
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner",
+            "description": "An organization (GitHub, Hugging Face) or workspace (Bitbucket, required)."
+          },
+          "sdk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "gradio",
+                  "streamlit",
+                  "docker",
+                  "static"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sdk",
+            "description": "Hugging Face Spaces only."
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id",
+            "description": "Link the new repository to this project (which has none yet) instead of adding a project."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name"
+        ],
+        "title": "CreateCodeHostRepositoryRequest"
       },
       "CreateContributionRequest": {
         "properties": {
@@ -66049,6 +67253,25 @@
         ],
         "title": "HoldingResponse"
       },
+      "ImportCodeHostRepositoriesRequest": {
+        "properties": {
+          "repositories": {
+            "items": {
+              "$ref": "#/components/schemas/CodeHostRepositoryRef"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Repositories"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "repositories"
+        ],
+        "title": "ImportCodeHostRepositoriesRequest"
+      },
       "ImportFileRequest": {
         "properties": {
           "folder_id": {
@@ -66079,6 +67302,27 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ImportFileRequest"
+      },
+      "ImportLocalProjectsRequest": {
+        "properties": {
+          "folders": {
+            "items": {
+              "type": "string",
+              "maxLength": 1024,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Folders"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "folders"
+        ],
+        "title": "ImportLocalProjectsRequest"
       },
       "ImportStatementRequest": {
         "properties": {
@@ -67847,6 +69091,48 @@
         "title": "ItemOrderRequest"
       },
       "JsonValue": {},
+      "LanguageShareResponse": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "files"
+        ],
+        "title": "LanguageShareResponse"
+      },
+      "LastCommitResponse": {
+        "properties": {
+          "sha": {
+            "type": "string",
+            "title": "Sha"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Committed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sha",
+          "subject",
+          "committed_at"
+        ],
+        "title": "LastCommitResponse"
+      },
       "LineResponse": {
         "properties": {
           "planned": {
@@ -68285,6 +69571,98 @@
           "registration_open"
         ],
         "title": "LocalAuthConfig"
+      },
+      "LocalProjectsStatusResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "Whether the server lets Projects read any folders."
+          },
+          "roots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roots",
+            "description": "The folders repositories may be found and read in."
+          },
+          "git_available": {
+            "type": "boolean",
+            "title": "Git Available",
+            "description": "Whether git is installed on the server."
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "roots",
+          "git_available"
+        ],
+        "title": "LocalProjectsStatusResponse"
+      },
+      "LocalRepositoriesResponse": {
+        "properties": {
+          "repositories": {
+            "items": {
+              "$ref": "#/components/schemas/LocalRepositoryResponse"
+            },
+            "type": "array",
+            "title": "Repositories",
+            "description": "Sorted by path."
+          }
+        },
+        "type": "object",
+        "required": [
+          "repositories"
+        ],
+        "title": "LocalRepositoriesResponse"
+      },
+      "LocalRepositoryResponse": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The folder's name, used as the project's name."
+          },
+          "repo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo Url",
+            "description": "`origin` without credentials, if usable."
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id",
+            "description": "The project already using this folder."
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "name",
+          "repo_url",
+          "project_id"
+        ],
+        "title": "LocalRepositoryResponse"
       },
       "LocalSessionResponse": {
         "properties": {
@@ -73210,6 +74588,99 @@
         "title": "ProgressModel",
         "description": "The last episode watched."
       },
+      "ProjectGitStatsResponse": {
+        "properties": {
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch",
+            "description": "Null when HEAD is detached."
+          },
+          "last_commit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastCommitResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null before the first commit."
+          },
+          "commit_count": {
+            "type": "integer",
+            "title": "Commit Count"
+          },
+          "uncommitted": {
+            "type": "integer",
+            "title": "Uncommitted",
+            "description": "Changed, added, and untracked files."
+          },
+          "ahead": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ahead",
+            "description": "Commits ahead of the upstream; null without one."
+          },
+          "behind": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Behind",
+            "description": "Commits behind the upstream; null without one."
+          },
+          "weekly_commits": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Weekly Commits",
+            "description": "Commits per week, oldest first."
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageShareResponse"
+            },
+            "type": "array",
+            "title": "Languages",
+            "description": "Tracked files, most first."
+          },
+          "file_count": {
+            "type": "integer",
+            "title": "File Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "branch",
+          "last_commit",
+          "commit_count",
+          "uncommitted",
+          "ahead",
+          "behind",
+          "weekly_commits",
+          "languages",
+          "file_count"
+        ],
+        "title": "ProjectGitStatsResponse"
+      },
       "ProjectLinkResponse": {
         "properties": {
           "id": {
@@ -73279,6 +74750,173 @@
           "done_at"
         ],
         "title": "ProjectMilestoneResponse"
+      },
+      "ProjectReadmeResponse": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "folder",
+              "host"
+            ],
+            "title": "Source",
+            "description": "`folder` (this computer) or `host`."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The file's name."
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "Markdown, as written."
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "Whether only the start of a long README is included."
+          },
+          "html_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Html Url",
+            "description": "Its page on the host, when read from one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "name",
+          "content",
+          "truncated",
+          "html_url"
+        ],
+        "title": "ProjectReadmeResponse"
+      },
+      "ProjectRemoteResponse": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "enum": [
+              "github",
+              "bitbucket",
+              "huggingface"
+            ],
+            "title": "Host"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "repository",
+              "model",
+              "dataset",
+              "space"
+            ],
+            "title": "Kind",
+            "description": "`repository` on GitHub and Bitbucket."
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name",
+            "description": "`owner/name`."
+          },
+          "private": {
+            "type": "boolean",
+            "title": "Private"
+          },
+          "html_url": {
+            "type": "string",
+            "title": "Html Url",
+            "description": "Its page on the host."
+          },
+          "default_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Branch"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "pushed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushed At",
+            "description": "The last push or change."
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/RemoteMetricResponse"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "synced_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Synced At",
+            "description": "When the host was last asked."
+          },
+          "sync_error": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "access_denied",
+                  "not_found",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Error",
+            "description": "Why the last refresh failed; the numbers are from the last success."
+          }
+        },
+        "type": "object",
+        "required": [
+          "host",
+          "kind",
+          "full_name",
+          "private",
+          "html_url",
+          "default_branch",
+          "language",
+          "pushed_at",
+          "metrics",
+          "synced_at",
+          "sync_error"
+        ],
+        "title": "ProjectRemoteResponse"
       },
       "ProjectResponse": {
         "properties": {
@@ -73393,6 +75031,17 @@
             "title": "Task Done",
             "description": "Related tasks that are completed."
           },
+          "remote": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRemoteResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The code host repository it was imported from, if any."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -73420,6 +75069,7 @@
           "milestones",
           "task_total",
           "task_done",
+          "remote",
           "created_at",
           "updated_at"
         ],
@@ -75075,6 +76725,25 @@
           "imported"
         ],
         "title": "RemoteFileResponse"
+      },
+      "RemoteMetricResponse": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "`stars`, `forks`, `open_issues`, `open_pull_requests`, `likes`, or `downloads`; others may be added."
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "value"
+        ],
+        "title": "RemoteMetricResponse"
       },
       "RemovePushSubscriptionRequest": {
         "properties": {
@@ -77038,6 +78707,23 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SavedSearchUpdateRequest"
+      },
+      "ScanLocalProjectsRequest": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Folder",
+            "description": "A folder inside one of the allowed folders."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "folder"
+        ],
+        "title": "ScanLocalProjectsRequest"
       },
       "ScheduleWorkoutRequest": {
         "properties": {
