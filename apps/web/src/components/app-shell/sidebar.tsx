@@ -33,7 +33,7 @@ export function Sidebar() {
         </div>
         <QuickCaptureButton className="text-muted-foreground hover:text-foreground" />
       </div>
-      <div className="flex-1 overflow-x-hidden overflow-y-auto px-2 py-2">
+      <div className="scrollbar-subtle flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2 py-2">
         <NavLinks collapsible />
       </div>
       <div className="flex shrink-0 items-center gap-1 p-2 sidebar-collapsed:flex-col-reverse">
