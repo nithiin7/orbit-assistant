@@ -159,9 +159,11 @@ from orbit_api.db.models.notes import (
 from orbit_api.db.models.people import PersonDateModel, PersonLedgerEntryModel, PersonModel
 from orbit_api.db.models.places import PlaceModel, PlaceSettingsModel
 from orbit_api.db.models.projects import (
+    ProjectAccountModel,
     ProjectLinkModel,
     ProjectMilestoneModel,
     ProjectModel,
+    ProjectRemoteModel,
 )
 from orbit_api.db.models.push import PushPreferencesModel, PushSubscriptionModel
 from orbit_api.db.models.reminders import (
@@ -315,9 +317,11 @@ __all__ = [
     "PersonModel",
     "PlaceModel",
     "PlaceSettingsModel",
+    "ProjectAccountModel",
     "ProjectLinkModel",
     "ProjectMilestoneModel",
     "ProjectModel",
+    "ProjectRemoteModel",
     "PushPreferencesModel",
     "PushSubscriptionModel",
     "RecentSearchModel",

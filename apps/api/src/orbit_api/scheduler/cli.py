@@ -18,6 +18,7 @@ import signal
 from orbit_api.config import get_settings
 from orbit_api.db.database import open_database
 from orbit_api.providers.ai.registry import HttpProviderFactory
+from orbit_api.providers.code_hosts.registry import HttpCodeHosts
 from orbit_api.providers.integrations.registry import HttpConnectorRegistry
 from orbit_api.providers.prices.feed import HttpPriceFeed
 from orbit_api.providers.push.web_push import WebPushSender
@@ -28,6 +29,7 @@ from orbit_api.scheduler.worker import (
     IntegrationSync,
     MarketData,
     ReminderWorker,
+    RemoteRefresh,
 )
 from orbit_api.system.attachment_store import FileAttachmentStore
 
@@ -55,6 +57,7 @@ async def _run(command: str, *, once: bool, poll_interval: float) -> None:
     providers = HttpProviderFactory()
     connectors = HttpConnectorRegistry(settings)
     prices = HttpPriceFeed()
+    code_hosts = HttpCodeHosts()
     worker = ReminderWorker(
         database,
         files=FileAttachmentStore(settings.attachments_dir),
@@ -63,6 +66,7 @@ async def _run(command: str, *, once: bool, poll_interval: float) -> None:
         backups=BackupJobs(settings),
         agents=AgentJobs(settings, providers, connectors),
         market=MarketData(settings, prices),
+        remotes=RemoteRefresh(settings, code_hosts),
         push=WebPushSender.from_settings(settings),
     )
     try:
@@ -90,6 +94,7 @@ async def _run(command: str, *, once: bool, poll_interval: float) -> None:
         await providers.aclose()
         await connectors.aclose()
         await prices.aclose()
+        await code_hosts.aclose()
         await database.dispose()
 
 

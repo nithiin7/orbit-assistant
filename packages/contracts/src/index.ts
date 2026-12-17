@@ -155,6 +155,16 @@ export type LocalRepository = Schemas["LocalRepositoryResponse"];
 export type LocalRepositories = Schemas["LocalRepositoriesResponse"];
 export type ImportLocalProjectsRequest = Schemas["ImportLocalProjectsRequest"];
 export type ProjectGitStats = Schemas["ProjectGitStatsResponse"];
+export type ProjectRemote = Schemas["ProjectRemoteResponse"];
+export type RemoteMetric = Schemas["RemoteMetricResponse"];
+export type CodeHost = ProjectRemote["host"];
+export type RemoteKind = ProjectRemote["kind"];
+export type CodeHostAccount = Schemas["CodeHostAccountResponse"];
+export type CodeHostAccounts = Schemas["CodeHostAccountsResponse"];
+export type ConnectCodeHostRequest = Schemas["ConnectCodeHostRequest"];
+export type CodeHostRepository = Schemas["CodeHostRepositoryResponse"];
+export type CodeHostRepositories = Schemas["CodeHostRepositoriesResponse"];
+export type ImportCodeHostRepositoriesRequest = Schemas["ImportCodeHostRepositoriesRequest"];
 
 // Links between modules
 export type RelatedRecord = Schemas["RelatedRecordResponse"];
