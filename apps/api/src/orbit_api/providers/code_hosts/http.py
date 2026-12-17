@@ -18,6 +18,7 @@ from orbit_api.services.projects.models import (
     HostAuthError,
     HostNotFoundError,
     HostUnavailableError,
+    NameTakenError,
 )
 
 type Json = dict[str, object]
@@ -64,6 +65,48 @@ class HostHttp:
             _raise_for(response)
             return response
         raise HostUnavailableError
+
+    async def get_bytes(
+        self, base: str, url: str, *, headers: Mapping[str, str], limit: int
+    ) -> bytes:
+        """GET a file under `base`, reading at most `limit` bytes of it; raise like `get`.
+        The rest of a longer file is never downloaded."""
+        for _ in range(MAX_REDIRECTS + 1):
+            if not url.startswith(base + "/"):
+                raise HostUnavailableError
+            try:
+                async with self._client.stream("GET", url, headers=headers) as response:
+                    if response.status_code in (301, 302, 307, 308):
+                        url = response.headers.get("location", "")
+                        continue
+                    _raise_for(response)
+                    data = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        data.extend(chunk)
+                        if len(data) >= limit:
+                            break
+                    return bytes(data[:limit])
+            except httpx2.HTTPError:
+                raise HostUnavailableError from None
+        raise HostUnavailableError
+
+    async def post(
+        self, base: str, url: str, *, headers: Mapping[str, str], body: Json
+    ) -> httpx2.Response:
+        """POST JSON to `url` under `base`, never following redirects; return a 200 or 201
+        response. 400, 409, and 422 (a taken or refused name) raise `NameTakenError`."""
+        if not url.startswith(base + "/"):
+            raise HostUnavailableError
+        try:
+            response = await self._client.post(url, headers=headers, json=body)
+        except httpx2.HTTPError:
+            raise HostUnavailableError from None
+        if response.status_code == 201:
+            return response
+        if response.status_code in (400, 409, 422):
+            raise NameTakenError
+        _raise_for(response)
+        return response
 
     async def aclose(self) -> None:
         await self._client.aclose()

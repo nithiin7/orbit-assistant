@@ -18,10 +18,13 @@ from orbit_api.providers.code_hosts.http import (
     timestamp,
 )
 from orbit_api.services.projects.models import (
+    MAX_README_BYTES,
     MAX_REMOTE_REPOSITORIES,
     HostCredentials,
     HostNotFoundError,
     HostUnavailableError,
+    NameTakenError,
+    NewRepository,
     RemoteKind,
     RemoteMetric,
     RemoteRef,
@@ -81,6 +84,42 @@ class HuggingFaceHost:
             raise HostNotFoundError
         return found
 
+    async def create_repository(
+        self, credentials: HostCredentials, new: NewRepository
+    ) -> RemoteRepository:
+        if new.kind == "repository":
+            raise NameTakenError
+        body: dict[str, object] = {"type": new.kind, "name": new.name, "private": new.private}
+        if new.owner:
+            body["organization"] = new.owner
+        if new.kind == "space":
+            body["sdk"] = new.sdk or "static"
+        await self._http.post(
+            self._base,
+            f"{self._base}/api/repos/create",
+            headers={"Authorization": f"Bearer {credentials.token}"},
+            body=body,
+        )
+        owner = new.owner or (await self._whoami(credentials))[0]
+        return await self.repository(credentials, RemoteRef(new.kind, f"{owner}/{new.name}"))
+
+    async def readme(
+        self, credentials: HostCredentials, ref: RemoteRef, branch: str | None
+    ) -> bytes | None:
+        del branch  # Hugging Face repositories use `main`.
+        if ref.kind == "repository" or full_name(ref.full_name) is None:
+            raise HostNotFoundError
+        try:
+            data = await self._http.get_bytes(
+                self._base,
+                f"{self._base}/{_PAGES[ref.kind]}{ref.full_name}/resolve/main/README.md",
+                headers={"Authorization": f"Bearer {credentials.token}"},
+                limit=MAX_README_BYTES + 1,
+            )
+        except HostNotFoundError:
+            return None
+        return without_front_matter(data)
+
     async def _whoami(self, credentials: HostCredentials) -> tuple[str, list[str]]:
         body = as_object(json_of(await self._get(credentials, f"{self._base}/api/whoami-v2")))
         name = owner(body.get("name"))
@@ -130,3 +169,11 @@ class HuggingFaceHost:
             pushed_at=timestamp(body.get("lastModified")),
             metrics=tuple(metrics),
         )
+
+
+def without_front_matter(data: bytes) -> bytes:
+    """A model card without the YAML block of metadata at its top."""
+    if not data.startswith(b"---\n"):
+        return data
+    end = data.find(b"\n---\n", 4)
+    return data if end == -1 else data[end + 5 :].lstrip(b"\n")

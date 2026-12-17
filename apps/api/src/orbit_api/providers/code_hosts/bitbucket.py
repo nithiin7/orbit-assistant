@@ -2,8 +2,10 @@
 for account, repositories, and pull requests) and the account email it belongs to."""
 
 import base64
+import re
 from dataclasses import replace
 from typing import Final
+from urllib.parse import quote
 
 import httpx2
 
@@ -19,11 +21,15 @@ from orbit_api.providers.code_hosts.http import (
     web_url,
 )
 from orbit_api.services.projects.models import (
+    MAX_README_BYTES,
     MAX_REMOTE_REPOSITORIES,
     HostAuthError,
     HostCredentials,
     HostNotFoundError,
     HostUnavailableError,
+    NameTakenError,
+    NewRepository,
+    OwnerRequiredError,
     RemoteMetric,
     RemoteRef,
     RemoteRepository,
@@ -31,6 +37,8 @@ from orbit_api.services.projects.models import (
 )
 
 API_URL: Final = "https://api.bitbucket.org/2.0"
+# A branch name safe to put in a path once quoted; no `..` parts.
+_BRANCH: Final = re.compile(r"^(?!.*\.\.)[A-Za-z0-9._/-]{1,255}$")
 
 
 class BitbucketHost:
@@ -83,6 +91,41 @@ class BitbucketHost:
         if open_pulls is None:
             return found
         return replace(found, metrics=(RemoteMetric("open_pull_requests", open_pulls),))
+
+    async def create_repository(
+        self, credentials: HostCredentials, new: NewRepository
+    ) -> RemoteRepository:
+        if new.kind != "repository":
+            raise NameTakenError
+        if not new.owner:
+            raise OwnerRequiredError
+        response = await self._http.post(
+            self._base,
+            f"{self._base}/repositories/{new.owner}/{new.name.lower()}",
+            headers=_headers(credentials),
+            body={"scm": "git", "is_private": new.private, "description": new.description},
+        )
+        found = parse_repository(json_of(response))
+        if found is None:
+            raise HostUnavailableError
+        return found
+
+    async def readme(
+        self, credentials: HostCredentials, ref: RemoteRef, branch: str | None
+    ) -> bytes | None:
+        if ref.kind != "repository" or full_name(ref.full_name) is None:
+            raise HostNotFoundError
+        if branch is None or not _BRANCH.match(branch):
+            return None
+        try:
+            return await self._http.get_bytes(
+                self._base,
+                f"{self._base}/repositories/{ref.full_name}/src/{quote(branch, safe='')}/README.md",
+                headers=_headers(credentials),
+                limit=MAX_README_BYTES + 1,
+            )
+        except HostNotFoundError:
+            return None
 
     async def _get(
         self,

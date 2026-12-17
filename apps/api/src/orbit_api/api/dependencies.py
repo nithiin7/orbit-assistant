@@ -107,6 +107,7 @@ from orbit_api.services.people.service import PeopleService
 from orbit_api.services.places.service import Geocoder, PlaceService
 from orbit_api.services.planning.service import PlanningService
 from orbit_api.services.projects.local import GitInspector, LocalProjectService
+from orbit_api.services.projects.readme import ReadmeService
 from orbit_api.services.projects.remote import CodeHosts, RemoteProjectService
 from orbit_api.services.projects.service import ProjectService
 from orbit_api.services.push.models import PushSender
@@ -752,3 +753,12 @@ def get_remote_project_service(
 
 
 RemoteProjectServiceDep = Annotated[RemoteProjectService, Depends(get_remote_project_service)]
+
+
+def get_readme_service(
+    projects: ProjectServiceDep, local: LocalProjectServiceDep, remote: RemoteProjectServiceDep
+) -> ReadmeService:
+    return ReadmeService(projects, local, remote)
+
+
+ReadmeServiceDep = Annotated[ReadmeService, Depends(get_readme_service)]

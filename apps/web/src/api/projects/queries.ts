@@ -6,6 +6,7 @@ import {
   getGitStats,
   getLocalStatus,
   getProject,
+  getProjectReadme,
   listCodeHostRepositories,
   listCodeHosts,
   listProjects,
@@ -26,6 +27,9 @@ export const projectKeys = {
     [...projectKeys.all(workspaceId), "local-status"] as const,
   // Outside `projects`, so other changes don't refetch them (each listing asks the host).
   hosts: (workspaceId: string | null) => ["workspaces", workspaceId, "project-hosts"] as const,
+  // Outside `projects` too: reading one may ask a code host.
+  readme: (workspaceId: string | null, projectId: string) =>
+    ["workspaces", workspaceId, "project-readmes", projectId] as const,
   hostRepositories: (workspaceId: string | null, host: CodeHost) =>
     [...projectKeys.hosts(workspaceId), host, "repositories"] as const,
 };
@@ -107,5 +111,17 @@ export function codeHostRepositoriesOptions(
         ? skipToken
         : ({ signal }) =>
             withToken((token) => listCodeHostRepositories(token, workspaceId, host, { signal })),
+  });
+}
+
+/** The project's README, read from its folder or code host. */
+export function readmeOptions(withToken: WithToken, workspaceId: string | null, projectId: string) {
+  return queryOptions({
+    queryKey: projectKeys.readme(workspaceId, projectId),
+    queryFn:
+      workspaceId === null
+        ? skipToken
+        : ({ signal }) =>
+            withToken((token) => getProjectReadme(token, workspaceId, projectId, { signal })),
   });
 }

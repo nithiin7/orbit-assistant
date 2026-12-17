@@ -3,6 +3,7 @@ pagination, error mapping, and never sending a token anywhere but the host's API
 
 import asyncio
 import base64
+import json
 from collections.abc import Callable, Coroutine
 from typing import Any
 
@@ -12,12 +13,16 @@ import pytest
 from orbit_api.providers.code_hosts.bitbucket import BitbucketHost
 from orbit_api.providers.code_hosts.github import GitHubHost
 from orbit_api.providers.code_hosts.http import HostHttp
-from orbit_api.providers.code_hosts.huggingface import HuggingFaceHost
+from orbit_api.providers.code_hosts.huggingface import HuggingFaceHost, without_front_matter
 from orbit_api.services.projects.models import (
+    MAX_README_BYTES,
     HostAuthError,
     HostCredentials,
     HostNotFoundError,
     HostUnavailableError,
+    NameTakenError,
+    NewRepository,
+    OwnerRequiredError,
     RemoteMetric,
     RemoteRef,
     UsernameRequiredError,
@@ -270,3 +275,118 @@ def test_hugging_face_reads_one_repository_by_kind() -> None:
     assert found.private is True
     assert found.html_url == "https://huggingface.co/datasets/ada/data"
     assert found.metrics == (RemoteMetric("downloads", 9),)
+
+
+# READMEs
+
+
+def test_github_reads_the_raw_readme_and_stops_at_the_limit() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert request.url.path == "/repos/ada/app/readme"
+        assert request.headers["accept"] == "application/vnd.github.raw+json"
+        return httpx2.Response(200, content=b"x" * (MAX_README_BYTES * 3))
+
+    found = run(GitHubHost(http(handler)).readme(TOKEN, RemoteRef("repository", "ada/app"), None))
+
+    assert found is not None and len(found) == MAX_README_BYTES + 1
+
+
+def test_a_missing_readme_is_none() -> None:
+    host = GitHubHost(http(lambda _: httpx2.Response(404)))
+
+    assert run(host.readme(TOKEN, RemoteRef("repository", "ada/app"), None)) is None
+
+
+def test_bitbucket_reads_the_readme_on_the_branch() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert request.url.raw_path == b"/2.0/repositories/team/site/src/feature%2Fdocs/README.md"
+        return httpx2.Response(200, content=b"# Site\n")
+
+    host = BitbucketHost(http(handler))
+    credentials = HostCredentials("secret-token", "ada@example.com")
+    ref = RemoteRef("repository", "team/site")
+
+    assert run(host.readme(credentials, ref, "feature/docs")) == b"# Site\n"
+    assert run(host.readme(credentials, ref, "../../user")) is None
+    assert run(host.readme(credentials, ref, None)) is None
+
+
+def test_hugging_face_reads_the_card_without_its_metadata() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert request.url.path == "/spaces/lab/demo/resolve/main/README.md"
+        return httpx2.Response(200, content=b"---\ntitle: Demo\nsdk: gradio\n---\n\n# Demo\n")
+
+    found = run(HuggingFaceHost(http(handler)).readme(TOKEN, RemoteRef("space", "lab/demo"), None))
+
+    assert found == b"# Demo\n"
+    assert without_front_matter(b"# No metadata\n") == b"# No metadata\n"
+    assert without_front_matter(b"---\nunclosed\n") == b"---\nunclosed\n"
+
+
+# Creating repositories
+
+
+def test_github_creates_for_the_account_or_an_organization() -> None:
+    seen: list[tuple[str, object]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append((request.url.path, json.loads(request.content)))
+        if request.url.path == "/orgs/lab/repos":
+            return httpx2.Response(422, json={"message": "name already exists"})
+        return httpx2.Response(201, json=GITHUB_REPO)
+
+    host = GitHubHost(http(handler))
+    made = run(host.create_repository(TOKEN, NewRepository("repository", "app", "An app")))
+
+    assert made.full_name == "ada/app"
+    assert seen == [("/user/repos", {"name": "app", "description": "An app", "private": True})]
+    with pytest.raises(NameTakenError):
+        run(host.create_repository(TOKEN, NewRepository("repository", "app", owner="lab")))
+
+
+def test_bitbucket_creates_in_a_workspace() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert request.method == "POST"
+        assert request.url.path == "/2.0/repositories/team/site"
+        assert json.loads(request.content)["is_private"] is True
+        return httpx2.Response(200, json=BITBUCKET_REPO)
+
+    host = BitbucketHost(http(handler))
+    credentials = HostCredentials("secret-token", "ada@example.com")
+
+    made = run(
+        host.create_repository(credentials, NewRepository("repository", "Site", owner="team"))
+    )
+    assert made.full_name == "team/site"
+    with pytest.raises(OwnerRequiredError):
+        run(host.create_repository(credentials, NewRepository("repository", "site")))
+
+
+def test_hugging_face_creates_a_space_then_reads_it() -> None:
+    posted: list[object] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.method == "POST":
+            posted.append(json.loads(request.content))
+            return httpx2.Response(200, json={"url": "https://huggingface.co/spaces/ada/demo"})
+        if request.url.path == "/api/whoami-v2":
+            return httpx2.Response(200, json={"name": "ada", "orgs": []})
+        assert request.url.path == "/api/spaces/ada/demo"
+        return httpx2.Response(200, json={"id": "ada/demo", "private": True, "likes": 0})
+
+    made = run(
+        HuggingFaceHost(http(handler)).create_repository(
+            TOKEN, NewRepository("space", "demo", sdk="gradio")
+        )
+    )
+
+    assert posted == [{"type": "space", "name": "demo", "private": True, "sdk": "gradio"}]
+    assert made.html_url == "https://huggingface.co/spaces/ada/demo"
+
+
+def test_creating_never_follows_a_redirect() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(302, headers={"location": "https://evil.example.com/"})
+
+    with pytest.raises(HostUnavailableError):
+        run(GitHubHost(http(handler)).create_repository(TOKEN, NewRepository("repository", "a")))

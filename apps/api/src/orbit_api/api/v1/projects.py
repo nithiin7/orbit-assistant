@@ -12,14 +12,17 @@ from orbit_api.api.auth import WorkspaceDep
 from orbit_api.api.dependencies import (
     LocalProjectServiceDep,
     ProjectServiceDep,
+    ReadmeServiceDep,
     RemoteProjectServiceDep,
 )
 from orbit_api.schemas.projects import (
+    CloneProjectRequest,
     CodeHostAccountResponse,
     CodeHostAccountsResponse,
     CodeHostRepositoriesResponse,
     CodeHostRepositoryResponse,
     ConnectCodeHostRequest,
+    CreateCodeHostRepositoryRequest,
     CreateProjectLinkRequest,
     CreateProjectMilestoneRequest,
     CreateProjectRequest,
@@ -29,6 +32,7 @@ from orbit_api.schemas.projects import (
     LocalRepositoriesResponse,
     LocalRepositoryResponse,
     ProjectGitStatsResponse,
+    ProjectReadmeResponse,
     ProjectResponse,
     ProjectsResponse,
     ScanLocalProjectsRequest,
@@ -38,6 +42,9 @@ from orbit_api.schemas.projects import (
 )
 from orbit_api.services.integrations.models import TokenStorageUnavailableError
 from orbit_api.services.projects.models import (
+    AlreadyHasFolderError,
+    AlreadyHasRemoteError,
+    CloneFailedError,
     CodeHost,
     GitUnavailableError,
     HostAuthError,
@@ -47,14 +54,19 @@ from orbit_api.services.projects.models import (
     HostUnavailableError,
     LocalAccessOffError,
     MilestoneNotFoundError,
+    NameTakenError,
     NoLocalFolderError,
+    NoReadmeError,
     NoRemoteError,
+    NoRepositoryError,
     NotARepositoryError,
     OutsideRootsError,
+    OwnerRequiredError,
     ProjectLimitError,
     ProjectLinkNotFoundError,
     ProjectNotFoundError,
     RemoteRef,
+    TargetExistsError,
     UsernameRequiredError,
 )
 
@@ -119,6 +131,39 @@ def _errors() -> Generator[None]:
             "This server can't store tokens. Set ORBIT_INTEGRATIONS_SECRET_KEY, or reconnect "
             "the account if the key changed.",
         ) from None
+    except NameTakenError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "The host refused that name: it may be taken, or not allowed there.",
+        ) from None
+    except OwnerRequiredError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Name the Bitbucket workspace to create it in."
+        ) from None
+    except AlreadyHasRemoteError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "This project already has a code host repository."
+        ) from None
+    except AlreadyHasFolderError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "This project already has a folder on this computer."
+        ) from None
+    except NoRepositoryError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Add an HTTPS or SSH repository address to clone first."
+        ) from None
+    except TargetExistsError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Something with that name is already in the folder."
+        ) from None
+    except CloneFailedError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Git couldn't clone it. Check that your SSH key or saved credentials can reach "
+            "the repository.",
+        ) from None
+    except NoReadmeError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No README found.") from None
     except NoRemoteError:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "This project wasn't imported from a code host."
@@ -303,6 +348,25 @@ async def import_host_repositories(
     return ProjectsResponse(projects=[ProjectResponse.of(project) for project in added])
 
 
+@router.post(
+    "/hosts/{host}/create",
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a repository on a code host",
+    responses=_HOSTS,
+)
+async def create_host_repository(
+    host: Host,
+    body: CreateCodeHostRepositoryRequest,
+    workspace: WorkspaceDep,
+    remote: RemoteProjectServiceDep,
+) -> ProjectResponse:
+    """Creates an empty repository with the connected account's token (which must be allowed to
+    create repositories), then adds a project for it, or links it to `project_id`."""
+    with _errors():
+        project = await remote.create_repository(workspace.id, host, body.to_new(), body.project_id)
+    return ProjectResponse.of(project)
+
+
 @router.get("/{project_id}", summary="Get a project")
 async def get_project(
     project_id: ProjectId, workspace: WorkspaceDep, projects: ProjectServiceDep
@@ -450,3 +514,36 @@ async def sync_remote(
     if the project wasn't imported from a code host."""
     with _errors():
         return ProjectResponse.of(await remote.sync(workspace.id, project_id))
+
+
+@router.get(
+    "/{project_id}/readme",
+    summary="Get a project's README",
+    responses={**_HOSTS, 404: {"description": "The project or its README isn't there."}},
+)
+async def get_readme(
+    project_id: ProjectId, workspace: WorkspaceDep, readmes: ReadmeServiceDep
+) -> ProjectReadmeResponse:
+    """From the project's folder on this computer when it has an allowed one with a README,
+    otherwise from the code host it was imported from. At most 256 KB; nothing is stored."""
+    with _errors():
+        return ProjectReadmeResponse.of(await readmes.readme(workspace.id, project_id))
+
+
+@router.post(
+    "/{project_id}/clone",
+    summary="Clone a project's repository to this computer",
+    responses={**_LOCAL, **_HOSTS},
+)
+async def clone_project(
+    project_id: ProjectId,
+    body: CloneProjectRequest,
+    workspace: WorkspaceDep,
+    local: LocalProjectServiceDep,
+) -> ProjectResponse:
+    """Runs `git clone` (HTTPS or SSH, no submodules, up to five minutes) with your own git
+    credentials into a new folder inside `folder`, then makes it the project's folder."""
+    with _errors():
+        return ProjectResponse.of(
+            await local.clone(workspace.id, project_id, body.folder, body.name)
+        )

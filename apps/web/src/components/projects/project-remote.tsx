@@ -1,12 +1,13 @@
 "use client";
 
 import type { Project, ProjectRemote } from "@orbit/contracts";
-import { ExternalLink, GitBranch, Lock, RefreshCw } from "lucide-react";
+import { CloudDownload, ExternalLink, GitBranch, Lock, RefreshCw } from "lucide-react";
 import { useState } from "react";
 
 import { describeApiError } from "@/api/client";
 import { FormAlert } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
+import { IconChip } from "@/components/ui/icon-chip";
 import { useSyncRemote } from "@/hooks/use-projects";
 import {
   CODE_HOSTS,
@@ -18,6 +19,8 @@ import {
 import { cn } from "@/utils/common";
 
 import { Fact } from "./project-git";
+
+const HOST_TONES = { github: "slate", bitbucket: "blue", huggingface: "amber" } as const;
 
 /** The code host repository the project was imported from, with the host's numbers. */
 export function RemoteCard({ workspaceId, project }: { workspaceId: string; project: Project }) {
@@ -43,7 +46,8 @@ export function RemoteCard({ workspaceId, project }: { workspaceId: string; proj
       className="space-y-4 rounded-2xl border bg-card p-5 shadow-elevation-1"
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 id="project-remote" className="font-semibold">
+        <h3 id="project-remote" className="flex items-center gap-2.5 font-semibold">
+          <IconChip icon={CloudDownload} tone={HOST_TONES[remote.host]} />
           {host}
         </h3>
         <Button

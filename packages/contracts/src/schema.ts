@@ -2420,6 +2420,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects/hosts/{host}/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a repository on a code host
+         * @description Creates an empty repository with the connected account's token (which must be allowed to
+         *     create repositories), then adds a project for it, or links it to `project_id`.
+         */
+        post: operations["create_host_repository_api_v1_workspaces__workspace_id__projects_hosts__host__create_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}": {
         parameters: {
             query?: never;
@@ -2549,6 +2570,48 @@ export interface paths {
          *     if the project wasn't imported from a code host.
          */
         post: operations["sync_remote_api_v1_workspaces__workspace_id__projects__project_id__remote_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/readme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a project's README
+         * @description From the project's folder on this computer when it has an allowed one with a README,
+         *     otherwise from the code host it was imported from. At most 256 KB; nothing is stored.
+         */
+        get: operations["get_readme_api_v1_workspaces__workspace_id__projects__project_id__readme_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clone a project's repository to this computer
+         * @description Runs `git clone` (HTTPS or SSH, no submodules, up to five minutes) with your own git
+         *     credentials into a new folder inside `folder`, then makes it the project's folder.
+         */
+        post: operations["clone_project_api_v1_workspaces__workspace_id__projects__project_id__clone_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13179,6 +13242,19 @@ export interface components {
              */
             source: "manual" | "measurement" | "workout";
         };
+        /** CloneProjectRequest */
+        CloneProjectRequest: {
+            /**
+             * Folder
+             * @description The folder to clone into, inside an allowed one.
+             */
+            folder: string;
+            /**
+             * Name
+             * @description The new folder's name; the repository's name by default.
+             */
+            name?: string | null;
+        };
         /**
          * CloseDepositRequest
          * @description Close at maturity or early. `amount` is everything received: above the principal is
@@ -13646,6 +13722,42 @@ export interface components {
              * @enum {string}
              */
             type: "income" | "expense";
+        };
+        /** CreateCodeHostRepositoryRequest */
+        CreateCodeHostRepositoryRequest: {
+            /**
+             * Kind
+             * @description `repository` on GitHub and Bitbucket; `model`, `dataset`, or `space` on Hugging Face.
+             * @enum {string}
+             */
+            kind: "repository" | "model" | "dataset" | "space";
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Private
+             * @default true
+             */
+            private: boolean;
+            /**
+             * Owner
+             * @description An organization (GitHub, Hugging Face) or workspace (Bitbucket, required).
+             */
+            owner?: string | null;
+            /**
+             * Sdk
+             * @description Hugging Face Spaces only.
+             */
+            sdk?: ("gradio" | "streamlit" | "docker" | "static") | null;
+            /**
+             * Project Id
+             * @description Link the new repository to this project (which has none yet) instead of adding a project.
+             */
+            project_id?: string | null;
         };
         /**
          * CreateContributionRequest
@@ -20904,6 +21016,35 @@ export interface components {
              * @description When it was marked done; null while to do.
              */
             done_at: string | null;
+        };
+        /** ProjectReadmeResponse */
+        ProjectReadmeResponse: {
+            /**
+             * Source
+             * @description `folder` (this computer) or `host`.
+             * @enum {string}
+             */
+            source: "folder" | "host";
+            /**
+             * Name
+             * @description The file's name.
+             */
+            name: string;
+            /**
+             * Content
+             * @description Markdown, as written.
+             */
+            content: string;
+            /**
+             * Truncated
+             * @description Whether only the start of a long README is included.
+             */
+            truncated: boolean;
+            /**
+             * Html Url
+             * @description Its page on the host, when read from one.
+             */
+            html_url: string | null;
         };
         /** ProjectRemoteResponse */
         ProjectRemoteResponse: {
@@ -35200,6 +35341,69 @@ export interface operations {
             };
         };
     };
+    create_host_repository_api_v1_workspaces__workspace_id__projects_hosts__host__create_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `github`, `bitbucket`, or `huggingface`. */
+                host: "github" | "bitbucket" | "huggingface";
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCodeHostRepositoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No account is connected, tokens can't be stored, or a limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host refused the token, or a repository wasn't found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host didn't answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_project_api_v1_workspaces__workspace_id__projects__project_id__get: {
         parameters: {
             query?: never;
@@ -35774,6 +35978,135 @@ export interface operations {
             };
             /** @description The host didn't answer. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_readme_api_v1_workspaces__workspace_id__projects__project_id__readme_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReadmeResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The project or its README isn't there. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No account is connected, tokens can't be stored, or a limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host refused the token, or a repository wasn't found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host didn't answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    clone_project_api_v1_workspaces__workspace_id__projects__project_id__clone_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project's ID. */
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloneProjectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, project, link, or milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No account is connected, tokens can't be stored, or a limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host refused the token, or a repository wasn't found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host didn't answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Git isn't available. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -299,6 +299,19 @@ class SqlProjectRepository:
             setattr(model, name, value)
         await flush(self._session)
 
+    async def add_remote(
+        self, workspace_id: uuid.UUID, project_id: uuid.UUID, remote: ProjectRemote
+    ) -> None:
+        self._session.add(
+            ProjectRemoteModel(
+                id=uuid.uuid4(),
+                workspace_id=workspace_id,
+                project_id=project_id,
+                **_remote_fields(remote),
+            )
+        )
+        await flush(self._session)
+
     async def imported(
         self, workspace_id: uuid.UUID, host: CodeHost
     ) -> dict[tuple[RemoteKind, str], uuid.UUID]:

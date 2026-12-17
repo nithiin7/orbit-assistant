@@ -18,9 +18,13 @@ from orbit_api.providers.code_hosts.http import (
     web_url,
 )
 from orbit_api.services.projects.models import (
+    MAX_README_BYTES,
     MAX_REMOTE_REPOSITORIES,
     HostCredentials,
     HostNotFoundError,
+    HostUnavailableError,
+    NameTakenError,
+    NewRepository,
     RemoteMetric,
     RemoteRef,
     RemoteRepository,
@@ -65,6 +69,40 @@ class GitHubHost:
         if found is None:
             raise HostNotFoundError
         return found
+
+    async def create_repository(
+        self, credentials: HostCredentials, new: NewRepository
+    ) -> RemoteRepository:
+        if new.kind != "repository":
+            raise NameTakenError
+        path = f"/orgs/{new.owner}/repos" if new.owner else "/user/repos"
+        response = await self._http.post(
+            self._base,
+            f"{self._base}{path}",
+            headers=_headers(credentials),
+            body={"name": new.name, "description": new.description, "private": new.private},
+        )
+        found = parse_repository(json_of(response))
+        if found is None:
+            raise HostUnavailableError
+        return found
+
+    async def readme(
+        self, credentials: HostCredentials, ref: RemoteRef, branch: str | None
+    ) -> bytes | None:
+        del branch  # GitHub serves the default branch's README.
+        if ref.kind != "repository" or full_name(ref.full_name) is None:
+            raise HostNotFoundError
+        headers = {**_headers(credentials), "Accept": "application/vnd.github.raw+json"}
+        try:
+            return await self._http.get_bytes(
+                self._base,
+                f"{self._base}/repos/{ref.full_name}/readme",
+                headers=headers,
+                limit=MAX_README_BYTES + 1,
+            )
+        except HostNotFoundError:
+            return None
 
     async def _get(self, credentials: HostCredentials, path: str) -> httpx2.Response:
         return await self._http.get(

@@ -18,6 +18,8 @@ import anyio.to_thread
 
 from orbit_api.services.projects.models import (
     ACTIVITY_WEEKS,
+    MAX_CLONE_SECONDS,
+    CloneFailedError,
     GitStats,
     GitUnavailableError,
     LanguageShare,
@@ -113,6 +115,9 @@ class LocalGit:
             return None
         return url or None
 
+    async def clone(self, url: str, target: Path) -> None:
+        await clone(url, target)
+
     async def stats(self, path: Path, now: datetime) -> GitStats:
         """Raises `NotARepositoryError` if `path` isn't a repository."""
         if not await self.is_repository(path):
@@ -171,6 +176,41 @@ def _find(folder: Path, max_depth: int, limit: int) -> list[Path]:
             except OSError:
                 continue
     return sorted(found)
+
+
+async def clone(url: str, target: Path) -> None:
+    """Clone `url` into `target` (which must not exist) with the person's own git setup: their
+    SSH keys or credential helper, never a prompt. Only HTTPS and SSH are allowed, so a
+    repository address can't run a command or read local files; submodules aren't fetched.
+    Raises `CloneFailedError`, or `GitUnavailableError` if git can't run in time."""
+    command: Sequence[str] = [
+        "git",
+        "-c",
+        "protocol.allow=never",
+        "-c",
+        "protocol.https.allow=always",
+        "-c",
+        "protocol.ssh.allow=always",
+        "-c",
+        "core.fsmonitor=false",
+        "clone",
+        "--no-recurse-submodules",
+        "--",
+        url,
+        str(target),
+    ]
+    environment = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+    # No password prompts from SSH either: fail instead of waiting for input.
+    environment.setdefault("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")
+    try:
+        with anyio.fail_after(MAX_CLONE_SECONDS):
+            result = await anyio.run_process(command, check=False, env=environment)
+    except TimeoutError as error:
+        raise CloneFailedError from error
+    except OSError as error:
+        raise GitUnavailableError from error
+    if result.returncode != 0:
+        raise CloneFailedError
 
 
 async def _git(path: Path, *args: str) -> str:
