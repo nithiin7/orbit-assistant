@@ -78,6 +78,15 @@ _MODULE_TERMS: Final[dict[AiModule, tuple[str, ...]]] = {
         "water",
         "steps",
         "sleep",
+        "medic",
+        "pill",
+        "tablet",
+        "capsule",
+        "dose",
+        "refill",
+        "prescri",
+        "inhaler",
+        "insulin",
     ),
     "notes": ("note", "journal", "wrote", "idea", "discuss"),
     "people": (
@@ -153,7 +162,7 @@ _CAPTURE = re.compile(
 # "how much have I spent?".
 _LOGGED = re.compile(
     r"\bi(?:'ve| have)? (?:just )?(spent|paid|earned|received|got paid|drank|weigh|weighed|"
-    r"walked|ran|cycled|swam|slept|visited|watched)\b",
+    r"walked|ran|cycled|swam|slept|visited|watched|took|taken)\b",
     re.IGNORECASE,
 )
 _QUESTION = re.compile(

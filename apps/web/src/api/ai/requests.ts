@@ -13,6 +13,10 @@ import type {
   AiFoodIdeasRequest,
   AiIndexStatus,
   AiInsightList,
+  AiMedicationDraft,
+  AiMedicationDraftRequest,
+  AiMedicationReview,
+  AiMedicationReviewRequest,
   AiModelList,
   AiPackingIdeas,
   AiPortfolioReview,
@@ -24,6 +28,8 @@ import type {
   AiSearchResults,
   AiSettings,
   AiUsage,
+  AiVisitSummary,
+  AiVisitSummaryRequest,
   AiWatchPicks,
   AiWorkoutSuggestion,
   AiWorkoutSuggestionRequest,
@@ -231,6 +237,45 @@ export function suggestPacking(
 ): Promise<AiPackingIdeas> {
   return request<AiPackingIdeas>(ai(workspaceId, `/trips/${encodeURIComponent(tripId)}/packing`), {
     method: "POST",
+    token,
+  });
+}
+
+/** The add-medication form's fields read from plain words; nothing is saved. */
+export function draftMedication(
+  token: string,
+  workspaceId: string,
+  body: AiMedicationDraftRequest,
+): Promise<AiMedicationDraft> {
+  return request<AiMedicationDraft>(ai(workspaceId, "/medications/draft"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** A look back at how medications are being taken, from doses Orbit counted. */
+export function reviewMedications(
+  token: string,
+  workspaceId: string,
+  body: AiMedicationReviewRequest,
+): Promise<AiMedicationReview> {
+  return request<AiMedicationReview>(ai(workspaceId, "/medications/review"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** A factual Markdown page about medications to take to an appointment. */
+export function summarizeMedicationsForVisit(
+  token: string,
+  workspaceId: string,
+  body: AiVisitSummaryRequest,
+): Promise<AiVisitSummary> {
+  return request<AiVisitSummary>(ai(workspaceId, "/medications/visit-summary"), {
+    method: "POST",
+    body,
     token,
   });
 }

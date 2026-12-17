@@ -1,10 +1,14 @@
 "use client";
 
-import type { MedicationAdherenceDay } from "@orbit/contracts";
-import { ChartColumn } from "lucide-react";
+import type { AiMedicationReview, MedicationAdherenceDay } from "@orbit/contracts";
+import { ChartColumn, CircleAlert, CircleCheck, Sparkles, X } from "lucide-react";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { describeApiError } from "@/api/client";
+import { Button } from "@/components/ui/button";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { useAiReady, useReviewMedications } from "@/hooks/use-ai";
 import { useMedicationHistory } from "@/hooks/use-medications";
+import { processingLabel } from "@/lib/ai";
 import { type AdherenceDayState, adherenceDayState, adherenceSummary } from "@/lib/medications";
 import { cn } from "@/utils/common";
 import { addDays, formatCalendarDate } from "@/utils/dates";
@@ -35,17 +39,98 @@ const LEGEND: readonly AdherenceDayState[] = ["all", "partial", "missed", "none"
 export function MedicationHistory({ workspaceId, today }: { workspaceId: string; today: string }) {
   const start = addDays(today, -(HISTORY_DAYS - 1));
   const { history, reload } = useMedicationHistory(workspaceId, start, today);
+  const aiReady = useAiReady("health");
+  const review = useReviewMedications(workspaceId);
   return (
     <Section
       icon={ChartColumn}
       tone="violet"
       title="Last 30 days"
       description="Scheduled doses only. Skipped doses count against the percentage."
+      action={
+        aiReady ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={review.isPending}
+            onClick={() => review.mutate({ days: HISTORY_DAYS })}
+          >
+            <Sparkles aria-hidden="true" />
+            {review.data ? "Review again" : "Review with AI"}
+          </Button>
+        ) : null
+      }
     >
+      {review.isPending ? (
+        <div
+          aria-busy="true"
+          aria-label="Reviewing"
+          className="space-y-2 rounded-xl border bg-brand-subtle/30 p-4"
+        >
+          <SkeletonText className="w-full text-sm" />
+          <SkeletonText className="w-2/3 text-sm" />
+        </div>
+      ) : review.isError ? (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {describeApiError(review.error, "Couldn’t write the review. Try again.")}
+        </p>
+      ) : review.data ? (
+        <ReviewCard review={review.data} onDismiss={() => review.reset()} />
+      ) : null}
       <Loaded resource={history} reload={() => void reload()} fallback={<HistorySkeleton />}>
         {(data) => <HistoryBody days={data.days} today={today} />}
       </Loaded>
     </Section>
+  );
+}
+
+/** AI's words on the counts above: a short summary and what's going well or slipping. */
+function ReviewCard({ review, onDismiss }: { review: AiMedicationReview; onDismiss: () => void }) {
+  return (
+    <div
+      role="region"
+      aria-label="AI review"
+      className="relative space-y-3 rounded-xl border border-brand/25 bg-linear-to-br from-brand-subtle/60 to-card p-4"
+    >
+      <Button
+        variant="ghost"
+        size="icon"
+        className="absolute top-2 right-2 size-7"
+        aria-label="Close the review"
+        onClick={onDismiss}
+      >
+        <X aria-hidden="true" />
+      </Button>
+      <p className="pr-8 text-sm leading-relaxed">{review.summary}</p>
+      {review.points.length > 0 ? (
+        <ul className="space-y-1.5">
+          {review.points.map((point) => {
+            const Icon = point.tone === "good" ? CircleCheck : CircleAlert;
+            return (
+              <li key={point.text} className="flex items-start gap-2 text-sm">
+                <Icon
+                  aria-hidden="true"
+                  className={cn(
+                    "mt-0.5 size-4 shrink-0",
+                    point.tone === "good" ? "text-success" : "text-warning",
+                  )}
+                />
+                <span>
+                  <span className="sr-only">
+                    {point.tone === "good" ? "Going well: " : "Worth a look: "}
+                  </span>
+                  {point.text}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      <p className="text-xs text-muted-foreground">
+        By {review.provider_name} · {processingLabel(review.processing)} · From doses Orbit counted,
+        not medical advice.
+      </p>
+    </div>
   );
 }
 

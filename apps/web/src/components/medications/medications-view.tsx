@@ -20,6 +20,7 @@ import {
   CircleSlash,
   Clock,
   ClockAlert,
+  FileText,
   type LucideIcon,
   Moon,
   MoreHorizontal,
@@ -33,6 +34,7 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
 import { describeApiError } from "@/api/client";
@@ -43,7 +45,9 @@ import { Button } from "@/components/ui/button";
 import { IconChip } from "@/components/ui/icon-chip";
 import { Menu } from "@/components/ui/menu";
 import { HeroSkeleton, Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { useAiReady, useDraftMedication, useMedicationVisitSummary } from "@/hooks/use-ai";
 import { useMedicationDay, useMedicationMutations, useMedications } from "@/hooks/use-medications";
+import { useNoteMutations } from "@/hooks/use-notes";
 import {
   clockTime,
   DAY_PERIODS,
@@ -61,6 +65,9 @@ import {
   toMedicationFormValues,
   toUpdateMedicationRequest,
 } from "@/lib/medications";
+import { markdownToDocument } from "@/lib/note-content";
+import { noteHref } from "@/lib/note-links";
+import { useToast } from "@/providers/toast";
 import { cn } from "@/utils/common";
 import { formatCalendarDate } from "@/utils/dates";
 import { localParts } from "@/utils/time-zones";
@@ -70,6 +77,7 @@ import { Gauge, Loaded, Section } from "../fitness/shared";
 import { LogDoseDialog } from "./log-dose-dialog";
 import { MedicationDialog, RefillDialog } from "./medication-dialog";
 import { MedicationHistory } from "./medication-history";
+import { VisitSummaryDialog } from "./visit-summary-dialog";
 
 type Editing = { kind: "new" } | { kind: "edit"; summary: MedicationSummary } | null;
 
@@ -92,11 +100,18 @@ export function MedicationsView({
   const [refilling, setRefilling] = useState<MedicationSummary | null>(null);
   const [deleting, setDeleting] = useState<MedicationSummary | null>(null);
   const [logging, setLogging] = useState<{ initialId?: string } | null>(null);
+  const [summarizing, setSummarizing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const current = useMedications(workspaceId, false);
   const list = useMedications(workspaceId, stopped);
   const plan = useMedicationDay(workspaceId, day);
   const mutations = useMedicationMutations(workspaceId);
+  const aiReady = useAiReady("health");
+  const draft = useDraftMedication(workspaceId);
+  const visit = useMedicationVisitSummary(workspaceId);
+  const notes = useNoteMutations(workspaceId);
+  const toast = useToast();
+  const router = useRouter();
 
   const fail = (fallback: string) => (reason: unknown) =>
     setError(describeApiError(reason, fallback));
@@ -239,7 +254,13 @@ export function MedicationsView({
         tone="slate"
         title={stopped ? "Stopped medications" : "Your medications"}
         action={
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            {aiReady && !stopped && active.length > 0 ? (
+              <Button variant="ghost" size="sm" onClick={() => setSummarizing(true)}>
+                <FileText aria-hidden="true" />
+                Visit summary
+              </Button>
+            ) : null}
             <Button variant="ghost" size="sm" onClick={() => setStopped(!stopped)}>
               {stopped ? "Show current" : "Show stopped"}
             </Button>
@@ -324,7 +345,29 @@ export function MedicationsView({
               : newMedicationValues(today, timeZone)
           }
           onSave={save}
+          onDraft={
+            aiReady && editing.kind === "new"
+              ? (text) => draft.mutateAsync({ text, today })
+              : undefined
+          }
           onClose={() => setEditing(null)}
+        />
+      ) : null}
+      {summarizing ? (
+        <VisitSummaryDialog
+          onWrite={(body) => visit.mutateAsync(body)}
+          onSave={async (summary) => {
+            const note = await notes.create.mutateAsync({
+              title: summary.title,
+              content: markdownToDocument(summary.markdown),
+              note_type: "note",
+            });
+            toast.show({
+              message: "Saved to Notes.",
+              action: { label: "Open", onAction: () => router.push(noteHref(note.id)) },
+            });
+          }}
+          onClose={() => setSummarizing(false)}
         />
       ) : null}
       {refilling ? (

@@ -10,12 +10,14 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
+import { aiSettings } from "@/test/briefing";
 import { renderSignedIn } from "@/test/session";
 
 import { MedicationsView } from "./medications-view";
 
+const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push }),
   usePathname: () => "/health",
   useSearchParams: () => new URLSearchParams("view=medications"),
 }));
@@ -27,6 +29,9 @@ const session = {
   "GET /api/v1/workspaces": json({ workspaces: [personal] }),
 };
 const MA = `/api/v1/workspaces/${personal.id}/medications`;
+const AI = `/api/v1/workspaces/${personal.id}/ai/medications`;
+const healthAi = json({ ...aiSettings(true), modules: ["health"] });
+const provenance = { provider_name: "Local", model: "llama3", processing: "local" as const };
 const TODAY = "2026-03-04";
 
 function medication(fields: Partial<Medication> = {}): Medication {
@@ -333,6 +338,148 @@ describe("MedicationsView", () => {
         taken_at: "2026-03-03T08:00:00.000Z",
       }),
     );
+  });
+
+  it("fills in a new medication from plain words with AI", async () => {
+    const user = userEvent.setup();
+    const drafts: unknown[] = [];
+    const added: unknown[] = [];
+    mockApi({
+      ...session,
+      "GET /api/v1/me/ai/settings": healthAi,
+      [`GET ${MA}`]: json({ medications: [] }),
+      [`GET ${MA}/history`]: json({ days: [], doses: [] }),
+      [`GET ${MA}/day`]: json(day()),
+      [`POST ${AI}/draft`]: (request: MockRequest) => {
+        drafts.push(request.body);
+        return Response.json({
+          name: "Metformin",
+          strength: "500 mg",
+          unit: "tablet",
+          dose_milli: 1000,
+          kind: "scheduled",
+          times: ["08:00:00", "20:00:00"],
+          weekdays: [],
+          max_per_day: null,
+          stock_milli: 60000,
+          instructions: "after food",
+          end_on: null,
+          ...provenance,
+        });
+      },
+      [`POST ${MA}`]: (request: MockRequest) => {
+        added.push(request.body);
+        return Response.json(summary(), { status: 201 });
+      },
+    });
+
+    await render();
+    await user.click(await screen.findByRole("button", { name: "Add your first medication" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add a medication" });
+    await user.type(
+      within(dialog).getByRole("textbox", { name: "Describe it" }),
+      "Metformin 500mg twice a day after food, 60 tablets",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Fill in with AI" }));
+    expect(await within(dialog).findByText(/Filled in by Local/)).toBeInTheDocument();
+    expect(drafts[0]).toEqual({
+      text: "Metformin 500mg twice a day after food, 60 tablets",
+      today: TODAY,
+    });
+    expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveValue("Metformin");
+    expect(within(dialog).getByRole("textbox", { name: "On hand" })).toHaveValue("60");
+
+    await user.click(within(dialog).getByRole("button", { name: "Add medication" }));
+    await vi.waitFor(() => expect(added).toHaveLength(1));
+    expect(added[0]).toEqual(
+      expect.objectContaining({
+        name: "Metformin",
+        strength: "500 mg",
+        times: ["08:00", "20:00"],
+        stock_milli: 60000,
+        instructions: "after food",
+      }),
+    );
+  });
+
+  it("reviews the last 30 days with AI", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      ...session,
+      "GET /api/v1/me/ai/settings": healthAi,
+      [`GET ${MA}`]: json({ medications: [summary()] }),
+      [`GET ${MA}/history`]: json({
+        days: [{ date: TODAY, scheduled: 2, taken: 1, skipped: 0, missed: 1 }],
+        doses: [],
+      }),
+      [`GET ${MA}/day`]: json(day()),
+      [`POST ${AI}/review`]: json({
+        start: "2026-02-03",
+        end: TODAY,
+        summary: "You take your morning dose reliably.",
+        points: [
+          { tone: "good", text: "Mornings are steady." },
+          { tone: "attention", text: "Evenings slip on weekends." },
+        ],
+        ...provenance,
+      }),
+    });
+
+    await render();
+    const history = await screen.findByRole("region", { name: "Last 30 days" });
+    await user.click(within(history).getByRole("button", { name: "Review with AI" }));
+    const review = await within(history).findByRole("region", { name: "AI review" });
+    expect(within(review).getByText("You take your morning dose reliably.")).toBeInTheDocument();
+    expect(within(review).getByText(/Worth a look:/)).toBeInTheDocument();
+    await user.click(within(review).getByRole("button", { name: "Close the review" }));
+    expect(within(history).queryByRole("region", { name: "AI review" })).not.toBeInTheDocument();
+  });
+
+  it("writes a visit summary and keeps it as a note", async () => {
+    const user = userEvent.setup();
+    const asked: unknown[] = [];
+    const notes: unknown[] = [];
+    mockApi({
+      ...session,
+      "GET /api/v1/me/ai/settings": healthAi,
+      [`GET ${MA}`]: json({ medications: [summary()] }),
+      [`GET ${MA}/history`]: json({ days: [], doses: [] }),
+      [`GET ${MA}/day`]: json(day()),
+      [`POST ${AI}/visit-summary`]: (request: MockRequest) => {
+        asked.push(request.body);
+        return Response.json({
+          start: "2026-02-03",
+          end: TODAY,
+          title: "Medications for Dr. Rao",
+          markdown: "## Current medications\n\n- Metformin 500 mg",
+          ...provenance,
+        });
+      },
+      [`POST /api/v1/workspaces/${personal.id}/notes`]: (request: MockRequest) => {
+        notes.push(request.body);
+        return Response.json({ id: "n1", title: "Medications for Dr. Rao" }, { status: 201 });
+      },
+    });
+
+    await render();
+    await user.click(await screen.findByRole("button", { name: "Visit summary" }));
+    const dialog = await screen.findByRole("dialog", { name: "Summary for an appointment" });
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /Things to mention/ }),
+      "Dizzy mornings",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Write summary" }));
+    expect(await within(dialog).findByText("Medications for Dr. Rao")).toBeInTheDocument();
+    expect(asked[0]).toEqual({ days: 30, focus: "Dizzy mornings" });
+
+    await user.click(within(dialog).getByRole("button", { name: "Save as note" }));
+    await vi.waitFor(() => expect(notes).toHaveLength(1));
+    expect(notes[0]).toEqual(
+      expect.objectContaining({ title: "Medications for Dr. Rao", note_type: "note" }),
+    );
+    expect(JSON.stringify(notes[0])).toContain("Current medications");
+    await user.click(await screen.findByRole("button", { name: "Open" }));
+    expect(push).toHaveBeenCalledWith("/notes?note=n1");
   });
 
   it("logs as-needed doses against their daily guide", async () => {

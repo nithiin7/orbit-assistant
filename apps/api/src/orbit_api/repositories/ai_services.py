@@ -30,6 +30,7 @@ from orbit_api.repositories.finance import (
 )
 from orbit_api.repositories.fitness import build_fitness
 from orbit_api.repositories.habits import build_habit_service
+from orbit_api.repositories.medications import build_medication_service
 from orbit_api.repositories.notes import build_note_service
 from orbit_api.repositories.people import build_ledger_service, build_people_service
 from orbit_api.repositories.reminders import (
@@ -50,6 +51,7 @@ from orbit_api.services.ai.finance_assist import FinanceAssistService
 from orbit_api.services.ai.health_assist import HealthAssistService
 from orbit_api.services.ai.indexing import IndexService
 from orbit_api.services.ai.insights import InsightService
+from orbit_api.services.ai.medications_assist import MedicationsAssistService
 from orbit_api.services.ai.models import ActionKind, ActionResult, InvalidActionError
 from orbit_api.services.ai.portfolio_review import PortfolioReviewService
 from orbit_api.services.ai.providers import ProviderFactory
@@ -122,6 +124,7 @@ class AiServices:
     finance: FinanceAssistService
     watchlist: WatchlistAssistService
     trips: TripsAssistService
+    medications: MedicationsAssistService
     portfolio: PortfolioReviewService
     insights: InsightService
 
@@ -207,6 +210,7 @@ def build_ai(
             people=build_people_service(session, clock),
             ledger=build_ledger_service(session, clock),
             trips=build_trip_service(session, clock),
+            medications=build_medication_service(session, clock),
         ),
         transaction,
     )
@@ -270,6 +274,7 @@ def build_ai(
         ),
         watchlist=WatchlistAssistService(config=config),
         trips=TripsAssistService(config=config),
+        medications=MedicationsAssistService(config=config),
         portfolio=PortfolioReviewService(config=config),
         insights=insights,
     )

@@ -8365,6 +8365,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/ai/medications/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a medication from plain words
+         * @description The add form's fields from a description such as "Metformin 500mg twice a day after
+         *     food". Sends only that text to the AI provider, but needs permission to read Health.
+         *     Nothing is saved.
+         */
+        post: operations["draft_medication_api_v1_workspaces__workspace_id__ai_medications_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/medications/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review how medications are being taken
+         * @description What's going well and what slips, from doses Orbit counted over the last `days`. Sends
+         *     the person's current medications (names, schedules, stock), the counts, and dose notes to
+         *     the AI provider, so it needs permission to read Health. Nothing is saved.
+         */
+        post: operations["review_medications_api_v1_workspaces__workspace_id__ai_medications_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/medications/visit-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a medication summary for an appointment
+         * @description A factual Markdown page to show a doctor or pharmacist: current medications, how
+         *     they've been taken over the last `days`, as-needed use, stock, and topics to mention. Sends
+         *     the same as the review, plus the topics, so it needs permission to read Health. Nothing is
+         *     saved.
+         */
+        post: operations["summarize_medications_for_visit_api_v1_workspaces__workspace_id__ai_medications_visit_summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/ai/finance/portfolio-review": {
         parameters: {
             query?: never;
@@ -10565,6 +10632,103 @@ export interface components {
             /** Tone */
             tone: string;
         };
+        /** AiMedicationDraftRequest */
+        AiMedicationDraftRequest: {
+            /** Text */
+            text: string;
+            /**
+             * Today
+             * @description Today in the user's zone if omitted.
+             */
+            today?: string | null;
+        };
+        /**
+         * AiMedicationDraftResponse
+         * @description The add form's fields read from the person's words; empty where they didn't say.
+         *     Nothing is saved: the person checks the form and adds it.
+         */
+        AiMedicationDraftResponse: {
+            /** Name */
+            name: string;
+            /** Strength */
+            strength: string;
+            /** Unit */
+            unit: ("tablet" | "capsule" | "ml" | "drop" | "puff" | "application" | "injection" | "patch" | "unit") | null;
+            /** Dose Milli */
+            dose_milli: number | null;
+            /** Kind */
+            kind: ("scheduled" | "as_needed") | null;
+            /** Times */
+            times: string[];
+            /** Weekdays */
+            weekdays: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+            /** Max Per Day */
+            max_per_day: number | null;
+            /** Stock Milli */
+            stock_milli: number | null;
+            /** Instructions */
+            instructions: string;
+            /** End On */
+            end_on: string | null;
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
+        /** AiMedicationReviewPoint */
+        AiMedicationReviewPoint: {
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "good" | "attention";
+            /** Text */
+            text: string;
+        };
+        /** AiMedicationReviewRequest */
+        AiMedicationReviewRequest: {
+            /**
+             * Days
+             * @description How far back to look.
+             * @default 30
+             */
+            days: number;
+        };
+        /**
+         * AiMedicationReviewResponse
+         * @description A look back at how the person takes their medications, from doses Orbit counted.
+         *     Nothing is saved.
+         */
+        AiMedicationReviewResponse: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Summary */
+            summary: string;
+            /** Points */
+            points: components["schemas"]["AiMedicationReviewPoint"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
         /** AiMessageResponse */
         AiMessageResponse: {
             /**
@@ -10800,7 +10964,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "create_task" | "create_reminder" | "create_event" | "create_note" | "append_to_note" | "add_note_tags" | "update_document_details" | "add_shopping_item" | "create_habit" | "log_water" | "log_weight" | "log_activity" | "add_transaction" | "add_place" | "save_link" | "add_watch_item" | "add_person";
+            kind: "create_task" | "create_reminder" | "create_event" | "create_note" | "append_to_note" | "add_note_tags" | "update_document_details" | "add_shopping_item" | "create_habit" | "log_water" | "log_weight" | "log_activity" | "add_transaction" | "add_place" | "save_link" | "add_watch_item" | "add_person" | "log_medication_dose";
             /** Payload */
             payload: {
                 [key: string]: unknown;
@@ -11043,6 +11207,51 @@ export interface components {
             monthly_token_limit: number | null;
             /** Near Limit */
             near_limit: boolean;
+        };
+        /** AiVisitSummaryRequest */
+        AiVisitSummaryRequest: {
+            /**
+             * Days
+             * @description How far back to look.
+             * @default 30
+             */
+            days: number;
+            /**
+             * Focus
+             * @description Topics the person wants to mention.
+             * @default
+             */
+            focus: string;
+        };
+        /**
+         * AiVisitSummaryResponse
+         * @description A factual Markdown page about the person's medications to take to an appointment.
+         *     Nothing is saved: the person may keep it as a note.
+         */
+        AiVisitSummaryResponse: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Title */
+            title: string;
+            /** Markdown */
+            markdown: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
         };
         /** AiWatchPickResponse */
         AiWatchPickResponse: {
@@ -57398,6 +57607,149 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    draft_medication_api_v1_workspaces__workspace_id__ai_medications_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiMedicationDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiMedicationDraftResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace (or record) does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_medications_api_v1_workspaces__workspace_id__ai_medications_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiMedicationReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiMedicationReviewResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace (or record) does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No medications yet. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    summarize_medications_for_visit_api_v1_workspaces__workspace_id__ai_medications_visit_summary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiVisitSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiVisitSummaryResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace (or record) does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No medications yet. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

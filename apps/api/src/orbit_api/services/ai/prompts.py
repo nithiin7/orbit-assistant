@@ -142,6 +142,9 @@ def _action_kinds(permitted: Sequence[str]) -> list[str]:
                 "log_weight (weight_kg, day)",
                 "log_activity (kind: steps|walk|run|cycle|swim|cardio|sleep|rest_day, "
                 "duration_minutes, distance_km, steps, day, note)",
+                "log_medication_dose (medication: its name as the person says it, "
+                "scheduled_time HH:MM of the scheduled dose it answers, or omit for the one due "
+                "now (else an extra dose), day, note); only a dose the person says they took",
             ]
         )
     if "finance" in permitted:

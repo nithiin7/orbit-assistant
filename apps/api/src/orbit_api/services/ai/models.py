@@ -341,6 +341,7 @@ ActionKind = Literal[
     "save_link",
     "add_watch_item",
     "add_person",
+    "log_medication_dose",
 ]
 ACTION_KINDS: Final[tuple[ActionKind, ...]] = get_args(ActionKind)
 # Capture actions in modules the person can withhold from AI: proposed only while it's allowed.
@@ -349,6 +350,7 @@ ACTION_MODULE: Final[dict[str, AiModule]] = {
     "log_water": "health",
     "log_weight": "health",
     "log_activity": "health",
+    "log_medication_dose": "health",
     "add_transaction": "finance",
     "add_watch_item": "watchlist",
 }

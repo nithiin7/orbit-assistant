@@ -20,6 +20,7 @@ from orbit_api.repositories.finance import (
 )
 from orbit_api.repositories.fitness import build_fitness
 from orbit_api.repositories.habits import build_habit_service
+from orbit_api.repositories.medications import build_medication_service
 from orbit_api.repositories.people import SqlPeopleStore
 from orbit_api.repositories.places import SqlPlaceRepository, SqlPlaceSettings
 from orbit_api.repositories.reminders import SqlOccurrenceRepository, SqlReminderRepository
@@ -30,6 +31,7 @@ from orbit_api.services.bookmarks.service import BookmarkService
 from orbit_api.services.finance.service import FinanceService
 from orbit_api.services.fitness.overview import Fitness
 from orbit_api.services.habits.service import HabitService
+from orbit_api.services.medications.service import MedicationService
 from orbit_api.services.people.service import PeopleService
 from orbit_api.services.places.models import PlaceMatch, PlaceSearchError
 from orbit_api.services.places.service import PlaceService
@@ -69,6 +71,7 @@ class CaptureServices:
     bookmarks: BookmarkService
     watchlist: WatchlistService
     people: PeopleService
+    medications: MedicationService
 
 
 def build_capture_services(
@@ -115,4 +118,5 @@ def build_capture_services(
             SqlOccurrenceRepository(session),
             transaction,
         ),
+        medications=build_medication_service(session, transaction=transaction),
     )
