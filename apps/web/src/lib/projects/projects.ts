@@ -1,0 +1,416 @@
+import type {
+  CreateProjectRequest,
+  Project,
+  ProjectColor,
+  ProjectStatus,
+  UpdateProjectRequest,
+} from "@orbit/contracts";
+import { boolean, type InferType, mixed, object, string } from "yup";
+
+import { hostOf, isWebUrl, parseTags } from "@/lib/bookmarks";
+import { type Option } from "@/utils/common";
+import { multiLineText, singleLineText } from "@/utils/validation";
+
+// Limits, matching the API.
+export const NAME_MAX_LENGTH = 120;
+export const DESCRIPTION_MAX_LENGTH = 2000;
+export const URL_MAX_LENGTH = 2048;
+export const PATH_MAX_LENGTH = 1024;
+export const MAX_TAGS = 10;
+export const TAG_MAX_LENGTH = 30;
+export const LINK_LABEL_MAX_LENGTH = 60;
+export const MILESTONE_TITLE_MAX_LENGTH = 200;
+
+// Views
+
+export type ProjectsView = "all" | "favorites" | "active" | "paused" | "archived";
+
+export const PROJECTS_VIEWS: readonly Option<ProjectsView>[] = [
+  { value: "all", label: "All projects" },
+  { value: "favorites", label: "Favourites" },
+  { value: "active", label: "Active" },
+  { value: "paused", label: "Paused" },
+  { value: "archived", label: "Archived" },
+];
+
+export function parseProjectsView(params: URLSearchParams): ProjectsView {
+  const view = params.get("view");
+  return PROJECTS_VIEWS.find((option) => option.value === view)?.value ?? "all";
+}
+
+/** The projects a view shows. "All" leaves out archived ones, which have their own view. */
+export function projectsInView(projects: readonly Project[], view: ProjectsView): Project[] {
+  switch (view) {
+    case "all":
+      return projects.filter((project) => project.status !== "archived");
+    case "favorites":
+      return projects.filter((project) => project.favorite);
+    default:
+      return projects.filter((project) => project.status === view);
+  }
+}
+
+/** Projects whose name, description, or tags contain `query`, ignoring case. */
+export function searchProjects(projects: readonly Project[], query: string): Project[] {
+  const needle = query.trim().toLocaleLowerCase();
+  if (!needle) return [...projects];
+  return projects.filter((project) =>
+    [project.name, project.description, ...project.tags].some((text) =>
+      text.toLocaleLowerCase().includes(needle),
+    ),
+  );
+}
+
+export type ProjectView = "overview" | "milestones" | "related";
+
+export const PROJECT_VIEWS: readonly Option<ProjectView>[] = [
+  { value: "overview", label: "Overview" },
+  { value: "milestones", label: "Milestones" },
+  { value: "related", label: "Docs & tasks" },
+];
+
+export function parseProjectView(params: URLSearchParams): ProjectView {
+  const view = params.get("view");
+  return PROJECT_VIEWS.find((option) => option.value === view)?.value ?? "overview";
+}
+
+/** A link to the projects page, or to one project's view. */
+export function projectsHref(projectId?: string, view: ProjectView = "overview"): string {
+  if (!projectId) return "/projects";
+  const base = `/projects/${encodeURIComponent(projectId)}`;
+  return view === "overview" ? base : `${base}?view=${view}`;
+}
+
+// Status and colour
+
+export const PROJECT_STATUSES: readonly Option<ProjectStatus>[] = [
+  { value: "active", label: "Active" },
+  { value: "paused", label: "Paused" },
+  { value: "archived", label: "Archived" },
+];
+
+export function statusLabel(status: ProjectStatus): string {
+  return PROJECT_STATUSES.find((option) => option.value === status)?.label ?? status;
+}
+
+export const PROJECT_COLORS: readonly Option<ProjectColor>[] = [
+  { value: "blue", label: "Blue" },
+  { value: "green", label: "Green" },
+  { value: "amber", label: "Amber" },
+  { value: "rose", label: "Rose" },
+  { value: "violet", label: "Violet" },
+  { value: "teal", label: "Teal" },
+  { value: "orange", label: "Orange" },
+  { value: "slate", label: "Slate" },
+];
+
+/**
+ * Classes for each project colour: a solid dot, a soft tile, and a cover wash. Written out in
+ * full so Tailwind sees them.
+ */
+export const PROJECT_STYLES: Record<ProjectColor, { dot: string; tile: string; cover: string }> = {
+  blue: {
+    dot: "bg-event-blue",
+    tile: "bg-event-blue/12 text-event-blue",
+    cover: "from-event-blue/25 via-event-blue/8 to-card",
+  },
+  green: {
+    dot: "bg-event-green",
+    tile: "bg-event-green/12 text-event-green",
+    cover: "from-event-green/25 via-event-green/8 to-card",
+  },
+  amber: {
+    dot: "bg-event-amber",
+    tile: "bg-event-amber/15 text-event-amber",
+    cover: "from-event-amber/25 via-event-amber/8 to-card",
+  },
+  rose: {
+    dot: "bg-event-rose",
+    tile: "bg-event-rose/12 text-event-rose",
+    cover: "from-event-rose/25 via-event-rose/8 to-card",
+  },
+  violet: {
+    dot: "bg-event-violet",
+    tile: "bg-event-violet/12 text-event-violet",
+    cover: "from-event-violet/25 via-event-violet/8 to-card",
+  },
+  teal: {
+    dot: "bg-event-teal",
+    tile: "bg-event-teal/12 text-event-teal",
+    cover: "from-event-teal/25 via-event-teal/8 to-card",
+  },
+  orange: {
+    dot: "bg-event-orange",
+    tile: "bg-event-orange/12 text-event-orange",
+    cover: "from-event-orange/25 via-event-orange/8 to-card",
+  },
+  slate: {
+    dot: "bg-event-slate",
+    tile: "bg-event-slate/12 text-event-slate",
+    cover: "from-event-slate/25 via-event-slate/8 to-card",
+  },
+};
+
+// Progress
+
+export type Progress = { done: number; total: number; percent: number };
+
+/** Milestones and related tasks done, out of all of them; 0% with nothing to do. */
+export function projectProgress(
+  project: Pick<Project, "milestones" | "task_total" | "task_done">,
+): Progress {
+  const milestonesDone = project.milestones.filter((entry) => entry.done_at !== null).length;
+  const done = milestonesDone + project.task_done;
+  const total = project.milestones.length + project.task_total;
+  return { done, total, percent: total === 0 ? 0 : Math.round((done / total) * 100) };
+}
+
+// Repositories
+
+export type RepoHost = "github" | "gitlab" | "bitbucket" | "huggingface" | "other";
+
+const SSH_REMOTE = /^[\w.-]+@([\w.-]+):(.+)$/;
+
+/** The host a repository is on, from its web address or SSH remote. */
+export function repoHost(repoUrl: string): RepoHost {
+  const host = (SSH_REMOTE.exec(repoUrl)?.[1] ?? hostOf(repoUrl)).toLowerCase();
+  if (host === "github.com") return "github";
+  if (host === "gitlab.com") return "gitlab";
+  if (host === "bitbucket.org") return "bitbucket";
+  if (host === "huggingface.co" || host === "hf.co") return "huggingface";
+  return "other";
+}
+
+export const REPO_HOST_LABELS: Record<RepoHost, string> = {
+  github: "GitHub",
+  gitlab: "GitLab",
+  bitbucket: "Bitbucket",
+  huggingface: "Hugging Face",
+  other: "Repository",
+};
+
+/**
+ * The repository's page in a browser: the web address itself, or one made from an SSH remote
+ * (`git@github.com:me/app.git` → `https://github.com/me/app`). `null` if it can't be made.
+ */
+export function repoWebUrl(repoUrl: string): string | null {
+  const ssh = SSH_REMOTE.exec(repoUrl);
+  if (ssh) {
+    const url = `https://${ssh[1]}/${(ssh[2] ?? "").replace(/\.git$/, "")}`;
+    return isWebUrl(url) ? url : null;
+  }
+  return isWebUrl(repoUrl) ? repoUrl.replace(/\.git$/, "") : null;
+}
+
+/** The owner and name a repository is known by (`me/app`), or its address. */
+export function repoName(repoUrl: string): string {
+  const ssh = SSH_REMOTE.exec(repoUrl);
+  const path = ssh ? (ssh[2] ?? "") : safePath(repoUrl);
+  return path.replace(/^\/+|\/+$/g, "").replace(/\.git$/, "") || repoUrl;
+}
+
+function safePath(url: string): string {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return url;
+  }
+}
+
+/** The command that clones the repository into the current folder. */
+export function cloneCommand(repoUrl: string): string {
+  return `git clone ${repoUrl}`;
+}
+
+// Editors
+
+export type Editor = "vscode" | "cursor";
+
+export const EDITOR_LABELS: Record<Editor, string> = { vscode: "VS Code", cursor: "Cursor" };
+
+/**
+ * Opens the folder in the editor through its URL handler (`vscode://file/…`). Windows paths
+ * keep their drive letter, with forward slashes.
+ */
+export function editorFolderUrl(editor: Editor, localPath: string): string {
+  const path = localPath.replace(/\\/g, "/");
+  return `${editor}://file${path.startsWith("/") ? "" : "/"}${encodeURI(path)}`;
+}
+
+/** Asks the editor to clone the repository, choosing where with its own folder picker. */
+export function editorCloneUrl(editor: Editor, repoUrl: string): string {
+  return `${editor}://vscode.git/clone?url=${encodeURIComponent(repoUrl)}`;
+}
+
+// Quick links
+
+export type LinkService =
+  | "vercel"
+  | "netlify"
+  | "cloudflare"
+  | "contentful"
+  | "sanity"
+  | "supabase"
+  | "firebase"
+  | "sentry"
+  | "analytics"
+  | "plausible"
+  | "posthog"
+  | "huggingface"
+  | "github"
+  | "gitlab"
+  | "bitbucket"
+  | "figma"
+  | "notion"
+  | "other";
+
+// Hosts (or host suffixes) of services people link to from a project, checked in order.
+const SERVICES: readonly [LinkService, string, readonly string[]][] = [
+  ["vercel", "Vercel", ["vercel.com", "vercel.app"]],
+  ["netlify", "Netlify", ["netlify.com", "netlify.app"]],
+  ["cloudflare", "Cloudflare", ["cloudflare.com", "pages.dev", "workers.dev"]],
+  ["contentful", "Contentful", ["contentful.com"]],
+  ["sanity", "Sanity", ["sanity.io", "sanity.studio"]],
+  ["supabase", "Supabase", ["supabase.com", "supabase.co"]],
+  ["firebase", "Firebase", ["firebase.google.com", "console.firebase.google.com"]],
+  ["sentry", "Sentry", ["sentry.io"]],
+  ["analytics", "Google Analytics", ["analytics.google.com"]],
+  ["plausible", "Plausible", ["plausible.io"]],
+  ["posthog", "PostHog", ["posthog.com"]],
+  ["huggingface", "Hugging Face", ["huggingface.co", "hf.co"]],
+  ["github", "GitHub", ["github.com"]],
+  ["gitlab", "GitLab", ["gitlab.com"]],
+  ["bitbucket", "Bitbucket", ["bitbucket.org"]],
+  ["figma", "Figma", ["figma.com"]],
+  ["notion", "Notion", ["notion.so", "notion.site"]],
+];
+
+/** The service a link points at, from its host, with the service's name. */
+export function linkService(url: string): { service: LinkService; name: string } {
+  const host = hostOf(url).toLowerCase();
+  for (const [service, name, hosts] of SERVICES) {
+    if (hosts.some((entry) => host === entry || host.endsWith(`.${entry}`))) {
+      return { service, name };
+    }
+  }
+  return { service: "other", name: hostOf(url) };
+}
+
+/** Links people often add, offered as one-tap labels in the link form. */
+export const SUGGESTED_LINK_LABELS = [
+  "Deployments",
+  "Analytics",
+  "CMS",
+  "Database",
+  "Errors",
+  "Design",
+  "Docs",
+] as const;
+
+// Forms
+
+const ABSOLUTE_PATH = /^(\/|[A-Za-z]:[\\/])/;
+const SSH_REMOTE_STRICT = /^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[A-Za-z0-9._~/-]+$/;
+
+export function isRepoUrl(text: string): boolean {
+  const value = text.trim();
+  return SSH_REMOTE_STRICT.test(value) || isWebUrl(value);
+}
+
+function optionalWebUrl(message: string) {
+  return string()
+    .trim()
+    .defined()
+    .max(URL_MAX_LENGTH, `Use at most ${URL_MAX_LENGTH} characters.`)
+    .test("web-url", message, (value) => !value || isWebUrl(value));
+}
+
+export const projectSchema = object({
+  name: singleLineText(NAME_MAX_LENGTH).required("Name the project."),
+  description: multiLineText(DESCRIPTION_MAX_LENGTH),
+  status: mixed<ProjectStatus>()
+    .oneOf(PROJECT_STATUSES.map((option) => option.value))
+    .defined(),
+  color: mixed<ProjectColor>()
+    .oneOf(PROJECT_COLORS.map((option) => option.value))
+    .defined(),
+  favorite: boolean().defined(),
+  tags: string()
+    .defined()
+    .test(
+      "tag-count",
+      `Use at most ${MAX_TAGS} tags.`,
+      (value) => parseTags(value).length <= MAX_TAGS,
+    )
+    .test("tag-length", `Keep each tag to ${TAG_MAX_LENGTH} characters.`, (value) =>
+      parseTags(value).every((tag) => tag.length <= TAG_MAX_LENGTH),
+    ),
+  repoUrl: string()
+    .trim()
+    .defined()
+    .max(URL_MAX_LENGTH, `Use at most ${URL_MAX_LENGTH} characters.`)
+    .test(
+      "repo-url",
+      "Use a web address (https://…) or an SSH remote (git@host:owner/repo.git).",
+      (value) => !value || isRepoUrl(value),
+    ),
+  localPath: string()
+    .trim()
+    .defined()
+    .max(PATH_MAX_LENGTH, `Use at most ${PATH_MAX_LENGTH} characters.`)
+    .test(
+      "absolute",
+      "Use the full folder path, such as /Users/you/code/app.",
+      (value) => !value || ABSOLUTE_PATH.test(value),
+    ),
+  homepageUrl: optionalWebUrl("Use a web address starting with http:// or https://."),
+});
+
+export type ProjectValues = InferType<typeof projectSchema>;
+
+export function projectValues(project?: Project): ProjectValues {
+  return {
+    name: project?.name ?? "",
+    description: project?.description ?? "",
+    status: project?.status ?? "active",
+    color: project?.color ?? "blue",
+    favorite: project?.favorite ?? false,
+    tags: project?.tags.join(", ") ?? "",
+    repoUrl: project?.repo_url ?? "",
+    localPath: project?.local_path ?? "",
+    homepageUrl: project?.homepage_url ?? "",
+  };
+}
+
+/** A complete request: the API's create and update take the same fields. */
+export function toProjectRequest(
+  values: ProjectValues,
+): CreateProjectRequest & UpdateProjectRequest {
+  return {
+    name: values.name,
+    description: values.description,
+    status: values.status,
+    color: values.color,
+    favorite: values.favorite,
+    tags: parseTags(values.tags),
+    repo_url: values.repoUrl || null,
+    local_path: values.localPath || null,
+    homepage_url: values.homepageUrl || null,
+  };
+}
+
+export const projectLinkSchema = object({
+  label: singleLineText(LINK_LABEL_MAX_LENGTH).required("Name the link."),
+  url: optionalWebUrl("Use a web address starting with http:// or https://.").required(
+    "Paste the link.",
+  ),
+});
+
+export type ProjectLinkValues = InferType<typeof projectLinkSchema>;
+
+export const milestoneSchema = object({
+  title: singleLineText(MILESTONE_TITLE_MAX_LENGTH).required("Name the milestone."),
+  dueOn: string().defined(),
+});
+
+export type MilestoneValues = InferType<typeof milestoneSchema>;

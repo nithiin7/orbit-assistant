@@ -1,0 +1,139 @@
+import type {
+  CreateProjectLinkRequest,
+  CreateProjectMilestoneRequest,
+  CreateProjectRequest,
+  Project,
+  Projects,
+  UpdateProjectLinkRequest,
+  UpdateProjectMilestoneRequest,
+  UpdateProjectRequest,
+} from "@orbit/contracts";
+
+import { request, type Signal, workspacePath } from "../client";
+
+function projectsPath(workspaceId: string, suffix = ""): string {
+  return workspacePath(workspaceId, `/projects${suffix}`);
+}
+
+function projectPath(workspaceId: string, projectId: string, suffix = ""): string {
+  return projectsPath(workspaceId, `/${encodeURIComponent(projectId)}${suffix}`);
+}
+
+/** Every project with its links and milestones: favourites first, then by name. */
+export function listProjects(
+  token: string,
+  workspaceId: string,
+  { signal }: Signal = {},
+): Promise<Projects> {
+  return request<Projects>(projectsPath(workspaceId), { token, signal });
+}
+
+export function getProject(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  { signal }: Signal = {},
+): Promise<Project> {
+  return request<Project>(projectPath(workspaceId, projectId), { token, signal });
+}
+
+export function createProject(
+  token: string,
+  workspaceId: string,
+  body: CreateProjectRequest,
+): Promise<Project> {
+  return request<Project>(projectsPath(workspaceId), { method: "POST", body, token });
+}
+
+export function updateProject(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  body: UpdateProjectRequest,
+): Promise<Project> {
+  return request<Project>(projectPath(workspaceId, projectId), {
+    method: "PATCH",
+    body,
+    token,
+  });
+}
+
+export function deleteProject(token: string, workspaceId: string, projectId: string) {
+  return request<void>(projectPath(workspaceId, projectId), { method: "DELETE", token });
+}
+
+export function addProjectLink(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  body: CreateProjectLinkRequest,
+): Promise<Project> {
+  return request<Project>(projectPath(workspaceId, projectId, "/links"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+export function updateProjectLink(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  linkId: string,
+  body: UpdateProjectLinkRequest,
+): Promise<Project> {
+  return request<Project>(
+    projectPath(workspaceId, projectId, `/links/${encodeURIComponent(linkId)}`),
+    { method: "PATCH", body, token },
+  );
+}
+
+export function deleteProjectLink(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  linkId: string,
+): Promise<Project> {
+  return request<Project>(
+    projectPath(workspaceId, projectId, `/links/${encodeURIComponent(linkId)}`),
+    { method: "DELETE", token },
+  );
+}
+
+export function addProjectMilestone(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  body: CreateProjectMilestoneRequest,
+): Promise<Project> {
+  return request<Project>(projectPath(workspaceId, projectId, "/milestones"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+export function updateProjectMilestone(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  milestoneId: string,
+  body: UpdateProjectMilestoneRequest,
+): Promise<Project> {
+  return request<Project>(
+    projectPath(workspaceId, projectId, `/milestones/${encodeURIComponent(milestoneId)}`),
+    { method: "PATCH", body, token },
+  );
+}
+
+export function deleteProjectMilestone(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  milestoneId: string,
+): Promise<Project> {
+  return request<Project>(
+    projectPath(workspaceId, projectId, `/milestones/${encodeURIComponent(milestoneId)}`),
+    { method: "DELETE", token },
+  );
+}

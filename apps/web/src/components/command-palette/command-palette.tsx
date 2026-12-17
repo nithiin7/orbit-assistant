@@ -22,6 +22,7 @@ import {
   FileText,
   FileUp,
   Folder,
+  FolderKanban,
   Footprints,
   HeartPulse,
   Hourglass,
@@ -295,6 +296,7 @@ const SEARCH_ICONS: Record<UniversalSearchModule, LucideIcon> = {
   people: Users,
   garage: Car,
   trips: Plane,
+  projects: FolderKanban,
 };
 
 /** A saved link's address from its search hit, if it's one Orbit will open. */
