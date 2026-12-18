@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { markdownToDocument } from "@/lib/note-content";
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
+import { aiSettings } from "@/test/briefing";
 import { project, projectRemote } from "@/test/projects";
 import { renderSignedIn } from "@/test/session";
 
@@ -166,5 +167,45 @@ describe("Project docs", () => {
     ]);
     expect(JSON.stringify(created[0])).toContain("mermaid");
     expect(linked).toHaveLength(1);
+  });
+  it("drafts a doc with AI from a template and keeps it", async () => {
+    const user = userEvent.setup();
+    const created: unknown[] = [];
+    let asked: unknown = null;
+    mockApi({
+      ...session,
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["projects"] }),
+      [`GET ${PROJECT}`]: json(project()),
+      [`GET ${PROJECT}/readme`]: json({ detail: "No README found." }, 404),
+      [`GET ${LINKS}`]: json({ records: [] }),
+      [`POST ${WS}/ai/projects/p1/doc-draft`]: (request: MockRequest) => {
+        asked = request.body;
+        return Response.json({
+          title: "Orbit: architecture",
+          markdown: "## Overview\n\nA personal assistant.",
+          provider_name: "Local",
+          model: "llama3",
+          processing: "local",
+        });
+      },
+      [`POST ${WS}/notes`]: (request: MockRequest) => {
+        created.push(request.body);
+        return Response.json({ id: NOTE_ID, title: "Orbit: architecture" }, { status: 201 });
+      },
+      [`PUT ${LINKS}/note/${NOTE_ID}`]: () => new Response(null, { status: 204 }),
+    });
+
+    await renderSignedIn(<ProjectPanel projectId="p1" />);
+
+    await user.click(await screen.findByRole("button", { name: "New doc" }));
+    await user.click(screen.getByRole("menuitem", { name: /Draft with AI/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Draft a doc with AI" });
+    await user.click(within(dialog).getByRole("button", { name: "Draft it" }));
+    expect(await within(dialog).findByText("A personal assistant.")).toBeInTheDocument();
+    expect(asked).toMatchObject({ title: "Orbit: architecture", focus: "" });
+    await user.click(within(dialog).getByRole("button", { name: "Save as doc" }));
+
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith(`/notes?note=${NOTE_ID}`));
+    expect(created).toEqual([expect.objectContaining({ title: "Orbit: architecture" })]);
   });
 });

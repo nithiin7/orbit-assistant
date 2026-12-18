@@ -19,6 +19,7 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  Sparkles,
   Trash2,
   TrendingUp,
 } from "lucide-react";
@@ -35,7 +36,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { IconChip, type IconChipTone } from "@/components/ui/icon-chip";
 import { Menu } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useProject, useProjectMutations } from "@/hooks/use-projects";
+import { useAiReady, useCheckProject, useSuggestMilestoneTasks } from "@/hooks/use-ai";
+import { useAddProjectTasks, useProject, useProjectMutations } from "@/hooks/use-projects";
 import {
   cloneCommand,
   linkService,
@@ -62,6 +64,7 @@ import { formatCalendarDate, localDateString } from "@/utils/dates";
 
 import { CloneDialog } from "./clone-dialog";
 import { CreateRepositoryDialog } from "./create-repository-dialog";
+import { MilestoneTasksDialog, ProjectCheckCard } from "./project-ai";
 import { MilestoneDialog, ProjectDialog, ProjectLinkDialog } from "./project-dialogs";
 import { DocsView } from "./project-docs";
 import { GitCard } from "./project-git";
@@ -120,7 +123,8 @@ type Dialog =
   | { kind: "create-repository" }
   | { kind: "clone" }
   | { kind: "link"; editing: ProjectLink | null }
-  | { kind: "milestone"; editing: ProjectMilestone | null };
+  | { kind: "milestone"; editing: ProjectMilestone | null }
+  | { kind: "milestone-tasks"; milestone: ProjectMilestone };
 
 function ProjectPage({
   workspaceId,
@@ -134,6 +138,10 @@ function ProjectPage({
   const router = useRouter();
   const { project: resource, reload } = useProject(workspaceId, projectId);
   const mutations = useProjectMutations(workspaceId);
+  const aiReady = useAiReady("projects");
+  const check = useCheckProject(workspaceId, projectId);
+  const milestoneTasks = useSuggestMilestoneTasks(workspaceId, projectId);
+  const addTasks = useAddProjectTasks(workspaceId, projectId);
   const { confirm, confirmDialog } = useConfirm();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -233,6 +241,12 @@ function ProjectPage({
   };
 
   const milestoneActions: MilestoneActions = {
+    planTasks: aiReady
+      ? (milestone) => {
+          milestoneTasks.mutate(milestone.id);
+          setDialog({ kind: "milestone-tasks", milestone });
+        }
+      : undefined,
     add: () => setDialog({ kind: "milestone", editing: null }),
     edit: (milestone) => setDialog({ kind: "milestone", editing: milestone }),
     toggle: (milestone, done) =>
@@ -342,6 +356,18 @@ function ProjectPage({
         onEdit={() => setDialog({ kind: "project" })}
         onClone={() => setDialog({ kind: "clone" })}
         onShowMilestones={() => router.push(projectsHref(projectId, "milestones"))}
+        ai={
+          aiReady ? (
+            <ProjectCheckCard
+              check={{
+                status: check.status,
+                data: check.data,
+                error: check.error,
+                run: () => check.mutate(),
+              }}
+            />
+          ) : null
+        }
         onCopied={() => setAnnouncement("Clone command copied.")}
       />
     );
@@ -380,6 +406,28 @@ function ProjectPage({
           title={dialog.editing ? "Edit milestone" : "Add a milestone"}
           initial={{ title: dialog.editing?.title ?? "", dueOn: dialog.editing?.due_on ?? "" }}
           onSave={(values) => saveMilestone(values, dialog.editing)}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "milestone-tasks" ? (
+        <MilestoneTasksDialog
+          milestone={dialog.milestone}
+          suggest={{
+            status: milestoneTasks.status,
+            data: milestoneTasks.data,
+            error: milestoneTasks.error,
+            run: () => milestoneTasks.mutate(dialog.milestone.id),
+          }}
+          onAdd={async (items) => {
+            await addTasks.mutateAsync(
+              items.map((item) => ({
+                title: item.title,
+                description: item.note,
+                dueDate: dialog.milestone.due_on,
+              })),
+            );
+            setAnnouncement(`Added ${items.length} ${items.length === 1 ? "task" : "tasks"}.`);
+          }}
           onClose={() => setDialog(null)}
         />
       ) : null}
@@ -425,6 +473,7 @@ function OverviewView({
   onEdit,
   onClone,
   onShowMilestones,
+  ai,
   onCopied,
 }: {
   workspaceId: string;
@@ -433,6 +482,8 @@ function OverviewView({
   onEdit: () => void;
   onClone: () => void;
   onShowMilestones: () => void;
+  /** The AI project check, when AI is ready for projects. */
+  ai?: ReactNode;
   onCopied: () => void;
 }) {
   const progress = projectProgress(project);
@@ -446,6 +497,7 @@ function OverviewView({
         <LinksCard project={project} actions={linkActions} />
       </div>
       <div className="grid gap-6">
+        {ai}
         <Card title="Progress" icon={TrendingUp} tone="green">
           <ProgressBar progress={progress} label="Project progress" />
           <p className="text-sm text-muted-foreground">
@@ -717,6 +769,8 @@ function LinkRow({
 // Milestones
 
 type MilestoneActions = {
+  /** Asks AI for the milestone's tasks; only when AI is ready for projects. */
+  planTasks?: (milestone: ProjectMilestone) => void;
   add: () => void;
   edit: (milestone: ProjectMilestone) => void;
   toggle: (milestone: ProjectMilestone, done: boolean) => void;
@@ -776,6 +830,16 @@ function MilestonesView({ project, actions }: { project: Project; actions: Miles
                 align="end"
                 aria-label={`${milestone.title} actions`}
                 items={[
+                  ...(actions.planTasks && !done
+                    ? [
+                        {
+                          id: "plan",
+                          label: "Plan tasks with AI",
+                          icon: Sparkles,
+                          onSelect: () => actions.planTasks?.(milestone),
+                        },
+                      ]
+                    : []),
                   {
                     id: "edit",
                     label: "Edit",

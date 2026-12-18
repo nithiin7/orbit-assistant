@@ -38,7 +38,14 @@ import { ProjectTile } from "./project-parts";
  * Projects at a glance: how many are moving, overall progress, the milestones coming up, what
  * was added lately, favourites, and where the code lives.
  */
-export function ProjectsOverview({ overview }: { overview: Overview }) {
+export function ProjectsOverview({
+  overview,
+  ai,
+}: {
+  overview: Overview;
+  /** The AI weekly review, when AI is ready for projects. */
+  ai?: ReactNode;
+}) {
   return (
     <div className="space-y-6">
       <OverviewHero overview={overview} />
@@ -71,6 +78,7 @@ export function ProjectsOverview({ overview }: { overview: Overview }) {
           </Panel>
         </div>
         <div className="min-w-0 space-y-6">
+          {ai}
           <Panel
             title="Favourites"
             icon={Star}

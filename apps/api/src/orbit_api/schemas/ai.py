@@ -74,6 +74,16 @@ from orbit_api.services.ai.portfolio_review import (
     Priority,
     Verdict,
 )
+from orbit_api.services.ai.projects_assist import (
+    MAX_DOC_TITLE,
+    MAX_OUTLINE,
+    DocDraft,
+    MilestoneTasks,
+    ProjectsReview,
+    ProjectStatusCheck,
+)
+from orbit_api.services.ai.projects_assist import MAX_FOCUS as PROJECT_MAX_FOCUS
+from orbit_api.services.ai.projects_assist import PointTone as ProjectPointTone
 from orbit_api.services.ai.providers import KIND_CAPABILITIES, base_url_of, processing_of
 from orbit_api.services.ai.trips_assist import MAX_FOCUS as TRIP_MAX_FOCUS
 from orbit_api.services.ai.trips_assist import MAX_PASTE as TRIP_MAX_PASTE
@@ -996,6 +1006,121 @@ class AiBookingDraftResponse(BaseModel):
             ends_on=booking.ends_on,
             end_time=booking.end_time,
             location=booking.location,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiProjectStatusPoint(BaseModel):
+    tone: ProjectPointTone
+    text: str
+
+
+class AiProjectStatusResponse(BaseModel):
+    """Where a project stands, what needs attention, and next steps. Nothing is saved."""
+
+    summary: str
+    points: list[AiProjectStatusPoint]
+    next_steps: list[str]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, check: ProjectStatusCheck) -> "AiProjectStatusResponse":
+        p = check.provenance
+        return cls(
+            summary=check.summary,
+            points=[AiProjectStatusPoint(tone=x.tone, text=x.text) for x in check.points],
+            next_steps=check.next_steps,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiMilestoneTaskIdea(BaseModel):
+    title: str
+    note: str
+
+
+class AiMilestoneTasksResponse(BaseModel):
+    """Tasks that would get a milestone done. Nothing is saved: add the ones wanted."""
+
+    items: list[AiMilestoneTaskIdea]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, result: MilestoneTasks) -> "AiMilestoneTasksResponse":
+        p = result.provenance
+        return cls(
+            items=[AiMilestoneTaskIdea(title=x.title, note=x.note) for x in result.items],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiProjectDocRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=MAX_DOC_TITLE)
+    outline: str = Field(
+        min_length=1, max_length=MAX_OUTLINE, description="The template's Markdown to follow."
+    )
+    focus: str = Field(default="", max_length=PROJECT_MAX_FOCUS)
+
+
+class AiProjectDocResponse(BaseModel):
+    """A doc drafted in Markdown. Nothing is saved: the person may keep it as a project doc."""
+
+    title: str
+    markdown: str
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, draft: DocDraft) -> "AiProjectDocResponse":
+        p = draft.provenance
+        return cls(
+            title=draft.title,
+            markdown=draft.markdown,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiProjectReviewLine(BaseModel):
+    project_id: uuid.UUID
+    name: str
+    text: str
+
+
+class AiProjectsReviewResponse(BaseModel):
+    """The past week across active projects, and where to focus. Nothing is saved."""
+
+    summary: str
+    projects: list[AiProjectReviewLine]
+    focus: list[str]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, review: ProjectsReview) -> "AiProjectsReviewResponse":
+        p = review.provenance
+        return cls(
+            summary=review.summary,
+            projects=[
+                AiProjectReviewLine(project_id=x.project_id, name=x.name, text=x.text)
+                for x in review.projects
+            ],
+            focus=review.focus,
             provider_name=p.provider_name,
             model=p.model,
             processing=_processing(p),

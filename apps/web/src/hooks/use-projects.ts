@@ -47,6 +47,7 @@ import {
   updateProjectLink,
   updateProjectMilestone,
 } from "@/api/projects";
+import { createTask, taskKeys } from "@/api/tasks";
 import { queryResource } from "@/hooks/query-resource";
 import { useWorkspaceNotFound } from "@/hooks/use-workspace-not-found";
 import { useAuth } from "@/providers/auth";
@@ -301,6 +302,38 @@ export function useCreateProjectDoc(workspaceId: string, projectId: string) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: linkKeys.all(workspaceId) });
+    },
+  });
+}
+
+/** New tasks, each linked to the project so they count towards its progress. */
+export function useAddProjectTasks(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      tasks: readonly { title: string; description: string; dueDate: string | null }[],
+    ) =>
+      withToken(async (token) => {
+        for (const task of tasks) {
+          const created = await createTask(token, workspaceId, {
+            title: task.title,
+            description: task.description,
+            priority: "none",
+            due_date: task.dueDate,
+          });
+          await linkRecords(
+            token,
+            workspaceId,
+            { kind: "project", id: projectId },
+            { kind: "task", id: created.id },
+          );
+        }
+      }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: taskKeys.all(workspaceId) });
+      void queryClient.invalidateQueries({ queryKey: linkKeys.all(workspaceId) });
+      void queryClient.invalidateQueries({ queryKey: projectKeys.all(workspaceId) });
     },
   });
 }

@@ -22,12 +22,17 @@ import type {
   AiMedicationDraftRequest,
   AiMedicationReview,
   AiMedicationReviewRequest,
+  AiMilestoneTasks,
   AiModel,
   AiModelList,
   AiModule,
   AiPackingIdeas,
   AiPortfolioReview,
   AiPortfolioReviewRequest,
+  AiProjectDoc,
+  AiProjectDocRequest,
+  AiProjectsReview,
+  AiProjectStatus,
   AiProposal,
   AiProvider,
   AiProviderList,
@@ -58,6 +63,7 @@ import {
   briefTrip,
   categorizeTransactions,
   changeAiIndex,
+  checkProject,
   conversationOptions,
   conversationsOptions,
   createAiProvider,
@@ -67,6 +73,7 @@ import {
   dismissInsight,
   draftBooking,
   draftMedication,
+  draftProjectDoc,
   estimateFood,
   insightsOptions,
   pickWatchSuggestions,
@@ -74,10 +81,12 @@ import {
   renameConversation,
   reviewMedications,
   reviewPortfolio,
+  reviewProjects,
   runAssist,
   streamAiMessage,
   suggestFoods,
   suggestItinerary,
+  suggestMilestoneTasks,
   suggestPacking,
   suggestWorkout,
   summarizeMedicationsForVisit,
@@ -453,6 +462,36 @@ export function useDraftBooking(workspaceId: string, tripId: string) {
   const { withToken } = useAuth();
   return useMutation<AiBookingDraft, Error, AiBookingDraftRequest>({
     mutationFn: (body) => withToken((t) => draftBooking(t, workspaceId, tripId, body)),
+  });
+}
+
+/** Project helpers. Nothing is saved, so each result lives as long as its component. */
+export function useCheckProject(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiProjectStatus, Error, void>({
+    mutationFn: () => withToken((t) => checkProject(t, workspaceId, projectId)),
+  });
+}
+
+export function useSuggestMilestoneTasks(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiMilestoneTasks, Error, string>({
+    mutationFn: (milestoneId) =>
+      withToken((t) => suggestMilestoneTasks(t, workspaceId, projectId, milestoneId)),
+  });
+}
+
+export function useDraftProjectDoc(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiProjectDoc, Error, AiProjectDocRequest>({
+    mutationFn: (body) => withToken((t) => draftProjectDoc(t, workspaceId, projectId, body)),
+  });
+}
+
+export function useReviewProjects(workspaceId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiProjectsReview, Error, void>({
+    mutationFn: () => withToken((t) => reviewProjects(t, workspaceId)),
   });
 }
 

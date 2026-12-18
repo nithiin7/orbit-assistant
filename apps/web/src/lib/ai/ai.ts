@@ -33,6 +33,7 @@ export const AI_MODULES: readonly { value: AiModule; label: string; sensitive: b
   { value: "watchlist", label: "Watchlist (for suggestions)", sensitive: false },
   { value: "people", label: "People", sensitive: true },
   { value: "trips", label: "Trips", sensitive: true },
+  { value: "projects", label: "Projects", sensitive: false },
 ];
 
 export const PROVIDER_KINDS: readonly {

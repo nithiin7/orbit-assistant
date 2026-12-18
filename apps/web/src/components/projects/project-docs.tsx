@@ -1,7 +1,15 @@
 "use client";
 
 import type { Project, RelatedRecord } from "@orbit/contracts";
-import { BookOpen, ExternalLink, FileText, PencilLine, Plus, RefreshCw } from "lucide-react";
+import {
+  BookOpen,
+  ExternalLink,
+  FileText,
+  PencilLine,
+  Plus,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -12,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { IconChip } from "@/components/ui/icon-chip";
 import { Menu } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAiReady, useDraftProjectDoc } from "@/hooks/use-ai";
 import { useNote } from "@/hooks/use-notes";
 import { useCreateProjectDoc, useProjectReadme } from "@/hooks/use-projects";
 import { useRelatedRecords } from "@/hooks/use-record-links";
@@ -21,6 +30,7 @@ import { CODE_HOSTS, PROJECT_DOC_TEMPLATES } from "@/lib/projects";
 import { cn } from "@/utils/common";
 
 import { DocReader } from "./doc-reader";
+import { DocDraftDialog } from "./project-ai";
 
 const CARD = "space-y-4 rounded-2xl border bg-card p-5 shadow-elevation-1";
 
@@ -128,6 +138,9 @@ function ProjectDocs({ workspaceId, project }: { workspaceId: string; project: P
   const router = useRouter();
   const related = useRelatedRecords(workspaceId, { kind: "project", id: project.id });
   const create = useCreateProjectDoc(workspaceId, project.id);
+  const aiReady = useAiReady("projects");
+  const draft = useDraftProjectDoc(workspaceId, project.id);
+  const [drafting, setDrafting] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -212,14 +225,27 @@ function ProjectDocs({ workspaceId, project }: { workspaceId: string; project: P
           align="end"
           variant="soft"
           size="sm"
-          items={PROJECT_DOC_TEMPLATES.map((template) => ({
-            id: template.id,
-            disabled: create.isPending,
-            label: template.name,
-            description: template.blurb,
-            icon: template.icon,
-            onSelect: () => void start(template.id),
-          }))}
+          items={[
+            ...(aiReady
+              ? [
+                  {
+                    id: "ai",
+                    label: "Draft with AI",
+                    description: "Pick a template; AI fills it in from the project.",
+                    icon: Sparkles,
+                    onSelect: () => setDrafting(true),
+                  },
+                ]
+              : []),
+            ...PROJECT_DOC_TEMPLATES.map((template) => ({
+              id: template.id,
+              disabled: create.isPending,
+              label: template.name,
+              description: template.blurb,
+              icon: template.icon,
+              onSelect: () => void start(template.id),
+            })),
+          ]}
         >
           <Plus aria-hidden="true" />
           New doc
@@ -227,6 +253,20 @@ function ProjectDocs({ workspaceId, project }: { workspaceId: string; project: P
       </div>
       <FormAlert message={error} />
       {body}
+      {drafting ? (
+        <DocDraftDialog
+          projectName={project.name}
+          onDraft={(request) => draft.mutateAsync(request)}
+          onSave={async (doc) => {
+            const note = await create.mutateAsync({
+              title: doc.title,
+              content: markdownToDocument(doc.markdown),
+            });
+            router.push(noteHref(note.id));
+          }}
+          onClose={() => setDrafting(false)}
+        />
+      ) : null}
     </section>
   );
 }

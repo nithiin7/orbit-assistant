@@ -23,6 +23,8 @@ from orbit_api.api.dependencies import (
     AiServicesDep,
     InvestmentServiceDep,
     MedicationServiceDep,
+    ProjectServiceDep,
+    RecordLinkServiceDep,
     TripServiceDep,
     WatchlistServiceDep,
     WorkspaceServiceDep,
@@ -57,10 +59,15 @@ from orbit_api.schemas.ai import (
     AiMedicationReviewRequest,
     AiMedicationReviewResponse,
     AiMessageResponse,
+    AiMilestoneTasksResponse,
     AiModelListResponse,
     AiPackingIdeasResponse,
     AiPortfolioReviewRequest,
     AiPortfolioReviewResponse,
+    AiProjectDocRequest,
+    AiProjectDocResponse,
+    AiProjectsReviewResponse,
+    AiProjectStatusResponse,
     AiProposalResponse,
     AiProviderListResponse,
     AiProviderResponse,
@@ -117,14 +124,19 @@ from orbit_api.services.ai.models import (
     UsageLimitReachedError,
 )
 from orbit_api.services.ai.portfolio_review import EmptyPortfolioError
+from orbit_api.services.ai.projects_assist import LinkedTask
 from orbit_api.services.ai.providers import (
     ProviderError,
     ProviderRequestError,
     UnsupportedCapabilityError,
 )
 from orbit_api.services.finance.models import AccountNotFoundError
+from orbit_api.services.links.models import RecordRef
+from orbit_api.services.links.service import RecordLinkService
 from orbit_api.services.medications.models import Owner as MedicationOwner
 from orbit_api.services.medications.service import MedicationService
+from orbit_api.services.projects.models import Project, ProjectNotFoundError
+from orbit_api.services.projects.service import ProjectService
 from orbit_api.services.trips.models import Trip, TripNotFoundError
 from orbit_api.services.trips.service import TripService
 from orbit_api.utils.changes import UNSET
@@ -802,6 +814,148 @@ async def draft_booking(
 
 
 # Medication helpers
+
+
+_PROJECT_RESPONSES: dict[int | str, dict[str, Any]] = {
+    404: {"description": "The project is not accessible."},
+    409: {"description": "AI is off or not set up."},
+}
+
+
+async def _project(
+    projects: ProjectService, workspace_id: uuid.UUID, project_id: uuid.UUID
+) -> Project:
+    try:
+        return await projects.get(workspace_id, project_id)
+    except ProjectNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found.") from None
+
+
+async def _linked_tasks(
+    links: RecordLinkService, workspace_id: uuid.UUID, user_id: uuid.UUID, project_id: uuid.UUID
+) -> list[LinkedTask]:
+    """The project's linked tasks, as its related list shows them."""
+    related = await links.related(workspace_id, user_id, RecordRef(kind="project", id=project_id))
+    return [
+        LinkedTask(
+            title=record.title,
+            done=record.status == "completed",
+            priority=dict(record.details).get("priority", ""),
+        )
+        for record in related
+        if record.kind == "task"
+    ]
+
+
+@router.post(
+    "/projects/review", summary="Review the week across projects", responses=_PROJECT_RESPONSES
+)
+async def review_projects(
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    projects: ProjectServiceDep,
+) -> AiProjectsReviewResponse:
+    """The past week across active projects: milestones done and overdue, task progress, and
+    last activity, never addresses, folders, or links. Needs permission to read Projects.
+    Nothing is saved."""
+    with _errors():
+        await ai.projects.require_permission(user.id)
+    active = [p for p in await projects.projects(workspace.id) if p.status == "active"]
+    if not active:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "No active projects to review.")
+    with _errors():
+        review = await ai.projects.review(workspace.id, user.id, active, local_today(user, None))
+    return AiProjectsReviewResponse.of(review)
+
+
+@router.post(
+    "/projects/{project_id}/status", summary="Check a project with AI", responses=_PROJECT_RESPONSES
+)
+async def check_project(
+    project_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    projects: ProjectServiceDep,
+    links: RecordLinkServiceDep,
+) -> AiProjectStatusResponse:
+    """Where the project stands and next steps. Sends its name, status, description, tags,
+    milestones, linked tasks' titles and states, and the host's numbers; never its addresses,
+    folder, links, or code. Nothing is saved."""
+    with _errors():
+        await ai.projects.require_permission(user.id)
+    project = await _project(projects, workspace.id, project_id)
+    tasks = await _linked_tasks(links, workspace.id, user.id, project_id)
+    with _errors():
+        check = await ai.projects.status(
+            workspace.id, user.id, project, tasks, local_today(user, None)
+        )
+    return AiProjectStatusResponse.of(check)
+
+
+@router.post(
+    "/projects/{project_id}/milestones/{milestone_id}/tasks",
+    summary="Suggest tasks for a milestone",
+    responses={**_PROJECT_RESPONSES, 404: {"description": "The milestone is not accessible."}},
+)
+async def suggest_milestone_tasks(
+    project_id: uuid.UUID,
+    milestone_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    projects: ProjectServiceDep,
+    links: RecordLinkServiceDep,
+) -> AiMilestoneTasksResponse:
+    """Tasks that would get the milestone done, skipping ones already linked. Sends what the
+    project check does. Nothing is saved: the person adds the ones wanted."""
+    with _errors():
+        await ai.projects.require_permission(user.id)
+    project = await _project(projects, workspace.id, project_id)
+    milestone = next((m for m in project.milestones if m.id == milestone_id), None)
+    if milestone is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Milestone not found.")
+    tasks = await _linked_tasks(links, workspace.id, user.id, project_id)
+    with _errors():
+        result = await ai.projects.milestone_tasks(
+            workspace.id, user.id, project, milestone, tasks, local_today(user, None)
+        )
+    return AiMilestoneTasksResponse.of(result)
+
+
+@router.post(
+    "/projects/{project_id}/doc-draft",
+    summary="Draft a project doc with AI",
+    responses=_PROJECT_RESPONSES,
+)
+async def draft_project_doc(
+    project_id: uuid.UUID,
+    body: AiProjectDocRequest,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    projects: ProjectServiceDep,
+    links: RecordLinkServiceDep,
+) -> AiProjectDocResponse:
+    """A doc that follows a template's outline, filled from what the project check sends.
+    Nothing is saved: the person may keep it as a project doc."""
+    with _errors():
+        await ai.projects.require_permission(user.id)
+    project = await _project(projects, workspace.id, project_id)
+    tasks = await _linked_tasks(links, workspace.id, user.id, project_id)
+    with _errors():
+        draft = await ai.projects.doc_draft(
+            workspace.id,
+            user.id,
+            project,
+            tasks,
+            title=body.title,
+            outline=body.outline,
+            focus=body.focus,
+            today=local_today(user, None),
+        )
+    return AiProjectDocResponse.of(draft)
 
 
 @router.post("/medications/draft", summary="Read a medication from plain words")
