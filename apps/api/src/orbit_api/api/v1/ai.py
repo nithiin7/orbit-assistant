@@ -12,7 +12,7 @@ import uuid
 from collections.abc import AsyncIterator, Generator
 from contextlib import contextmanager
 from datetime import date, timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
@@ -33,6 +33,8 @@ from orbit_api.api.v1.watchlist import watchlist_errors
 from orbit_api.schemas.ai import (
     AiAssistRequest,
     AiAssistResponse,
+    AiBookingDraftRequest,
+    AiBookingDraftResponse,
     AiCategorizeRequest,
     AiCategorizeResponse,
     AiCitationResponse,
@@ -48,6 +50,8 @@ from orbit_api.schemas.ai import (
     AiIndexResponse,
     AiInsightListResponse,
     AiInsightResponse,
+    AiItineraryIdeasResponse,
+    AiItineraryRequest,
     AiMedicationDraftRequest,
     AiMedicationDraftResponse,
     AiMedicationReviewRequest,
@@ -66,6 +70,8 @@ from orbit_api.schemas.ai import (
     AiSettingsResponse,
     AiStreamDone,
     AiTimezoneParams,
+    AiTripBriefResponse,
+    AiTripRecapResponse,
     AiTurnStarted,
     AiUsageParams,
     AiUsageResponse,
@@ -119,7 +125,8 @@ from orbit_api.services.ai.providers import (
 from orbit_api.services.finance.models import AccountNotFoundError
 from orbit_api.services.medications.models import Owner as MedicationOwner
 from orbit_api.services.medications.service import MedicationService
-from orbit_api.services.trips.models import TripNotFoundError
+from orbit_api.services.trips.models import Trip, TripNotFoundError
+from orbit_api.services.trips.service import TripService
 from orbit_api.utils.changes import UNSET
 from orbit_api.utils.clock import utc_now
 
@@ -667,6 +674,131 @@ async def suggest_packing(
     with _errors():
         result = await ai.trips.packing_ideas(workspace.id, user.id, trip, packing, bookings)
     return AiPackingIdeasResponse.of(result)
+
+
+_TRIP_RESPONSES: dict[int | str, dict[str, Any]] = {
+    404: {"description": "The trip is not accessible."},
+    409: {"description": "AI is off or not set up."},
+}
+
+
+async def _trip(trips: TripService, workspace_id: uuid.UUID, trip_id: uuid.UUID) -> Trip:
+    try:
+        return await trips.get(workspace_id, trip_id)
+    except TripNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.") from None
+
+
+@router.post(
+    "/trips/{trip_id}/itinerary",
+    summary="Draft an itinerary with AI",
+    responses={**_TRIP_RESPONSES, 422: {"description": "The trip has no dates."}},
+)
+async def draft_itinerary(
+    trip_id: uuid.UUID,
+    body: AiItineraryRequest,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    trips: TripServiceDep,
+) -> AiItineraryIdeasResponse:
+    """A day-by-day plan around the trip's bookings and itinerary. Sends the trip's name, dates,
+    destinations, itinerary, and bookings (never confirmation codes, providers, notes, or
+    tickets) to the AI provider, so it needs permission to read Trips. Nothing is saved."""
+    with _errors():
+        await ai.trips.require_permission(user.id)
+    trip = await _trip(trips, workspace.id, trip_id)
+    if trip.start_on is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Set the trip's dates to plan it."
+        )
+    items = await trips.itinerary(workspace.id, trip_id)
+    bookings = await trips.bookings(workspace.id, trip_id)
+    with _errors():
+        result = await ai.trips.itinerary_ideas(
+            workspace.id, user.id, trip, items, bookings, body.pace, body.focus
+        )
+    return AiItineraryIdeasResponse.of(result)
+
+
+@router.post("/trips/{trip_id}/brief", summary="Brief me on a trip", responses=_TRIP_RESPONSES)
+async def brief_trip(
+    trip_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    trips: TripServiceDep,
+) -> AiTripBriefResponse:
+    """Where the trip stands and what needs attention, such as nights without a stay. Sends
+    what the itinerary draft does, plus packing progress, and the budget and spending by
+    category only when Finance is readable too. Nothing is saved."""
+    with _errors():
+        settings = await ai.trips.require_permission(user.id)
+    trip = await _trip(trips, workspace.id, trip_id)
+    items = await trips.itinerary(workspace.id, trip_id)
+    bookings = await trips.bookings(workspace.id, trip_id)
+    packing = await trips.packing(workspace.id, trip_id)
+    spending = (
+        await trips.spending(workspace.id, trip_id) if "finance" in settings.modules else None
+    )
+    with _errors():
+        brief = await ai.trips.brief(
+            workspace.id,
+            user.id,
+            trip,
+            items,
+            bookings,
+            packing,
+            spending,
+            local_today(user, None),
+        )
+    return AiTripBriefResponse.of(brief)
+
+
+@router.post("/trips/{trip_id}/recap", summary="Write a trip recap", responses=_TRIP_RESPONSES)
+async def recap_trip(
+    trip_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    trips: TripServiceDep,
+) -> AiTripRecapResponse:
+    """A look back at the trip in Markdown, to keep as a note. Sends what the brief does,
+    without packing. Nothing is saved."""
+    with _errors():
+        settings = await ai.trips.require_permission(user.id)
+    trip = await _trip(trips, workspace.id, trip_id)
+    items = await trips.itinerary(workspace.id, trip_id)
+    bookings = await trips.bookings(workspace.id, trip_id)
+    spending = (
+        await trips.spending(workspace.id, trip_id) if "finance" in settings.modules else None
+    )
+    with _errors():
+        recap = await ai.trips.recap(workspace.id, user.id, trip, items, bookings, spending)
+    return AiTripRecapResponse.of(recap)
+
+
+@router.post(
+    "/trips/{trip_id}/booking-draft",
+    summary="Read a booking from a pasted confirmation",
+    responses=_TRIP_RESPONSES,
+)
+async def draft_booking(
+    trip_id: uuid.UUID,
+    body: AiBookingDraftRequest,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    trips: TripServiceDep,
+) -> AiBookingDraftResponse:
+    """The booking form's fields from a pasted confirmation. Sends only that text (and the
+    trip's dates) to the AI provider, but needs permission to read Trips. Nothing is saved."""
+    with _errors():
+        await ai.trips.require_permission(user.id)
+    trip = await _trip(trips, workspace.id, trip_id)
+    with _errors():
+        booking = await ai.trips.booking_draft(workspace.id, user.id, trip, body.text)
+    return AiBookingDraftResponse.of(booking)
 
 
 # Medication helpers

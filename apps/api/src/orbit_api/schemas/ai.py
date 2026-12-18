@@ -75,7 +75,17 @@ from orbit_api.services.ai.portfolio_review import (
     Verdict,
 )
 from orbit_api.services.ai.providers import KIND_CAPABILITIES, base_url_of, processing_of
-from orbit_api.services.ai.trips_assist import PackingIdeas
+from orbit_api.services.ai.trips_assist import MAX_FOCUS as TRIP_MAX_FOCUS
+from orbit_api.services.ai.trips_assist import MAX_PASTE as TRIP_MAX_PASTE
+from orbit_api.services.ai.trips_assist import (
+    BookingSuggestion,
+    ItineraryIdeas,
+    Pace,
+    PackingIdeas,
+    TripBrief,
+    TripRecap,
+)
+from orbit_api.services.ai.trips_assist import PointTone as TripPointTone
 from orbit_api.services.ai.watchlist_assist import WatchPicks
 from orbit_api.services.finance.money import MAX_AMOUNT, Currency
 from orbit_api.services.fitness.models import TemplateCategory
@@ -83,7 +93,7 @@ from orbit_api.services.investments.models import HoldingKind
 from orbit_api.services.medications.models import DoseUnit, MedicationKind
 from orbit_api.services.reminders.recurrence import Weekday
 from orbit_api.services.statements.parsing import Direction
-from orbit_api.services.trips.models import PackingCategory
+from orbit_api.services.trips.models import BookingKind, PackingCategory
 
 ModelName = Annotated[
     str,
@@ -848,6 +858,144 @@ class AiPackingIdeasResponse(BaseModel):
                 )
                 for idea in result.ideas
             ],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiItineraryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pace: Pace = "balanced"
+    focus: str = Field(
+        default="", max_length=TRIP_MAX_FOCUS, description="What the person wants from the trip."
+    )
+
+
+class AiItineraryIdeaResponse(BaseModel):
+    day: date
+    start_time: time | None
+    end_time: time | None
+    title: str
+    location: str
+    note: str
+
+
+class AiItineraryIdeasResponse(BaseModel):
+    """A day-by-day plan for the trip's days, by day and time. Nothing is saved: add the ones
+    wanted to the itinerary."""
+
+    items: list[AiItineraryIdeaResponse]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, result: ItineraryIdeas) -> "AiItineraryIdeasResponse":
+        p = result.provenance
+        return cls(
+            items=[
+                AiItineraryIdeaResponse(
+                    day=idea.day,
+                    start_time=idea.start_time,
+                    end_time=idea.end_time,
+                    title=idea.title,
+                    location=idea.location,
+                    note=idea.note,
+                )
+                for idea in result.items
+            ],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiTripBriefPoint(BaseModel):
+    tone: TripPointTone
+    text: str
+
+
+class AiTripBriefResponse(BaseModel):
+    """Where the trip stands and what needs attention. Nothing is saved."""
+
+    summary: str
+    points: list[AiTripBriefPoint]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, brief: TripBrief) -> "AiTripBriefResponse":
+        p = brief.provenance
+        return cls(
+            summary=brief.summary,
+            points=[AiTripBriefPoint(tone=x.tone, text=x.text) for x in brief.points],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiTripRecapResponse(BaseModel):
+    """A look back at the trip in Markdown. Nothing is saved: the person may keep it as a
+    note."""
+
+    title: str
+    markdown: str
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, recap: TripRecap) -> "AiTripRecapResponse":
+        p = recap.provenance
+        return cls(
+            title=recap.title,
+            markdown=recap.markdown,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiBookingDraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=TRIP_MAX_PASTE)
+
+
+class AiBookingDraftResponse(BaseModel):
+    """A booking read from a pasted confirmation. Nothing is saved: the person checks the form
+    and saves it."""
+
+    kind: BookingKind
+    title: str
+    provider: str
+    reference: str
+    starts_on: date
+    start_time: time | None
+    ends_on: date | None
+    end_time: time | None
+    location: str
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, booking: BookingSuggestion) -> "AiBookingDraftResponse":
+        p = booking.provenance
+        return cls(
+            kind=booking.kind,
+            title=booking.title,
+            provider=booking.provider,
+            reference=booking.reference,
+            starts_on=booking.starts_on,
+            start_time=booking.start_time,
+            ends_on=booking.ends_on,
+            end_time=booking.end_time,
+            location=booking.location,
             provider_name=p.provider_name,
             model=p.model,
             processing=_processing(p),

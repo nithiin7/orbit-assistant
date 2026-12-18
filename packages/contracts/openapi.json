@@ -42993,6 +42993,291 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/itinerary": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Draft an itinerary with AI",
+        "description": "A day-by-day plan around the trip's bookings and itinerary. Sends the trip's name, dates,\ndestinations, itinerary, and bookings (never confirmation codes, providers, notes, or\ntickets) to the AI provider, so it needs permission to read Trips. Nothing is saved.",
+        "operationId": "draft_itinerary_api_v1_workspaces__workspace_id__ai_trips__trip_id__itinerary_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiItineraryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiItineraryIdeasResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The trip is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "The trip has no dates."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/brief": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Brief me on a trip",
+        "description": "Where the trip stands and what needs attention, such as nights without a stay. Sends\nwhat the itinerary draft does, plus packing progress, and the budget and spending by\ncategory only when Finance is readable too. Nothing is saved.",
+        "operationId": "brief_trip_api_v1_workspaces__workspace_id__ai_trips__trip_id__brief_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiTripBriefResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The trip is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/recap": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Write a trip recap",
+        "description": "A look back at the trip in Markdown, to keep as a note. Sends what the brief does,\nwithout packing. Nothing is saved.",
+        "operationId": "recap_trip_api_v1_workspaces__workspace_id__ai_trips__trip_id__recap_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiTripRecapResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The trip is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/booking-draft": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Read a booking from a pasted confirmation",
+        "description": "The booking form's fields from a pasted confirmation. Sends only that text (and the\ntrip's dates) to the AI provider, but needs permission to read Trips. Nothing is saved.",
+        "operationId": "draft_booking_api_v1_workspaces__workspace_id__ai_trips__trip_id__booking_draft_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiBookingDraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiBookingDraftResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The trip is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/ai/medications/draft": {
       "post": {
         "tags": [
@@ -49269,6 +49554,130 @@
         ],
         "title": "AiAssistResponse"
       },
+      "AiBookingDraftRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AiBookingDraftRequest"
+      },
+      "AiBookingDraftResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "flight",
+              "train",
+              "bus",
+              "ferry",
+              "stay",
+              "car",
+              "activity",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "provider",
+          "reference",
+          "starts_on",
+          "start_time",
+          "ends_on",
+          "end_time",
+          "location",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiBookingDraftResponse",
+        "description": "A booking read from a pasted confirmation. Nothing is saved: the person checks the form\nand saves it."
+      },
       "AiCapabilitiesModel": {
         "properties": {
           "chat": {
@@ -49955,6 +50364,121 @@
           "tone"
         ],
         "title": "AiInsightResponse"
+      },
+      "AiItineraryIdeaResponse": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "start_time",
+          "end_time",
+          "title",
+          "location",
+          "note"
+        ],
+        "title": "AiItineraryIdeaResponse"
+      },
+      "AiItineraryIdeasResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiItineraryIdeaResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiItineraryIdeasResponse",
+        "description": "A day-by-day plan for the trip's days, by day and time. Nothing is saved: add the ones\nwanted to the itinerary."
+      },
+      "AiItineraryRequest": {
+        "properties": {
+          "pace": {
+            "type": "string",
+            "enum": [
+              "relaxed",
+              "balanced",
+              "packed"
+            ],
+            "title": "Pace",
+            "default": "balanced"
+          },
+          "focus": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Focus",
+            "description": "What the person wants from the trip.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AiItineraryRequest"
       },
       "AiMedicationDraftRequest": {
         "properties": {
@@ -51433,6 +51957,107 @@
           "notes"
         ],
         "title": "AiSuggestedExerciseResponse"
+      },
+      "AiTripBriefPoint": {
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "good",
+              "attention"
+            ],
+            "title": "Tone"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tone",
+          "text"
+        ],
+        "title": "AiTripBriefPoint"
+      },
+      "AiTripBriefResponse": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/AiTripBriefPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "points",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiTripBriefResponse",
+        "description": "Where the trip stands and what needs attention. Nothing is saved."
+      },
+      "AiTripRecapResponse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "markdown": {
+            "type": "string",
+            "title": "Markdown"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "markdown",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiTripRecapResponse",
+        "description": "A look back at the trip in Markdown. Nothing is saved: the person may keep it as a\nnote."
       },
       "AiUsageLineResponse": {
         "properties": {

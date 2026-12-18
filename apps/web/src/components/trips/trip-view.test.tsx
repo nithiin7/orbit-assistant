@@ -608,4 +608,168 @@ describe("TripPanel", () => {
     expect(await screen.findByRole("button", { name: "List tools" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Suggest with AI" })).not.toBeInTheDocument();
   });
+  it("adds the itinerary ideas you keep from AI", async () => {
+    const user = userEvent.setup();
+    const added: unknown[] = [];
+    let asked: unknown = null;
+    mockTrip(() => trip(), {
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["trips"] }),
+      [`POST ${WS}/ai/trips/t1/itinerary`]: (request: MockRequest) => {
+        asked = request.body;
+        return Response.json({
+          items: [
+            {
+              day: "2099-04-01",
+              start_time: "09:00:00",
+              end_time: "11:00:00",
+              title: "Fushimi Inari",
+              location: "Kyoto",
+              note: "Go early.",
+            },
+            {
+              day: "2099-04-02",
+              start_time: null,
+              end_time: null,
+              title: "Nishiki Market",
+              location: "",
+              note: "",
+            },
+          ],
+          provider_name: "Local",
+          model: "llama3",
+          processing: "local",
+        });
+      },
+      [`POST ${TRIP}/itinerary`]: (request: MockRequest) => {
+        added.push(request.body);
+        return Response.json(itineraryItem({ id: "i1" }), { status: 201 });
+      },
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    await user.click(await screen.findByRole("button", { name: /^More for / }));
+    await user.click(await screen.findByRole("menuitem", { name: "Plan with AI" }));
+    const dialog = await screen.findByRole("dialog", { name: "Plan with AI" });
+    await user.click(within(dialog).getByRole("radio", { name: /Relaxed/ }));
+    await user.type(within(dialog).getByRole("textbox", { name: /What matters/ }), "Food");
+    await user.click(within(dialog).getByRole("button", { name: "Suggest a plan" }));
+
+    expect(await within(dialog).findByText("Kyoto · Go early.")).toBeInTheDocument();
+    expect(asked).toEqual({ pace: "relaxed", focus: "Food" });
+    await user.click(within(dialog).getByRole("checkbox", { name: /Nishiki Market/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Add 1" }));
+
+    await vi.waitFor(() =>
+      expect(added).toEqual([
+        {
+          day: "2099-04-01",
+          title: "Fushimi Inari",
+          start_time: "09:00:00",
+          end_time: "11:00:00",
+          location: "Kyoto",
+          note: "Go early.",
+        },
+      ]),
+    );
+  });
+
+  it("checks the trip with AI on the overview", async () => {
+    const user = userEvent.setup();
+    mockTrip(() => trip(), {
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["trips"] }),
+      [`POST ${WS}/ai/trips/t1/brief`]: json({
+        summary: "Flights are booked; two nights still need a stay.",
+        points: [
+          { tone: "good", text: "Flights booked." },
+          { tone: "attention", text: "No stay for 2 nights." },
+        ],
+        provider_name: "Local",
+        model: "llama3",
+        processing: "local",
+      }),
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    const card = await screen.findByRole("region", { name: "Trip check" });
+    await user.click(within(card).getByRole("button", { name: "Check my trip" }));
+    expect(
+      await within(card).findByText("Flights are booked; two nights still need a stay."),
+    ).toBeInTheDocument();
+    expect(within(card).getByText("No stay for 2 nights.")).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Write a recap" })).not.toBeInTheDocument();
+  });
+
+  it("writes a recap of a past trip and keeps it as a note", async () => {
+    const user = userEvent.setup();
+    const notes: unknown[] = [];
+    const past = () => trip({ start_on: "2020-04-01", end_on: "2020-04-03" });
+    mockTrip(past, {
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["trips"] }),
+      [`POST ${WS}/ai/trips/t1/recap`]: json({
+        title: "Japan: recap",
+        markdown: "## Highlights\n\nTemples and ramen.",
+        provider_name: "Local",
+        model: "llama3",
+        processing: "local",
+      }),
+      [`POST ${WS}/notes`]: (request: MockRequest) => {
+        notes.push(request.body);
+        return Response.json({ id: "n1" }, { status: 201 });
+      },
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    const card = await screen.findByRole("region", { name: "Look back" });
+    expect(screen.queryByRole("menuitem", { name: "Plan with AI" })).not.toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Write a recap" }));
+    const dialog = await screen.findByRole("dialog", { name: "Trip recap" });
+    await user.click(within(dialog).getByRole("button", { name: "Write recap" }));
+    expect(await within(dialog).findByText("Temples and ramen.")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Save as note" }));
+
+    await vi.waitFor(() => expect(notes).toHaveLength(1));
+    expect(notes[0]).toMatchObject({ title: "Japan: recap", note_type: "note" });
+  });
+
+  it("fills a new booking from a pasted confirmation", async () => {
+    search = new URLSearchParams("view=bookings");
+    const user = userEvent.setup();
+    mockTrip(() => trip(), {
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["trips"] }),
+      [`POST ${WS}/ai/trips/t1/booking-draft`]: json({
+        kind: "flight",
+        title: "BLR to NRT",
+        provider: "ANA",
+        reference: "XY7Q2Z",
+        starts_on: "2099-04-01",
+        start_time: "08:30:00",
+        ends_on: null,
+        end_time: null,
+        location: "Kempegowda Airport",
+        provider_name: "Local",
+        model: "llama3",
+        processing: "local",
+      }),
+    });
+
+    await renderSignedIn(<TripPanel tripId="t1" />);
+
+    await user.click(await screen.findByRole("button", { name: "Add booking" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add a booking" });
+    await user.type(
+      within(dialog).getByRole("textbox", { name: "Paste a confirmation" }),
+      "Your ANA booking XY7Q2Z",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Fill in with AI" }));
+
+    await vi.waitFor(() =>
+      expect(within(dialog).getByRole("textbox", { name: "What it is" })).toHaveValue("BLR to NRT"),
+    );
+    expect(within(dialog).getByRole("textbox", { name: /Confirmation code/ })).toHaveValue(
+      "XY7Q2Z",
+    );
+  });
 });

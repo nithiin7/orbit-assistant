@@ -8365,6 +8365,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/itinerary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft an itinerary with AI
+         * @description A day-by-day plan around the trip's bookings and itinerary. Sends the trip's name, dates,
+         *     destinations, itinerary, and bookings (never confirmation codes, providers, notes, or
+         *     tickets) to the AI provider, so it needs permission to read Trips. Nothing is saved.
+         */
+        post: operations["draft_itinerary_api_v1_workspaces__workspace_id__ai_trips__trip_id__itinerary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Brief me on a trip
+         * @description Where the trip stands and what needs attention, such as nights without a stay. Sends
+         *     what the itinerary draft does, plus packing progress, and the budget and spending by
+         *     category only when Finance is readable too. Nothing is saved.
+         */
+        post: operations["brief_trip_api_v1_workspaces__workspace_id__ai_trips__trip_id__brief_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a trip recap
+         * @description A look back at the trip in Markdown, to keep as a note. Sends what the brief does,
+         *     without packing. Nothing is saved.
+         */
+        post: operations["recap_trip_api_v1_workspaces__workspace_id__ai_trips__trip_id__recap_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/booking-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a booking from a pasted confirmation
+         * @description The booking form's fields from a pasted confirmation. Sends only that text (and the
+         *     trip's dates) to the AI provider, but needs permission to read Trips. Nothing is saved.
+         */
+        post: operations["draft_booking_api_v1_workspaces__workspace_id__ai_trips__trip_id__booking_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/ai/medications/draft": {
         parameters: {
             query?: never;
@@ -10333,6 +10419,51 @@ export interface components {
             /** Processing */
             processing: ("local" | "cloud") | null;
         };
+        /** AiBookingDraftRequest */
+        AiBookingDraftRequest: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * AiBookingDraftResponse
+         * @description A booking read from a pasted confirmation. Nothing is saved: the person checks the form
+         *     and saves it.
+         */
+        AiBookingDraftResponse: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "flight" | "train" | "bus" | "ferry" | "stay" | "car" | "activity" | "other";
+            /** Title */
+            title: string;
+            /** Provider */
+            provider: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Start Time */
+            start_time: string | null;
+            /** Ends On */
+            ends_on: string | null;
+            /** End Time */
+            end_time: string | null;
+            /** Location */
+            location: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
         /** AiCapabilitiesModel */
         AiCapabilitiesModel: {
             /** Chat */
@@ -10631,6 +10762,57 @@ export interface components {
             refs: components["schemas"]["AiRecordRef"][];
             /** Tone */
             tone: string;
+        };
+        /** AiItineraryIdeaResponse */
+        AiItineraryIdeaResponse: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Start Time */
+            start_time: string | null;
+            /** End Time */
+            end_time: string | null;
+            /** Title */
+            title: string;
+            /** Location */
+            location: string;
+            /** Note */
+            note: string;
+        };
+        /**
+         * AiItineraryIdeasResponse
+         * @description A day-by-day plan for the trip's days, by day and time. Nothing is saved: add the ones
+         *     wanted to the itinerary.
+         */
+        AiItineraryIdeasResponse: {
+            /** Items */
+            items: components["schemas"]["AiItineraryIdeaResponse"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
+        /** AiItineraryRequest */
+        AiItineraryRequest: {
+            /**
+             * Pace
+             * @default balanced
+             * @enum {string}
+             */
+            pace: "relaxed" | "balanced" | "packed";
+            /**
+             * Focus
+             * @description What the person wants from the trip.
+             * @default
+             */
+            focus: string;
         };
         /** AiMedicationDraftRequest */
         AiMedicationDraftRequest: {
@@ -11163,6 +11345,55 @@ export interface components {
             rest_seconds: number | null;
             /** Notes */
             notes: string;
+        };
+        /** AiTripBriefPoint */
+        AiTripBriefPoint: {
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "good" | "attention";
+            /** Text */
+            text: string;
+        };
+        /**
+         * AiTripBriefResponse
+         * @description Where the trip stands and what needs attention. Nothing is saved.
+         */
+        AiTripBriefResponse: {
+            /** Summary */
+            summary: string;
+            /** Points */
+            points: components["schemas"]["AiTripBriefPoint"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
+        /**
+         * AiTripRecapResponse
+         * @description A look back at the trip in Markdown. Nothing is saved: the person may keep it as a
+         *     note.
+         */
+        AiTripRecapResponse: {
+            /** Title */
+            title: string;
+            /** Markdown */
+            markdown: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
         };
         /** AiUsageLineResponse */
         AiUsageLineResponse: {
@@ -57576,6 +57807,224 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiPackingIdeasResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_itinerary_api_v1_workspaces__workspace_id__ai_trips__trip_id__itinerary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiItineraryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiItineraryIdeasResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip has no dates. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    brief_trip_api_v1_workspaces__workspace_id__ai_trips__trip_id__brief_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiTripBriefResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recap_trip_api_v1_workspaces__workspace_id__ai_trips__trip_id__recap_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiTripRecapResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_booking_api_v1_workspaces__workspace_id__ai_trips__trip_id__booking_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiBookingDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiBookingDraftResponse"];
                 };
             };
             /** @description Not signed in. */

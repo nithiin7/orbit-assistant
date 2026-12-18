@@ -131,3 +131,122 @@ def test_ideas_are_capped() -> None:
     data: dict[str, object] = {"items": [{"label": f"Thing {n}"} for n in range(60)]}
     assert len(parse_ideas(data, set())) == MAX_IDEAS
     assert parse_ideas({"items": "nope"}, set()) == []
+
+
+def _trip_with_details(client: TestClient, headers: Headers) -> tuple[str, Json]:
+    ws = workspace_url(client, headers)
+    place = post(client, f"{ws}/places/items", headers,
+                 {"name": "Kyoto", "country_code": "JP", "status": "want_to_visit"})  # fmt: skip
+    trip = post(client, f"{ws}/trips", headers, {"name": "Japan", "start_on": "2027-01-10",
+                "end_on": "2027-01-13", "note": "Private note"})  # fmt: skip
+    url = f"{ws}/trips/{trip['id']}"
+    post(client, f"{url}/destinations", headers, {"place_id": place["id"]})
+    post(client, f"{url}/bookings", headers, {"kind": "stay", "title": "Hotel Granvia",
+         "starts_on": "2027-01-10", "ends_on": "2027-01-12", "reference": "SECRET1",
+         "provider": "Granvia Group", "note": "Booking note"})  # fmt: skip
+    post(client, f"{url}/itinerary", headers,
+         {"day": "2027-01-11", "title": "Fushimi Inari", "start_time": "08:00"})  # fmt: skip
+    return ws, trip
+
+
+def test_drafts_an_itinerary_on_the_trips_days_without_private_details(
+    client: TestClient, ada: Headers, grace: Headers, ai: FakeProviderFactory
+) -> None:
+    ws, trip = _trip_with_details(client, ada)
+    url = f"{ws}/ai/trips/{trip['id']}/itinerary"
+    enable_ai(client, ada)
+    assert client.post(url, json={}, headers=ada).status_code == 403
+    client.patch(AI_SETTINGS, json={"modules": ["trips"]}, headers=ada)
+
+    ai.state.script = lambda request: json.dumps(
+        {"items": [
+            {"day": "2027-01-12", "start_time": "18:00", "end_time": "17:00",
+             "title": " Gion  walk ", "location": "Gion"},
+            {"day": "2027-01-11", "start_time": "13:00", "title": "Nishiki Market"},
+            {"day": "2027-02-01", "title": "Outside the trip"},
+            {"day": "2027-01-11", "title": "nishiki market"},
+            {"day": "nope", "title": "Bad day"},
+        ]}
+    )  # fmt: skip
+    result = post(client, url, ada, {"pace": "relaxed", "focus": "Food and temples"}, 200)
+    assert [(i["day"], i["start_time"], i["end_time"], i["title"]) for i in result["items"]] == [
+        ("2027-01-11", "13:00:00", None, "Nishiki Market"),
+        ("2027-01-12", "18:00:00", None, "Gion walk"),
+    ]
+    prompt = ai.state.last_prompt()
+    assert "Japan" in prompt and "Kyoto" in prompt and "Hotel Granvia" in prompt
+    assert "Fushimi Inari" in prompt and "Food and temples" in prompt and "plenty of free" in prompt
+    for secret in ("SECRET1", "Granvia Group", "Booking note", "Private note"):
+        assert secret not in prompt
+    # Nothing was added.
+    items = client.get(f"{ws}/trips/{trip['id']}/itinerary", headers=ada).json()["items"]
+    assert len(items) == 1
+
+    undated = post(client, f"{ws}/trips", ada, {"name": "Someday"})
+    assert (
+        client.post(f"{ws}/ai/trips/{undated['id']}/itinerary", json={}, headers=ada).status_code
+        == 422
+    )
+    enable_ai(client, grace)
+    client.patch(AI_SETTINGS, json={"modules": ["trips"]}, headers=grace)
+    theirs = workspace_url(client, grace)
+    assert (
+        client.post(f"{theirs}/ai/trips/{trip['id']}/itinerary", json={}, headers=grace).status_code
+        == 404
+    )
+
+
+def test_brief_counts_nights_without_a_stay_and_needs_finance_for_money(
+    client: TestClient, ada: Headers, ai: FakeProviderFactory
+) -> None:
+    ws, trip = _trip_with_details(client, ada)
+    client.patch(f"{ws}/trips/{trip['id']}", json={"budget": 150000, "budget_currency": "INR"},
+                 headers=ada)  # fmt: skip
+    enable_ai(client, ada)
+    client.patch(AI_SETTINGS, json={"modules": ["trips"]}, headers=ada)
+    ai.state.script = lambda request: json.dumps(
+        {"summary": "Almost ready.", "points": [{"tone": "attention", "text": "No hotel Tue."}]}
+    )
+    brief = post(client, f"{ws}/ai/trips/{trip['id']}/brief", ada, {}, 200)
+    assert brief["summary"] == "Almost ready."
+    assert brief["points"] == [{"tone": "attention", "text": "No hotel Tue."}]
+    prompt = ai.state.last_prompt()
+    assert "Nights with no stay booked (counted by Orbit): Tue 12 Jan" in prompt
+    assert "Packing list: 0 of 0 packed." in prompt
+    assert "Budget" not in prompt
+
+    client.patch(AI_SETTINGS, json={"modules": ["trips", "finance"]}, headers=ada)
+    post(client, f"{ws}/ai/trips/{trip['id']}/brief", ada, {}, 200)
+    assert "Budget: 1,500.00 INR" in ai.state.last_prompt()
+
+
+def test_recap_and_booking_draft(client: TestClient, ada: Headers, ai: FakeProviderFactory) -> None:
+    ws, trip = _trip_with_details(client, ada)
+    enable_ai(client, ada)
+    client.patch(AI_SETTINGS, json={"modules": ["trips"]}, headers=ada)
+
+    ai.state.script = lambda request: json.dumps(
+        {"title": "", "markdown": "## Where we went\nKyoto"}
+    )
+    recap = post(client, f"{ws}/ai/trips/{trip['id']}/recap", ada, {}, 200)
+    assert recap["title"] == "Japan: recap" and recap["markdown"].startswith("## Where we went")
+
+    ai.state.script = lambda request: json.dumps(
+        {"kind": "flight", "title": "Flight to Osaka", "provider": "ANA", "reference": "XY12AB",
+         "starts_on": "2027-01-10", "start_time": "09:30", "ends_on": "2027-01-09",
+         "end_time": "15:00", "location": "Terminal 3"}
+    )  # fmt: skip
+    booking = post(client, f"{ws}/ai/trips/{trip['id']}/booking-draft", ada,
+                   {"text": "Your ANA flight XY12AB departs 10 Jan 09:30"}, 200)  # fmt: skip
+    assert (booking["kind"], booking["reference"], booking["start_time"]) == (
+        "flight",
+        "XY12AB",
+        "09:30:00",
+    )
+    # An end before the start is dropped with its time.
+    assert booking["ends_on"] is None and booking["end_time"] is None
+    assert "Your ANA flight XY12AB" in ai.state.last_prompt()
+    assert "Fushimi Inari" not in ai.state.last_prompt()
+    ai.state.script = lambda request: json.dumps({"kind": "flight", "title": "No date"})
+    assert client.post(f"{ws}/ai/trips/{trip['id']}/booking-draft", json={"text": "x"},
+                       headers=ada).status_code == 502  # fmt: skip

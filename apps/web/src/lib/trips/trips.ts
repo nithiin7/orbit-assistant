@@ -1,4 +1,6 @@
 import type {
+  AiItineraryIdea,
+  AiItineraryRequest,
   CreateTripItineraryItemRequest,
   CreateTripRequest,
   Currency,
@@ -216,6 +218,22 @@ const timeFormat = new Intl.DateTimeFormat(undefined, {
 export function formatTime(value: string): string {
   const [hours = 0, minutes = 0] = value.split(":").map(Number);
   return timeFormat.format(new Date(Date.UTC(1970, 0, 1, hours, minutes)));
+}
+
+/** Paces to plan a trip at with AI. */
+export const ITINERARY_PACES: readonly {
+  value: AiItineraryRequest["pace"];
+  label: string;
+  hint: string;
+}[] = [
+  { value: "relaxed", label: "Relaxed", hint: "One or two a day" },
+  { value: "balanced", label: "Balanced", hint: "A few a day" },
+  { value: "packed", label: "Packed", hint: "See it all" },
+];
+
+/** A stable key for an AI itinerary idea: the same title twice on a day is one idea. */
+export function ideaKey(idea: Pick<AiItineraryIdea, "day" | "title">): string {
+  return `${idea.day}|${idea.title}`;
 }
 
 /** "9:00 AM – 11:00 AM", "9:00 AM", or "" for an untimed item. */

@@ -3,6 +3,8 @@
 import type {
   AiAssistRequest,
   AiAssistResult,
+  AiBookingDraft,
+  AiBookingDraftRequest,
   AiCategorizeRequest,
   AiCategorizeResult,
   AiCitation,
@@ -14,6 +16,8 @@ import type {
   AiIndexStatus,
   AiInputMode,
   AiInsight,
+  AiItineraryIdeas,
+  AiItineraryRequest,
   AiMedicationDraft,
   AiMedicationDraftRequest,
   AiMedicationReview,
@@ -28,6 +32,8 @@ import type {
   AiProvider,
   AiProviderList,
   AiSettings,
+  AiTripBrief,
+  AiTripRecap,
   AiUsage,
   AiVisitSummary,
   AiVisitSummaryRequest,
@@ -49,6 +55,7 @@ import {
   aiSettingsOptions,
   type AiStreamEvent,
   aiUsageOptions,
+  briefTrip,
   categorizeTransactions,
   changeAiIndex,
   conversationOptions,
@@ -58,16 +65,19 @@ import {
   deleteAiProvider,
   deleteConversation,
   dismissInsight,
+  draftBooking,
   draftMedication,
   estimateFood,
   insightsOptions,
   pickWatchSuggestions,
+  recapTrip,
   renameConversation,
   reviewMedications,
   reviewPortfolio,
   runAssist,
   streamAiMessage,
   suggestFoods,
+  suggestItinerary,
   suggestPacking,
   suggestWorkout,
   summarizeMedicationsForVisit,
@@ -414,6 +424,35 @@ export function useSuggestPacking(workspaceId: string, tripId: string) {
   const { withToken } = useAuth();
   return useMutation<AiPackingIdeas, Error, void>({
     mutationFn: () => withToken((t) => suggestPacking(t, workspaceId, tripId)),
+  });
+}
+
+/** Trip helpers. Nothing is saved, so each result lives as long as its component. */
+export function useSuggestItinerary(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiItineraryIdeas, Error, AiItineraryRequest>({
+    mutationFn: (body) => withToken((t) => suggestItinerary(t, workspaceId, tripId, body)),
+  });
+}
+
+export function useTripBrief(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiTripBrief, Error, void>({
+    mutationFn: () => withToken((t) => briefTrip(t, workspaceId, tripId)),
+  });
+}
+
+export function useTripRecap(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiTripRecap, Error, void>({
+    mutationFn: () => withToken((t) => recapTrip(t, workspaceId, tripId)),
+  });
+}
+
+export function useDraftBooking(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiBookingDraft, Error, AiBookingDraftRequest>({
+    mutationFn: (body) => withToken((t) => draftBooking(t, workspaceId, tripId, body)),
   });
 }
 
