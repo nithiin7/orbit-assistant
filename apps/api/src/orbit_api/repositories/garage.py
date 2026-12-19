@@ -38,6 +38,7 @@ from orbit_api.services.garage.models import (
     Vehicle,
 )
 from orbit_api.services.garage.service import GarageReminders, GarageService
+from orbit_api.services.transactions import Transaction
 from orbit_api.utils.clock import utc_now
 
 _ENTRY_MODELS: dict[type[Paper | ServiceEntry | FuelEntry], Any] = {
@@ -380,10 +381,15 @@ class SqlGarageStore:
 
 
 def build_garage_service(
-    session: AsyncSession, clock: Callable[[], datetime] = utc_now
+    session: AsyncSession,
+    clock: Callable[[], datetime] = utc_now,
+    *,
+    transaction: Transaction | None = None,
 ) -> GarageService:
     """The garage with Finance in the same session, so an entry and the expense recorded with
-    it commit together."""
+    it commit together. `transaction` defaults to committing on `session`; the agent passes a
+    flush-only one."""
+    commit = transaction or SqlTransaction(session)
     return GarageService(
         SqlGarageStore(session),
         SqlReminderRepository(session),
@@ -392,10 +398,10 @@ def build_garage_service(
             SqlFinanceAccountRepository(session),
             SqlFinanceCategoryRepository(session),
             SqlFinanceTransactionRepository(session),
-            SqlTransaction(session),
+            commit,
             clock,
         ),
-        SqlTransaction(session),
+        commit,
         clock,
     )
 

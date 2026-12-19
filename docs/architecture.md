@@ -2623,9 +2623,33 @@ chassis and engine numbers are never searched.
 
 ### Privacy and limitations
 
-No lookups by plate or chassis number (no government or insurer feeds), and garage data is
-never sent to an AI provider. No agent tools, briefing source, or dashboard widget yet; no
-loan or EMI tracking for a vehicle (use Finance).
+No lookups by plate or chassis number (no government or insurer feeds). Garage data reaches an
+AI provider only with the `garage` AI module (below). No briefing source or dashboard widget
+yet; no loan or EMI tracking for a vehicle (use Finance).
+
+### AI
+
+A `garage` AI module, off by default. `services/ai/garage_assist.py` sends a vehicle's make,
+model, variant, year, body style, fuel, odometer, papers' kinds and expiry, services (days,
+readings, work done, costs, next due), fuel fills, and Orbit's mileage. Never its registration,
+chassis, engine, or policy numbers, notes, or documents. Nothing is saved. Every endpoint is
+the owner's alone, like the garage itself.
+
+- `POST …/ai/garage/vehicles/{id}/check` returns a summary, points, and next steps: the
+  Overview's "Vehicle check" card.
+- `POST …/ai/garage/vehicles/{id}/service-plan` returns up to 8 maintenance items due within
+  two years, soonest first, each with a day and an optional reading. "Plan maintenance" lists
+  them ticked; the kept ones become ordinary reminders ("Swift: Oil change") on their day at
+  the vehicle's reminder time.
+- `POST …/ai/garage/vehicles/{id}/costs`: Orbit adds up the past year's fuel, service, and
+  paper costs in the vehicle's currency (entries in other currencies are left out), the
+  distance driven from readings, and the cost per km. The model only explains them in the
+  "Running costs" card.
+- **Assistant and agent:** the assistant routes vehicle questions ("car", "bike", "fuel",
+  "mileage", "service", …) to a Garage block of the person's own vehicles, and the agent's
+  `get_garage` reads the same block. `log_fuel` (migration `0068`) logs a fill-up the person
+  states. It names the vehicle, or uses their only one, and gives a quantity in the vehicle's
+  usual unit (kg for CNG, kWh for electric) and a cost in major units.
 
 ## Achievements and the XP store
 
@@ -3512,7 +3536,7 @@ days. Dismissal key includes the period. No notifications.
    `create_reminder`, `create_event`, `create_note`, `append_to_note`, `add_note_tags`,
    `update_document_details`, and the capture kinds `add_shopping_item`, `create_habit`,
    `log_water`, `log_weight`, `log_activity`, `add_transaction`, `add_place`, `save_link`,
-   `add_watch_item`, `add_person`, `log_medication_dose`), ≤ 8 per answer, validated by the module's request schema
+   `add_watch_item`, `add_person`, `log_medication_dose`, `log_fuel`), ≤ 8 per answer, validated by the module's request schema
    (`api/ai_actions.py`). Capture kinds in habits, health, finance, and watchlist are offered only
    while the AI layer may read that module.
 3. Stored `pending`; proposals made while reading records are flagged.
@@ -3965,6 +3989,7 @@ idempotency, always-asks, whether it sends record content to the AI provider, an
 | Documents        | `search_documents`, `get_document` (no reference numbers), `summarize_document`, `extract_document_details` (AI)                                      | `update_document_details` (medium; descriptive fields only)                            |
 | Finance          | `get_accounts`, `get_transactions`, `get_finance_summary`, `get_spending` (any dates, categories, comparison), `get_budgets`, `get_upcoming_payments` | `add_transaction` (high; always asks; agent runs only)                                 |
 | People           | `get_person_history` (parts gated by Calendar, Notes, Finance)                                                                                        | `add_person` (low; needs no AI permission)                                             |
+| Garage           | `get_garage` (owner only; no registration, chassis, or policy numbers)                                                                                | `log_fuel` (low)                                                                       |
 | Trips            | `get_trips` (no confirmation codes; budgets only with Finance readable)                                                                               | none                                                                                   |
 | Habits, health   | `get_habit_progress`, `get_workout_history`, `get_health_summary`, `get_medications` (owner only)                                                     | `create_habit`, `log_water`, `log_weight`, `log_activity`, `log_medication_dose` (low) |
 | Shopping, places |                                                                                                                                                       | `add_shopping_item`, `add_place` (low)                                                 |

@@ -43560,6 +43560,210 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/ai/garage/vehicles/{vehicle_id}/check": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Check a vehicle with AI",
+        "description": "Service, papers, and mileage at a glance, with next steps. Sends the vehicle's make,\nmodel, odometer, papers' kinds and expiry, services, and fuel fills; never its\nregistration, chassis, engine, or policy numbers, notes, or documents. Nothing is saved.",
+        "operationId": "check_vehicle_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__check_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiVehicleCheckResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The vehicle is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/ai/garage/vehicles/{vehicle_id}/service-plan": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Suggest a service plan with AI",
+        "description": "Maintenance for the next two years from the vehicle's history and typical intervals.\nSends what the vehicle check does. Nothing is saved: the person picks reminders.",
+        "operationId": "plan_vehicle_service_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__service_plan_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiServicePlanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The vehicle is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/ai/garage/vehicles/{vehicle_id}/costs": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Explain a vehicle's running costs with AI",
+        "description": "The past year's fuel, service, and paper costs, worked out by Orbit, explained by the\nmodel. Sends what the vehicle check does, plus the totals. Nothing is saved.",
+        "operationId": "explain_vehicle_costs_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__costs_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiRunningCostsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The vehicle is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/ai/medications/draft": {
       "post": {
         "tags": [
@@ -43856,7 +44060,8 @@
                   "watchlist",
                   "people",
                   "trips",
-                  "projects"
+                  "projects",
+                  "garage"
                 ],
                 "type": "string"
               },
@@ -48896,7 +49101,8 @@
                 "watchlist",
                 "people",
                 "trips",
-                "projects"
+                "projects",
+                "garage"
               ]
             },
             "type": "array",
@@ -49153,7 +49359,8 @@
                   "watchlist",
                   "people",
                   "trips",
-                  "projects"
+                  "projects",
+                  "garage"
                 ]
               },
               {
@@ -50603,7 +50810,8 @@
               "watchlist",
               "people",
               "trips",
-              "projects"
+              "projects",
+              "garage"
             ],
             "title": "Module"
           },
@@ -51923,7 +52131,8 @@
               "save_link",
               "add_watch_item",
               "add_person",
-              "log_medication_dose"
+              "log_medication_dose",
+              "log_fuel"
             ],
             "title": "Kind"
           },
@@ -52193,6 +52402,120 @@
         ],
         "title": "AiRecordRef"
       },
+      "AiRunningCostsResponse": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR",
+              "GBP",
+              "AED",
+              "SGD",
+              "AUD",
+              "CAD",
+              "CHF",
+              "JPY"
+            ],
+            "title": "Currency"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "fuel": {
+            "type": "integer",
+            "title": "Fuel"
+          },
+          "service": {
+            "type": "integer",
+            "title": "Service"
+          },
+          "papers": {
+            "type": "integer",
+            "title": "Papers"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "per_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Km"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/AiVehiclePoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "start",
+          "end",
+          "fuel",
+          "service",
+          "papers",
+          "total",
+          "distance_km",
+          "per_km",
+          "summary",
+          "points",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiRunningCostsResponse",
+        "description": "The past year's running costs, worked out by Orbit in minor units of `currency`, and\nexplained by the model. Nothing is saved."
+      },
       "AiSearchMatchResponse": {
         "properties": {
           "ref": {
@@ -52265,6 +52588,78 @@
           "semantic_error"
         ],
         "title": "AiSearchResponse"
+      },
+      "AiServicePlanItem": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          },
+          "due_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Km"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "due_on",
+          "due_km",
+          "reason"
+        ],
+        "title": "AiServicePlanItem"
+      },
+      "AiServicePlanResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiServicePlanItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiServicePlanResponse",
+        "description": "Upcoming maintenance, soonest first. Nothing is saved: the person picks which become\nreminders."
       },
       "AiSettingsResponse": {
         "properties": {
@@ -52366,7 +52761,8 @@
                 "watchlist",
                 "people",
                 "trips",
-                "projects"
+                "projects",
+                "garage"
               ]
             },
             "type": "array",
@@ -52720,6 +53116,77 @@
           "near_limit"
         ],
         "title": "AiUsageResponse"
+      },
+      "AiVehicleCheckResponse": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/AiVehiclePoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "next_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Next Steps"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "points",
+          "next_steps",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiVehicleCheckResponse",
+        "description": "How a vehicle is doing and what to do next. Nothing is saved."
+      },
+      "AiVehiclePoint": {
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "good",
+              "attention"
+            ],
+            "title": "Tone"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tone",
+          "text"
+        ],
+        "title": "AiVehiclePoint"
       },
       "AiVisitSummaryRequest": {
         "properties": {
@@ -79288,7 +79755,8 @@
                 "watchlist",
                 "people",
                 "trips",
-                "projects"
+                "projects",
+                "garage"
               ]
             },
             "type": "array",
@@ -86029,7 +86497,8 @@
                     "watchlist",
                     "people",
                     "trips",
-                    "projects"
+                    "projects",
+                    "garage"
                   ]
                 },
                 "type": "array",
@@ -86337,7 +86806,8 @@
                     "watchlist",
                     "people",
                     "trips",
-                    "projects"
+                    "projects",
+                    "garage"
                   ]
                 },
                 "type": "array",

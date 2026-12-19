@@ -145,9 +145,12 @@ function Facts({ items }: { items: readonly (readonly [string, ReactNode])[] }) 
 export function OverviewView({
   detail,
   paperActions,
+  ai,
 }: {
   detail: VehicleDetail;
   paperActions: PaperActions;
+  /** The AI vehicle check and running costs, when AI is ready for the garage. */
+  ai?: ReactNode;
 }) {
   const { summary } = detail;
   const { vehicle } = summary;
@@ -155,6 +158,7 @@ export function OverviewView({
   const service = summary.next_service;
   return (
     <div className="grid gap-4 @4xl/vehicle:grid-cols-2">
+      {ai}
       <Card
         icon={ScrollText}
         tone="brand"

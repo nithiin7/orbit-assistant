@@ -8537,6 +8537,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/ai/garage/vehicles/{vehicle_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a vehicle with AI
+         * @description Service, papers, and mileage at a glance, with next steps. Sends the vehicle's make,
+         *     model, odometer, papers' kinds and expiry, services, and fuel fills; never its
+         *     registration, chassis, engine, or policy numbers, notes, or documents. Nothing is saved.
+         */
+        post: operations["check_vehicle_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/garage/vehicles/{vehicle_id}/service-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest a service plan with AI
+         * @description Maintenance for the next two years from the vehicle's history and typical intervals.
+         *     Sends what the vehicle check does. Nothing is saved: the person picks reminders.
+         */
+        post: operations["plan_vehicle_service_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__service_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/garage/vehicles/{vehicle_id}/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain a vehicle's running costs with AI
+         * @description The past year's fuel, service, and paper costs, worked out by Orbit, explained by the
+         *     model. Sends what the vehicle check does, plus the totals. Nothing is saved.
+         */
+        post: operations["explain_vehicle_costs_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__costs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/ai/medications/draft": {
         parameters: {
             query?: never;
@@ -10199,7 +10263,7 @@ export interface components {
              */
             autonomy: "read_only" | "suggest" | "approval" | "limited";
             /** Modules */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects" | "garage")[];
             /** Tool Modes */
             tool_modes: {
                 [key: string]: "off" | "ask" | "auto";
@@ -10286,7 +10350,7 @@ export interface components {
             /** Description */
             description: string;
             /** Module */
-            module: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects") | null;
+            module: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects" | "garage") | null;
             /**
              * Access
              * @enum {string}
@@ -10829,7 +10893,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects";
+            module: "tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage";
             /** Title */
             title: string;
             /** Body */
@@ -11354,7 +11418,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "create_task" | "create_reminder" | "create_event" | "create_note" | "append_to_note" | "add_note_tags" | "update_document_details" | "add_shopping_item" | "create_habit" | "log_water" | "log_weight" | "log_activity" | "add_transaction" | "add_place" | "save_link" | "add_watch_item" | "add_person" | "log_medication_dose";
+            kind: "create_task" | "create_reminder" | "create_event" | "create_note" | "append_to_note" | "add_note_tags" | "update_document_details" | "add_shopping_item" | "create_habit" | "log_water" | "log_weight" | "log_activity" | "add_transaction" | "add_place" | "save_link" | "add_watch_item" | "add_person" | "log_medication_dose" | "log_fuel";
             /** Payload */
             payload: {
                 [key: string]: unknown;
@@ -11452,6 +11516,53 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /**
+         * AiRunningCostsResponse
+         * @description The past year's running costs, worked out by Orbit in minor units of `currency`, and
+         *     explained by the model. Nothing is saved.
+         */
+        AiRunningCostsResponse: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Fuel */
+            fuel: number;
+            /** Service */
+            service: number;
+            /** Papers */
+            papers: number;
+            /** Total */
+            total: number;
+            /** Distance Km */
+            distance_km: number | null;
+            /** Per Km */
+            per_km: number | null;
+            /** Summary */
+            summary: string;
+            /** Points */
+            points: components["schemas"]["AiVehiclePoint"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
         /** AiSearchMatchResponse */
         AiSearchMatchResponse: {
             ref: components["schemas"]["AiRecordRef"];
@@ -11484,6 +11595,38 @@ export interface components {
             /** Semantic Error */
             semantic_error: string | null;
         };
+        /** AiServicePlanItem */
+        AiServicePlanItem: {
+            /** Title */
+            title: string;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Due Km */
+            due_km: number | null;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * AiServicePlanResponse
+         * @description Upcoming maintenance, soonest first. Nothing is saved: the person picks which become
+         *     reminders.
+         */
+        AiServicePlanResponse: {
+            /** Items */
+            items: components["schemas"]["AiServicePlanItem"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
         /** AiSettingsResponse */
         AiSettingsResponse: {
             /**
@@ -11514,7 +11657,7 @@ export interface components {
              * Modules
              * @description Modules AI may read.
              */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage")[];
             /**
              * Response Style
              * @enum {string}
@@ -11646,6 +11789,37 @@ export interface components {
             monthly_token_limit: number | null;
             /** Near Limit */
             near_limit: boolean;
+        };
+        /**
+         * AiVehicleCheckResponse
+         * @description How a vehicle is doing and what to do next. Nothing is saved.
+         */
+        AiVehicleCheckResponse: {
+            /** Summary */
+            summary: string;
+            /** Points */
+            points: components["schemas"]["AiVehiclePoint"][];
+            /** Next Steps */
+            next_steps: string[];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
+        /** AiVehiclePoint */
+        AiVehiclePoint: {
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "good" | "attention";
+            /** Text */
+            text: string;
         };
         /** AiVisitSummaryRequest */
         AiVisitSummaryRequest: {
@@ -22886,7 +23060,7 @@ export interface components {
              * Modules
              * @description The modules the provider was given; AI permissions left out the rest.
              */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage")[];
             /** Provider Name */
             provider_name: string;
             /** Model */
@@ -25581,7 +25755,7 @@ export interface components {
             /** Autonomy */
             autonomy?: ("read_only" | "suggest" | "approval" | "limited") | null;
             /** Modules */
-            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects")[] | null;
+            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects" | "garage")[] | null;
             /** Tool Modes */
             tool_modes?: {
                 [key: string]: "off" | "ask" | "auto";
@@ -25633,7 +25807,7 @@ export interface components {
             /** Allow Cloud */
             allow_cloud?: boolean | null;
             /** Modules */
-            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects")[] | null;
+            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage")[] | null;
             /** Response Style */
             response_style?: ("concise" | "balanced" | "detailed") | null;
             /** Monthly Token Limit */
@@ -58483,6 +58657,165 @@ export interface operations {
             };
         };
     };
+    check_vehicle_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiVehicleCheckResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The vehicle is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_vehicle_service_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__service_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiServicePlanResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The vehicle is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_vehicle_costs_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__costs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiRunningCostsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The vehicle is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     draft_medication_api_v1_workspaces__workspace_id__ai_medications_draft_post: {
         parameters: {
             query?: never;
@@ -58685,7 +59018,7 @@ export interface operations {
             query: {
                 q: string;
                 /** @description Repeat to search some modules only. */
-                module?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects")[];
+                module?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage")[];
                 date_from?: string | null;
                 date_to?: string | null;
                 limit?: number;

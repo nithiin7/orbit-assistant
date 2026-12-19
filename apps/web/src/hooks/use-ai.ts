@@ -36,10 +36,13 @@ import type {
   AiProposal,
   AiProvider,
   AiProviderList,
+  AiRunningCosts,
+  AiServicePlan,
   AiSettings,
   AiTripBrief,
   AiTripRecap,
   AiUsage,
+  AiVehicleCheck,
   AiVisitSummary,
   AiVisitSummaryRequest,
   AiWatchPicks,
@@ -64,6 +67,7 @@ import {
   categorizeTransactions,
   changeAiIndex,
   checkProject,
+  checkVehicle,
   conversationOptions,
   conversationsOptions,
   createAiProvider,
@@ -75,8 +79,10 @@ import {
   draftMedication,
   draftProjectDoc,
   estimateFood,
+  explainVehicleCosts,
   insightsOptions,
   pickWatchSuggestions,
+  planVehicleService,
   recapTrip,
   renameConversation,
   reviewMedications,
@@ -492,6 +498,28 @@ export function useReviewProjects(workspaceId: string) {
   const { withToken } = useAuth();
   return useMutation<AiProjectsReview, Error, void>({
     mutationFn: () => withToken((t) => reviewProjects(t, workspaceId)),
+  });
+}
+
+/** Garage helpers. Nothing is saved, so each result lives as long as its component. */
+export function useCheckVehicle(workspaceId: string, vehicleId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiVehicleCheck, Error, void>({
+    mutationFn: () => withToken((t) => checkVehicle(t, workspaceId, vehicleId)),
+  });
+}
+
+export function usePlanVehicleService(workspaceId: string, vehicleId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiServicePlan, Error, void>({
+    mutationFn: () => withToken((t) => planVehicleService(t, workspaceId, vehicleId)),
+  });
+}
+
+export function useVehicleCosts(workspaceId: string, vehicleId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiRunningCosts, Error, void>({
+    mutationFn: () => withToken((t) => explainVehicleCosts(t, workspaceId, vehicleId)),
   });
 }
 

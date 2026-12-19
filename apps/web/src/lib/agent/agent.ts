@@ -106,6 +106,7 @@ export const MODULE_LABELS: Record<AgentModule, string> = {
   trips: "Trips",
   // No agent tools read projects yet, so it isn't offered in AGENT_MODULES.
   projects: "Projects",
+  garage: "Garage",
 };
 
 export const AGENT_MODULES: readonly AgentModule[] = [
@@ -124,6 +125,7 @@ export const AGENT_MODULES: readonly AgentModule[] = [
   "saved",
   "watchlist",
   "trips",
+  "garage",
 ];
 
 export const SENSITIVE_MODULES: ReadonlySet<AgentModule> = new Set([

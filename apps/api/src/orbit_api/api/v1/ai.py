@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from orbit_api.api.auth import CurrentUserDep, WorkspaceDep
 from orbit_api.api.dependencies import (
     AiServicesDep,
+    GarageServiceDep,
     InvestmentServiceDep,
     MedicationServiceDep,
     ProjectServiceDep,
@@ -71,9 +72,11 @@ from orbit_api.schemas.ai import (
     AiProposalResponse,
     AiProviderListResponse,
     AiProviderResponse,
+    AiRunningCostsResponse,
     AiSearchMatchResponse,
     AiSearchParams,
     AiSearchResponse,
+    AiServicePlanResponse,
     AiSettingsResponse,
     AiStreamDone,
     AiTimezoneParams,
@@ -82,6 +85,7 @@ from orbit_api.schemas.ai import (
     AiTurnStarted,
     AiUsageParams,
     AiUsageResponse,
+    AiVehicleCheckResponse,
     AiVisitSummaryRequest,
     AiVisitSummaryResponse,
     AiWatchPicksResponse,
@@ -131,6 +135,9 @@ from orbit_api.services.ai.providers import (
     UnsupportedCapabilityError,
 )
 from orbit_api.services.finance.models import AccountNotFoundError
+from orbit_api.services.garage.models import Owner as GarageOwner
+from orbit_api.services.garage.models import VehicleDetail, VehicleNotFoundError
+from orbit_api.services.garage.service import GarageService
 from orbit_api.services.links.models import RecordRef
 from orbit_api.services.links.service import RecordLinkService
 from orbit_api.services.medications.models import Owner as MedicationOwner
@@ -956,6 +963,93 @@ async def draft_project_doc(
             today=local_today(user, None),
         )
     return AiProjectDocResponse.of(draft)
+
+
+_VEHICLE_RESPONSES: dict[int | str, dict[str, Any]] = {
+    404: {"description": "The vehicle is not accessible."},
+    409: {"description": "AI is off or not set up."},
+}
+
+
+async def _vehicle(
+    garage: GarageService, workspace_id: uuid.UUID, user_id: uuid.UUID, vehicle_id: uuid.UUID
+) -> VehicleDetail:
+    """One of the person's own vehicles; another person's is not found."""
+    try:
+        return await garage.vehicle(
+            GarageOwner(workspace_id=workspace_id, user_id=user_id), vehicle_id
+        )
+    except VehicleNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Vehicle not found.") from None
+
+
+@router.post(
+    "/garage/vehicles/{vehicle_id}/check",
+    summary="Check a vehicle with AI",
+    responses=_VEHICLE_RESPONSES,
+)
+async def check_vehicle(
+    vehicle_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    garage: GarageServiceDep,
+) -> AiVehicleCheckResponse:
+    """Service, papers, and mileage at a glance, with next steps. Sends the vehicle's make,
+    model, odometer, papers' kinds and expiry, services, and fuel fills; never its
+    registration, chassis, engine, or policy numbers, notes, or documents. Nothing is saved."""
+    with _errors():
+        await ai.garage.require_permission(user.id)
+    detail = await _vehicle(garage, workspace.id, user.id, vehicle_id)
+    with _errors():
+        check = await ai.garage.check(workspace.id, user.id, detail, local_today(user, None))
+    return AiVehicleCheckResponse.of(check)
+
+
+@router.post(
+    "/garage/vehicles/{vehicle_id}/service-plan",
+    summary="Suggest a service plan with AI",
+    responses=_VEHICLE_RESPONSES,
+)
+async def plan_vehicle_service(
+    vehicle_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    garage: GarageServiceDep,
+) -> AiServicePlanResponse:
+    """Maintenance for the next two years from the vehicle's history and typical intervals.
+    Sends what the vehicle check does. Nothing is saved: the person picks reminders."""
+    with _errors():
+        await ai.garage.require_permission(user.id)
+    detail = await _vehicle(garage, workspace.id, user.id, vehicle_id)
+    with _errors():
+        plan = await ai.garage.service_plan(workspace.id, user.id, detail, local_today(user, None))
+    return AiServicePlanResponse.of(plan)
+
+
+@router.post(
+    "/garage/vehicles/{vehicle_id}/costs",
+    summary="Explain a vehicle's running costs with AI",
+    responses=_VEHICLE_RESPONSES,
+)
+async def explain_vehicle_costs(
+    vehicle_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    garage: GarageServiceDep,
+) -> AiRunningCostsResponse:
+    """The past year's fuel, service, and paper costs, worked out by Orbit, explained by the
+    model. Sends what the vehicle check does, plus the totals. Nothing is saved."""
+    with _errors():
+        await ai.garage.require_permission(user.id)
+    detail = await _vehicle(garage, workspace.id, user.id, vehicle_id)
+    with _errors():
+        costs = await ai.garage.running_costs(
+            workspace.id, user.id, detail, local_today(user, None)
+        )
+    return AiRunningCostsResponse.of(costs)
 
 
 @router.post("/medications/draft", summary="Read a medication from plain words")

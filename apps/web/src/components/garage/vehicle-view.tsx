@@ -31,7 +31,13 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItem } from "@/components/ui/menu";
 import { HeroSkeleton, Skeleton } from "@/components/ui/skeleton";
-import { useGarageMutations, useVehicle } from "@/hooks/use-garage";
+import {
+  useAiReady,
+  useCheckVehicle,
+  usePlanVehicleService,
+  useVehicleCosts,
+} from "@/hooks/use-ai";
+import { useAddServiceReminders, useGarageMutations, useVehicle } from "@/hooks/use-garage";
 import {
   fuelRequestOf,
   type FuelValues,
@@ -61,6 +67,7 @@ import {
 } from "@/lib/garage";
 import { useWorkspaces } from "@/providers/workspace";
 
+import { RunningCostsCard, ServicePlanDialog, VehicleCheckCard } from "./garage-ai";
 import { FuelDialog, PaperDialog, ServiceDialog, VehicleDialog } from "./garage-dialogs";
 import { LoadError } from "./garage-parts";
 import { VehicleNav, VIEW_ICONS } from "./vehicle-nav";
@@ -102,7 +109,8 @@ type Dialog =
   | { kind: "vehicle" }
   | { kind: "paper"; title: string; initial: PaperValues; editing: VehiclePaper | null }
   | { kind: "service"; initial: ServiceValues; editing: VehicleService | null }
-  | { kind: "fuel"; initial: FuelValues; editing: VehicleFuel | null };
+  | { kind: "fuel"; initial: FuelValues; editing: VehicleFuel | null }
+  | { kind: "service-plan" };
 
 function VehiclePage({
   workspaceId,
@@ -116,6 +124,11 @@ function VehiclePage({
   const router = useRouter();
   const { vehicle, reload } = useVehicle(workspaceId, vehicleId);
   const mutations = useGarageMutations(workspaceId);
+  const aiReady = useAiReady("garage");
+  const check = useCheckVehicle(workspaceId, vehicleId);
+  const costs = useVehicleCosts(workspaceId, vehicleId);
+  const plan = usePlanVehicleService(workspaceId, vehicleId);
+  const addReminders = useAddServiceReminders(workspaceId);
   const { confirm, confirmDialog } = useConfirm();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -330,7 +343,39 @@ function VehiclePage({
   if (view === "papers") content = <PapersView detail={detail} actions={paperActions} />;
   else if (view === "service") content = <ServiceView detail={detail} actions={serviceActions} />;
   else if (view === "fuel") content = <FuelView detail={detail} actions={fuelActions} />;
-  else content = <OverviewView detail={detail} paperActions={paperActions} />;
+  else
+    content = (
+      <OverviewView
+        detail={detail}
+        paperActions={paperActions}
+        ai={
+          aiReady && !archived ? (
+            <>
+              <VehicleCheckCard
+                check={{
+                  status: check.status,
+                  data: check.data,
+                  error: check.error,
+                  run: () => check.mutate(),
+                }}
+                onPlan={() => {
+                  plan.mutate();
+                  setDialog({ kind: "service-plan" });
+                }}
+              />
+              <RunningCostsCard
+                costs={{
+                  status: costs.status,
+                  data: costs.data,
+                  error: costs.error,
+                  run: () => costs.mutate(),
+                }}
+              />
+            </>
+          ) : null
+        }
+      />
+    );
 
   return (
     <Shell
@@ -401,6 +446,38 @@ function VehiclePage({
           initial={dialog.initial}
           adding={dialog.editing === null}
           onSave={(values) => saveFuel(values, dialog.editing)}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "service-plan" ? (
+        <ServicePlanDialog
+          vehicleName={name}
+          plan={{
+            status: plan.status,
+            data: plan.data,
+            error: plan.error,
+            run: () => plan.mutate(),
+          }}
+          onAdd={async (items) => {
+            await addReminders.mutateAsync(
+              items.map((item) => ({
+                title: `${name}: ${item.title}`,
+                description: [
+                  item.reason,
+                  item.due_km !== null ? `Or at ${item.due_km.toLocaleString()} km.` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" "),
+                enabled: true,
+                start_date: item.due_on,
+                time_of_day: car.reminder_time.slice(0, 5),
+                timezone: car.timezone,
+              })),
+            );
+            setAnnouncement(
+              `Added ${items.length} ${items.length === 1 ? "reminder" : "reminders"}.`,
+            );
+          }}
           onClose={() => setDialog(null)}
         />
       ) : null}
