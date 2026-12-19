@@ -5,6 +5,26 @@ All notable changes to Orbit are recorded here. Orbit uses
 [Release workflow](.github/workflows/release.yml) from the Conventional Commit messages since
 the previous release.
 
+## [1.10.0](https://github.com/nithiin7/orbit-assistant/compare/v1.9.0...v1.10.0) (2026-12-19)
+
+
+### Features
+
+* AI helpers for medications ([08564e9](https://github.com/nithiin7/orbit-assistant/commit/08564e9f77ec2dd90b3f5309e28a41cdf18a6e71))
+* **api,web:** add AI helpers to medications ([7aa14a2](https://github.com/nithiin7/orbit-assistant/commit/7aa14a21a0eed96783dfb8f4b914441460461612))
+* **api,web:** add AI helpers to projects ([143201a](https://github.com/nithiin7/orbit-assistant/commit/143201af09d25cd4b9fc7365c5247990c1646cd8))
+* **api,web:** add AI helpers to projects ([c6b909d](https://github.com/nithiin7/orbit-assistant/commit/c6b909df63e6b925e60925d629dd213b87978d1a))
+* **api,web:** add AI helpers to the garage ([36e439e](https://github.com/nithiin7/orbit-assistant/commit/36e439e0c8eda338f0cf080de17cee91fdb03e70))
+* **api,web:** add AI helpers to the garage ([89e2d95](https://github.com/nithiin7/orbit-assistant/commit/89e2d95dea4348d2405d274bc5c6c25804890f56))
+* **api,web:** add AI helpers to trips ([5a0cc48](https://github.com/nithiin7/orbit-assistant/commit/5a0cc484a3916861d2beb481de62355f9c606626))
+* **api,web:** add AI helpers to trips ([1cf39e0](https://github.com/nithiin7/orbit-assistant/commit/1cf39e099d5311bedf729ad1771851a68ae5f221))
+* **api,web:** flag unbooked trips in the daily briefing ([ef63f9c](https://github.com/nithiin7/orbit-assistant/commit/ef63f9c84dc8e9a0239497dc96fb2f56ce0fdacb))
+* **api,web:** flag unbooked trips in the daily briefing ([ee01b1f](https://github.com/nithiin7/orbit-assistant/commit/ee01b1f413a66791fba561df7a85b14614217c30))
+* medications redesign and AI helpers for new modules ([5929288](https://github.com/nithiin7/orbit-assistant/commit/59292883673c355d671ae9349b1113281364e5fb))
+* **web:** quieter sidebar scrollbar ([1eedf75](https://github.com/nithiin7/orbit-assistant/commit/1eedf75e6044aafe05a94caf6a9a63da918cfd61))
+* **web:** redesign medications and log doses off schedule ([6842129](https://github.com/nithiin7/orbit-assistant/commit/6842129d11da3d06e57c59b60a5fc2bc79674041))
+* **web:** redesign medications and log doses off schedule ([86ca09f](https://github.com/nithiin7/orbit-assistant/commit/86ca09f295c080ede3d69f394ac664006961865b))
+
 ## [1.9.0](https://github.com/nithiin7/orbit-assistant/compare/v1.8.0...v1.9.0) (2026-12-17)
 
 
