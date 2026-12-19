@@ -1,6 +1,7 @@
 import {
   AlarmClock,
   Bookmark,
+  BookOpen,
   Bot,
   CalendarDays,
   Car,
@@ -153,6 +154,13 @@ export const navItems: readonly NavItem[] = [
     group: "collections",
   },
   {
+    title: "Books",
+    href: "/books",
+    icon: BookOpen,
+    description: "Books to read, what you’re reading now, and the lines worth keeping.",
+    group: "collections",
+  },
+  {
     title: "Saved",
     href: "/saved",
     icon: Bookmark,
@@ -231,6 +239,7 @@ const dedicatedRoutes: ReadonlySet<string> = new Set([
   "/notes",
   "/documents",
   "/watchlist",
+  "/books",
   "/saved",
   "/places",
   "/trips",

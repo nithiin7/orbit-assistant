@@ -4,6 +4,7 @@ import {
   AudioLines,
   Bell,
   Bookmark,
+  BookOpen,
   Bot,
   Clapperboard,
   Database,
@@ -103,6 +104,15 @@ export const settingsPanels: readonly SettingsPanel[] = [
     tone: "orange",
     section: "modules",
     keywords: ["tmdb", "movies", "posters"],
+  },
+  {
+    slug: "books",
+    title: "Books",
+    description: "Covers and details for books.",
+    icon: BookOpen,
+    tone: "amber",
+    section: "modules",
+    keywords: ["open library", "reading", "covers"],
   },
   {
     slug: "saved",
