@@ -2041,6 +2041,60 @@ Universal search covers title, platform, recommended by, notes, overview (opens
 deliberately omit the AI `watchlist` module). No per-episode history or
 rewatch log (refinishing replaces `finished_at`), no poster uploads.
 
+## Books
+
+A reading list at `/books` (Collections in the sidebar), built like the Watchlist.
+
+### Data
+
+Migration `0069`. `books`: title, `authors` and `subjects` (JSON lists), `published_year`,
+`page_count`, `format` `print`/`ebook`/`audiobook`, `status` `want`/`reading`/`read`/`dropped`,
+`rating` 1-10 (half stars), notes, recommended by, `source_id` (Open Library work key, unique
+per workspace), `cover_blob_id` (attachment store), `position` (queue order), start and finish
+dates. Progress is `current_page` when the page count is known, otherwise `progress_percent`;
+CHECKs allow at most one, in range. `book_highlights` (composite FK to the book, cascade): text,
+optional page, note. `book_settings`: `lookup_enabled`.
+
+- `services/books/progress.py` (pure): changing the page count converts progress (page ↔
+  percent) so nothing is lost; values clamp into range.
+- Service keeps dates and progress consistent: logging progress starts a book; reaching the
+  last page or 100% marks it read; `read` sets progress to the end and `finished_at`; reading
+  again from `read` starts over; back to `want` clears progress and dates.
+- `POST …/items/{id}/move-to-top` puts a book first. Highlights: `GET …/highlights?book_id=`,
+  `POST …/items/{id}/highlights`, `PATCH`/`DELETE …/highlights/{id}`; a page past the book's
+  page count is refused (422).
+
+### Book lookup (Open Library)
+
+- Opt-in per workspace (**Settings → Books**, `PUT …/books/lookup`); no key or account. Off
+  returns 409 from search and looked-up adds.
+- `GET …/books/search?q=` sends only the phrase (`/search.json`, ≤ 12 works). Adding a match
+  (`source_id`) fetches the work and up to 10 author names, and downloads its `L` cover once; a
+  failed cover is skipped, not a failed add. The person's page count, format, and status are
+  kept, since editions differ.
+- Browser never contacts Open Library: `GET …/items/{id}/cover`; thumbnails via
+  `GET …/books/search/cover?id=`. Covers redirect to the Internet Archive; the adapter
+  (`providers/books/open_library.py`, generic User-Agent) follows only HTTPS redirects to
+  `openlibrary.org` or `archive.org` hosts.
+
+### Web
+
+`components/books/`, rail `?view=` **Up next** (hero, Continue reading with +10 pages or +10%,
+queue, recently finished), one per status (format filter, sort by queue, title, or author), and
+**Highlights** (grouped by book, filterable). The book sheet sets status, progress, format, and
+rating at once, holds the book's highlights, and saves details together. `?book=<id>` opens a
+sheet. Logic in `lib/books`; reuses the Watchlist's `ChoiceChips` and `StarRating`.
+
+### Backup
+
+Module `books`: `books`, `book_highlights`, `book_settings`; covers via `FILE_COLUMNS`; JSON
+and CSV (ZIP) export.
+
+### Limitations
+
+No universal search, dashboard widget, suggestions, or assistant tools yet; no reading
+sessions or per-day history (re-reading replaces `finished_at`); no ISBN scan or cover uploads.
+
 ## Saved links
 
 `/saved` (Library). Called bookmarks in API, tables, and code; `saved_searches` is unrelated.

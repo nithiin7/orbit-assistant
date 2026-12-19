@@ -49,6 +49,7 @@ with an optional AI assistant that only sees what you allow.
 | 📂 **Documents**        | A personal vault with previews, versions, and expiry reminders                                                                  |
 | 💪 **Health**           | Workouts, personal records, activity rings, body measurements, food and water, and goals                                        |
 | 🎬 **Watchlist**        | Movies and series to watch, episode tracking, ratings, and a "watch tonight" picker                                             |
+| 📚 **Books**            | A reading list with progress in pages or percent, ratings, and highlights; optional Open Library covers                         |
 | 🔖 **Saved**            | Links you come back to, plus reels, videos, and articles to get to later, in collections                                        |
 | 🗺️ **Places**           | Where you've been and want to go, on a world map that tallies countries and continents                                          |
 | ✈️ **Trips**            | Trips with dates, destinations from your places, a day-by-day itinerary, packing, bookings with their tickets, and a budget     |
