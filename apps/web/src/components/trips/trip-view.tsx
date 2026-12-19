@@ -17,6 +17,7 @@ import {
   Pencil,
   Plane,
   Plus,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
@@ -31,7 +32,15 @@ import { PlaceDialog } from "@/components/places/place-dialog";
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItem } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAiReady, useSuggestPacking } from "@/hooks/use-ai";
+import {
+  useAiReady,
+  useDraftBooking,
+  useSuggestItinerary,
+  useSuggestPacking,
+  useTripBrief,
+  useTripRecap,
+} from "@/hooks/use-ai";
+import { useNoteMutations } from "@/hooks/use-notes";
 import { usePlaceMutations, usePlaces, usePlaceSettings } from "@/hooks/use-places";
 import {
   useBookingMutations,
@@ -45,6 +54,8 @@ import {
   useTripMutations,
   useTrips,
 } from "@/hooks/use-trips";
+import { markdownToDocument } from "@/lib/note-content";
+import { noteHref } from "@/lib/note-links";
 import { createRequestOf, newPlaceValues, type PlaceValues } from "@/lib/places";
 import {
   bookingRequestOf,
@@ -76,10 +87,12 @@ import {
   tripValues,
   type TripView,
 } from "@/lib/trips";
+import { useToast } from "@/providers/toast";
 import { useWorkspaces } from "@/providers/workspace";
 import { cn } from "@/utils/common";
 import { localDateString } from "@/utils/dates";
 
+import { TripBriefCard, TripRecapDialog } from "./trip-ai";
 import { type BookingActions, BookingsView } from "./trip-bookings";
 import { type BudgetActions, BudgetView } from "./trip-budget";
 import {
@@ -90,6 +103,7 @@ import {
   TripDialog,
 } from "./trip-dialogs";
 import { AddExpensesDialog, ExpenseDialog } from "./trip-expense-dialogs";
+import { ItineraryIdeasDialog } from "./trip-itinerary-ideas";
 import { TripNav, VIEW_ICONS } from "./trip-nav";
 import { type PackingActions, PackingView } from "./trip-packing";
 import { PackingIdeasDialog } from "./trip-packing-ideas";
@@ -127,6 +141,8 @@ type Dialog =
   | { kind: "booking"; initial: BookingValues; editing: TripBooking | null }
   | { kind: "expense" }
   | { kind: "packing-ideas" }
+  | { kind: "itinerary-ideas" }
+  | { kind: "recap" }
   | { kind: "add-expenses" };
 
 function TripPage({
@@ -154,6 +170,12 @@ function TripPage({
   const packingMutations = usePackingMutations(workspaceId, tripId);
   const aiReady = useAiReady("trips");
   const packingIdeas = useSuggestPacking(workspaceId, tripId);
+  const itineraryIdeas = useSuggestItinerary(workspaceId, tripId);
+  const brief = useTripBrief(workspaceId, tripId);
+  const recap = useTripRecap(workspaceId, tripId);
+  const bookingDraft = useDraftBooking(workspaceId, tripId);
+  const notes = useNoteMutations(workspaceId);
+  const toast = useToast();
   const { confirm, confirmDialog } = useConfirm();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -459,7 +481,18 @@ function TripPage({
     ),
     packing: null,
   };
+  const canPlan = aiReady && trip.start_on !== null && tripPhase(trip, today) !== "past";
   const more: MenuItem[] = [
+    ...(canPlan
+      ? [
+          {
+            id: "plan-ai",
+            label: "Plan with AI",
+            icon: Sparkles,
+            onSelect: () => setDialog({ kind: "itinerary-ideas" }),
+          },
+        ]
+      : []),
     { id: "edit", label: "Edit trip", icon: Pencil, onSelect: () => setDialog({ kind: "trip" }) },
     { id: "delete", label: "Delete", icon: Trash2, destructive: true, onSelect: remove },
   ];
@@ -516,6 +549,20 @@ function TripPage({
         bookings={bookingList}
         today={today}
         actions={destinationActions}
+        ai={
+          aiReady ? (
+            <TripBriefCard
+              brief={{
+                status: brief.status,
+                data: brief.data,
+                error: brief.error,
+                run: () => brief.mutate(),
+              }}
+              past={tripPhase(trip, today) === "past"}
+              onRecap={() => setDialog({ kind: "recap" })}
+            />
+          ) : null
+        }
         mapStyleUrl={settings?.online_maps ? (settings.map_style_url ?? null) : null}
         related={
           <section className="rounded-2xl border bg-card p-4 shadow-elevation-1">
@@ -611,6 +658,9 @@ function TripPage({
           workspaceId={workspaceId}
           initial={dialog.initial}
           onSave={(values) => saveBooking(values, dialog.editing)}
+          onDraft={
+            aiReady && !dialog.editing ? (text) => bookingDraft.mutateAsync({ text }) : undefined
+          }
           onClose={() => setDialog(null)}
         />
       ) : null}
@@ -641,6 +691,33 @@ function TripPage({
           onAdd={async (items) => {
             await packingMutations.addMany.mutateAsync(items);
             setAnnouncement(`Added ${items.length} to the list.`);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "itinerary-ideas" ? (
+        <ItineraryIdeasDialog
+          onSuggest={(body) => itineraryIdeas.mutateAsync(body)}
+          onAdd={async (picked) => {
+            for (const body of picked) await mutations.addItem.mutateAsync({ tripId, body });
+            setAnnouncement(`Added ${picked.length} to the itinerary.`);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "recap" ? (
+        <TripRecapDialog
+          onWrite={() => recap.mutateAsync()}
+          onSave={async (written) => {
+            const note = await notes.create.mutateAsync({
+              title: written.title,
+              content: markdownToDocument(written.markdown),
+              note_type: "note",
+            });
+            toast.show({
+              message: "Saved to Notes.",
+              action: { label: "Open", onAction: () => router.push(noteHref(note.id)) },
+            });
           }}
           onClose={() => setDialog(null)}
         />

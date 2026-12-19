@@ -1,6 +1,8 @@
 import type {
   AiAssistRequest,
   AiAssistResult,
+  AiBookingDraft,
+  AiBookingDraftRequest,
   AiCategorizeRequest,
   AiCategorizeResult,
   AiConnectionTest,
@@ -13,6 +15,8 @@ import type {
   AiFoodIdeasRequest,
   AiIndexStatus,
   AiInsightList,
+  AiItineraryIdeas,
+  AiItineraryRequest,
   AiMedicationDraft,
   AiMedicationDraftRequest,
   AiMedicationReview,
@@ -27,6 +31,8 @@ import type {
   AiSearchQuery,
   AiSearchResults,
   AiSettings,
+  AiTripBrief,
+  AiTripRecap,
   AiUsage,
   AiVisitSummary,
   AiVisitSummaryRequest,
@@ -237,6 +243,56 @@ export function suggestPacking(
 ): Promise<AiPackingIdeas> {
   return request<AiPackingIdeas>(ai(workspaceId, `/trips/${encodeURIComponent(tripId)}/packing`), {
     method: "POST",
+    token,
+  });
+}
+
+function tripAi(workspaceId: string, tripId: string, path: string): string {
+  return ai(workspaceId, `/trips/${encodeURIComponent(tripId)}${path}`);
+}
+
+/** A day-by-day plan for the trip's dates; nothing is saved. */
+export function suggestItinerary(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: AiItineraryRequest,
+): Promise<AiItineraryIdeas> {
+  return request<AiItineraryIdeas>(tripAi(workspaceId, tripId, "/itinerary"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Where the trip stands and what needs attention; nothing is saved. */
+export function briefTrip(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+): Promise<AiTripBrief> {
+  return request<AiTripBrief>(tripAi(workspaceId, tripId, "/brief"), { method: "POST", token });
+}
+
+/** A look back at a trip in Markdown; nothing is saved. */
+export function recapTrip(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+): Promise<AiTripRecap> {
+  return request<AiTripRecap>(tripAi(workspaceId, tripId, "/recap"), { method: "POST", token });
+}
+
+/** The booking form's fields read from a pasted confirmation; nothing is saved. */
+export function draftBooking(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: AiBookingDraftRequest,
+): Promise<AiBookingDraft> {
+  return request<AiBookingDraft>(tripAi(workspaceId, tripId, "/booking-draft"), {
+    method: "POST",
+    body,
     token,
   });
 }

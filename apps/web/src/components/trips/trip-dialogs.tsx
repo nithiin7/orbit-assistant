@@ -1,9 +1,9 @@
 "use client";
 
 import { yupResolver } from "@hookform/resolvers/yup";
-import type { Place } from "@orbit/contracts";
-import { MapPinPlus } from "lucide-react";
-import { type ComponentProps, useId } from "react";
+import type { AiBookingDraft, Place } from "@orbit/contracts";
+import { MapPinPlus, Sparkles } from "lucide-react";
+import { type ComponentProps, useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { object, string } from "yup";
 
@@ -14,9 +14,11 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { useDocumentList } from "@/hooks/use-documents";
+import { processingLabel } from "@/lib/ai";
 import { CURRENCY_OPTIONS } from "@/lib/finance";
 import { countryName } from "@/lib/places";
 import {
+  applyBookingDraft,
   BOOKING_KINDS,
   BOOKING_LOCATION_MAX_LENGTH,
   BOOKING_TITLE_MAX_LENGTH,
@@ -370,14 +372,21 @@ export function BookingDialog({
   workspaceId,
   initial,
   onSave,
+  onDraft,
   onClose,
-}: DialogProps<BookingValues> & { workspaceId: string }) {
+}: DialogProps<BookingValues> & {
+  workspaceId: string;
+  /** Reads a pasted confirmation with AI; only offered for a new booking. */
+  onDraft?: (text: string) => Promise<AiBookingDraft>;
+}) {
   const documents = useDocumentList(workspaceId, { sort: "title", order: "asc", limit: 100 });
   const {
     register,
     control,
     handleSubmit,
     setError,
+    getValues,
+    reset,
     formState: { errors, isSubmitting: saving },
   } = useForm({ resolver: yupResolver(bookingSchema), defaultValues: initial });
   const kind = bookingKind(useWatch({ control, name: "kind" }));
@@ -407,6 +416,12 @@ export function BookingDialog({
       submitLabel="Save"
       wide
     >
+      {onDraft ? (
+        <PasteConfirmation
+          onDraft={onDraft}
+          onFill={(draft) => reset(applyBookingDraft(getValues(), draft))}
+        />
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
         <SelectField control={control} name="kind" label="Type" options={KIND_OPTIONS} />
         <FormField
@@ -474,5 +489,67 @@ export function BookingDialog({
       <NoteField label="Note" {...register("note")} error={errors.note?.message} />
       <FormAlert message={errors.root?.server?.message ?? null} />
     </DialogShell>
+  );
+}
+
+/** A pasted confirmation email or ticket, read by AI into the booking form below. */
+function PasteConfirmation({
+  onDraft,
+  onFill,
+}: {
+  onDraft: (text: string) => Promise<AiBookingDraft>;
+  onFill: (draft: AiBookingDraft) => void;
+}) {
+  const id = useId();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [filled, setFilled] = useState<AiBookingDraft | null>(null);
+
+  async function fill() {
+    if (!text.trim()) {
+      setError("Paste the confirmation first.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const draft = await onDraft(text.trim());
+      onFill(draft);
+      setFilled(draft);
+    } catch (reason) {
+      setError(describeApiError(reason, "Couldn’t read that. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-xl border border-dashed border-brand/30 bg-brand-subtle/30 p-3">
+      <label htmlFor={id} className="flex items-center gap-1.5 text-sm font-medium">
+        <Sparkles aria-hidden="true" className="size-4 text-brand" />
+        Paste a confirmation
+      </label>
+      <Textarea
+        id={id}
+        rows={3}
+        maxLength={6000}
+        value={text}
+        placeholder="Paste the confirmation email or e-ticket text"
+        onChange={(event) => setText(event.target.value)}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          {filled
+            ? `Filled in by ${filled.provider_name} (${processingLabel(filled.processing).toLowerCase()}). Check it before saving.`
+            : "AI fills in the form below; nothing is saved until you do."}
+        </p>
+        <Button variant="soft" size="sm" disabled={busy} onClick={() => void fill()}>
+          <Sparkles aria-hidden="true" />
+          {busy ? "Reading…" : "Fill in with AI"}
+        </Button>
+      </div>
+      <FormAlert message={error} />
+    </div>
   );
 }

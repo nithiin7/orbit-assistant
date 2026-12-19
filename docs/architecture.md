@@ -2259,6 +2259,23 @@ skipped on restore. Universal search: name and note (status `idea` or `planned`)
   its booking kinds, and the list's labels, never its name, note, booking details, or budget.
   Nothing is saved: Packing's "Suggest with AI" opens the ideas ticked, and the ones kept are added
   through the bulk add.
+  The same service has four more helpers, none of which save anything:
+  - `…/itinerary` (body `pace`, `focus`) plans the trip's days around what's already planned and
+    booked. Ideas outside the trip's dates are dropped, as are repeats and ends before starts.
+    "Plan with AI" in the trip's menu (dated trips that aren't over) lists them by day, ticked;
+    the kept ones are added one by one.
+  - `…/brief` returns a summary plus "good" or "attention" points: nights without a stay, empty
+    days, packing progress, and spending against the budget (only with `finance`). It is the
+    Overview's "Trip check" card, asked for on demand.
+  - `…/recap` writes a Markdown look back at a trip. Past trips' card offers "Write a recap",
+    which can be copied or saved as a note.
+  - `…/booking-draft` (body `text`, up to 6000 characters) reads a pasted confirmation into a
+    booking's kind, title, provider, reference, dates, times, and location. A new booking's
+    "Paste a confirmation" box fills the form, and the person saves it.
+
+  The model sees the trip's name, dates, destinations, itinerary, and bookings' kind, title,
+  times, and location. It never sees booking references, providers, or notes, except in the
+  pasted text the person sends on purpose.
 
 ### Limitations
 
