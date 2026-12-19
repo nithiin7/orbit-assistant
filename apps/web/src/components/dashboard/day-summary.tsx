@@ -307,6 +307,14 @@ function AtAGlance({ content, day }: { content: BriefingContent; day: string }) 
       href: tripsHref(trip.ref.id),
       icon: Plane,
     });
+  const check = trip ? tripCheckLabel(trip) : null;
+  if (trip && check)
+    chips.push({
+      label: check,
+      href: tripsHref(trip.ref.id, "bookings"),
+      icon: Plane,
+      urgent: trip.phase === "ongoing" || (trip.days_away ?? 0) <= 2,
+    });
   const bookings = content.trips?.bookings_today.length ?? 0;
   if (bookings > 0)
     chips.push({
@@ -344,4 +352,24 @@ export function tripChipLabel(
   if (trip.days_away === 0) return `${trip.name} starts today`;
   if (trip.days_away === 1) return `${trip.name} tomorrow`;
   return `${trip.name} in ${trip.days_away ?? 0} days`;
+}
+
+/** How close a trip has to be before missing stays are worth flagging. */
+const TRIP_CHECK_DAYS = 7;
+
+/**
+ * What still looks open on a trip under way or starting within a week: "Lisbon: nothing
+ * booked" or "Japan: 2 nights without a stay"; null when nothing is.
+ */
+export function tripCheckLabel(
+  trip: Pick<
+    BriefingTripItem,
+    "name" | "phase" | "days_away" | "booking_count" | "nights_without_stay"
+  >,
+): string | null {
+  if (trip.phase !== "ongoing" && (trip.days_away ?? 0) > TRIP_CHECK_DAYS) return null;
+  if (trip.phase === "upcoming" && trip.booking_count === 0) return `${trip.name}: nothing booked`;
+  const nights = trip.nights_without_stay;
+  if (nights === 0) return null;
+  return `${trip.name}: ${nights} ${nights === 1 ? "night" : "nights"} without a stay`;
 }

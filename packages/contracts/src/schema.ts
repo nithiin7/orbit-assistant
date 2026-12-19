@@ -13506,6 +13506,18 @@ export interface components {
             packing_total: number;
             /** Packing Packed */
             packing_packed: number;
+            /**
+             * Booking Count
+             * @description Bookings on the trip.
+             * @default 0
+             */
+            booking_count: number;
+            /**
+             * Nights Without Stay
+             * @description Nights from today on that no stay booking covers.
+             * @default 0
+             */
+            nights_without_stay: number;
         };
         /** BriefingTrips */
         BriefingTrips: {

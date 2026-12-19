@@ -57188,6 +57188,18 @@
           "packing_packed": {
             "type": "integer",
             "title": "Packing Packed"
+          },
+          "booking_count": {
+            "type": "integer",
+            "title": "Booking Count",
+            "description": "Bookings on the trip.",
+            "default": 0
+          },
+          "nights_without_stay": {
+            "type": "integer",
+            "title": "Nights Without Stay",
+            "description": "Nights from today on that no stay booking covers.",
+            "default": 0
           }
         },
         "type": "object",
