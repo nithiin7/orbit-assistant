@@ -22,6 +22,7 @@ from orbit_api.services.medications.models import (
     Slot,
 )
 from orbit_api.services.medications.service import MedicationReminders, MedicationService
+from orbit_api.services.transactions import Transaction
 from orbit_api.utils.clock import utc_now
 
 
@@ -312,13 +313,17 @@ class SqlMedicationStore:
 
 
 def build_medication_service(
-    session: AsyncSession, clock: Callable[[], datetime] = utc_now
+    session: AsyncSession,
+    clock: Callable[[], datetime] = utc_now,
+    *,
+    transaction: Transaction | None = None,
 ) -> MedicationService:
+    """`transaction` defaults to committing on `session`; the agent passes a flush-only one."""
     return MedicationService(
         SqlMedicationStore(session),
         SqlReminderRepository(session),
         SqlOccurrenceRepository(session),
-        SqlTransaction(session),
+        transaction or SqlTransaction(session),
         clock,
     )
 

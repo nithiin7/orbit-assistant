@@ -9,7 +9,7 @@ arbitrary queries or touch other tables.
 import calendar
 import json
 import uuid
-from datetime import date
+from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Final, Literal, Self, cast
 from zoneinfo import ZoneInfo
@@ -48,6 +48,14 @@ from orbit_api.services.finance.models import (
 )
 from orbit_api.services.finance.money import CURRENCY_EXPONENTS
 from orbit_api.services.fitness.models import ActivityKind, Owner
+from orbit_api.services.medications.models import (
+    MAX_DOSE_NOTE_LENGTH,
+    MAX_NAME_LENGTH,
+    DoseDraft,
+    MedicationError,
+    Slot,
+)
+from orbit_api.services.medications.models import Owner as MedicationOwner
 from orbit_api.services.notes.content import (
     NoteDocument,
     build_document,
@@ -129,6 +137,19 @@ class CreateHabit(BaseModel):
     weekdays: list[Weekday] = Field(default_factory=list[Weekday])
     times_per_week: int | None = Field(default=None, ge=1, le=7)
     start_date: date | None = None
+
+
+class LogMedicationDose(BaseModel):
+    """A dose the person took, of one of their medications named as they say it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    medication: str = Field(min_length=1, max_length=MAX_NAME_LENGTH)
+    scheduled_time: time | None = Field(
+        default=None, description="The scheduled dose it answers; else the one due, or extra."
+    )
+    day: date | None = Field(default=None, description="Defaults to today.")
+    note: str = Field(default="", max_length=MAX_DOSE_NOTE_LENGTH)
 
 
 class LogWater(BaseModel):
@@ -431,6 +452,16 @@ class ModuleActionValidator:
                 place = AddPlace.model_validate(payload)
                 request = _place_request(place)
                 return _capture(place), f"Add “{request.name}” to your places"
+            case "log_medication_dose":
+                dose = LogMedicationDose.model_validate(payload)
+                day = dose.day or _today(timezone)
+                if day > _today(timezone):
+                    raise InvalidActionError("A dose can't be logged for a future day.")
+                at = f" ({dose.scheduled_time:%H:%M} dose)" if dose.scheduled_time else ""
+                return (
+                    _capture(dose.model_copy(update={"day": day})),
+                    f"Log a dose of {' '.join(dose.medication.split())}{at} on {day:%a %d %b}",
+                )
             case "add_person":
                 person = AddPerson.model_validate(payload)
                 request = _person_request(person)
@@ -490,6 +521,8 @@ class ModuleActionExecutor:
         except VisitDateError:
             raise InvalidActionError("Only a visited place can have a visit date.") from None
         except PersonDateError as exc:
+            raise InvalidActionError(exc.message) from None
+        except MedicationError as exc:
             raise InvalidActionError(exc.message) from None
         except ShoppingListNotFoundError:
             raise InvalidActionError("That shopping list no longer exists.") from None
@@ -637,6 +670,10 @@ class ModuleActionExecutor:
                     workspace_id, _place_request(AddPlace.model_validate(payload)).to_draft()
                 )
                 return ActionResult(kind="place", id=place.id, title=place.name)
+            case "log_medication_dose":
+                return await self._medication_dose(
+                    workspace_id, user_id, LogMedicationDose.model_validate(payload), zone
+                )
             case "add_person":
                 added = await capture.people.add(
                     workspace_id,
@@ -653,6 +690,55 @@ class ModuleActionExecutor:
                     workspace_id, _watch_request(AddWatchItem.model_validate(payload)).to_draft()
                 )
                 return ActionResult(kind="watch_item", id=title.id, title=title.title)
+
+    async def _medication_dose(
+        self, workspace_id: uuid.UUID, user_id: uuid.UUID, wanted: LogMedicationDose, zone: str
+    ) -> ActionResult:
+        """Log a dose of the person's own medication with that name. Without a time it answers
+        the day's earliest open dose that's due or missed, else it's an extra (or as-needed)
+        dose."""
+        medications = self._capture.medications
+        owner = MedicationOwner(workspace_id=workspace_id, user_id=user_id)
+        key = " ".join(wanted.medication.split()).casefold()
+        current = [item.medication for item in await medications.medications(owner)]
+        exact = [
+            item
+            for item in current
+            if key in {item.name.casefold(), f"{item.name} {item.strength}".strip().casefold()}
+        ]
+        match = (exact or [item for item in current if key in item.name.casefold()] or [None])[0]
+        if match is None:
+            raise InvalidActionError(f"There's no medication called “{wanted.medication}”.")
+        day = wanted.day or _today(zone)
+        slot: Slot | None = None
+        if wanted.scheduled_time is not None:
+            slot = Slot(day=day, time=wanted.scheduled_time.replace(second=0, microsecond=0))
+        elif match.kind == "scheduled":
+            plan = await medications.day(owner, day)
+            open_slot = next(
+                (
+                    item
+                    for item in plan.slots
+                    if item.medication_id == match.id
+                    and item.dose is None
+                    and item.status in ("due", "missed")
+                ),
+                None,
+            )
+            slot = open_slot.slot if open_slot else None
+        taken_at: datetime | None = None
+        if slot is None and day != _today(match.timezone):
+            # An extra dose on an earlier day: midday there, as the person didn't say when.
+            taken_at = datetime.combine(day, time(12), ZoneInfo(match.timezone))
+        dose = await medications.log_dose(
+            owner,
+            match.id,
+            DoseDraft(
+                status="taken", slot=slot, taken_at=taken_at, amount_milli=None, note=wanted.note
+            ),
+        )
+        name = f"{match.name} {match.strength}".strip()
+        return ActionResult(kind="medication_dose", id=dose.id, title=name)
 
     async def _shopping_list(self, workspace_id: uuid.UUID, name: str | None) -> uuid.UUID:
         """The list called `name`, or the default list when no name was given."""

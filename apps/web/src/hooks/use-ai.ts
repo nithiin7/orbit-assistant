@@ -14,6 +14,10 @@ import type {
   AiIndexStatus,
   AiInputMode,
   AiInsight,
+  AiMedicationDraft,
+  AiMedicationDraftRequest,
+  AiMedicationReview,
+  AiMedicationReviewRequest,
   AiModel,
   AiModelList,
   AiModule,
@@ -25,6 +29,8 @@ import type {
   AiProviderList,
   AiSettings,
   AiUsage,
+  AiVisitSummary,
+  AiVisitSummaryRequest,
   AiWatchPicks,
   AiWorkoutSuggestion,
   CreateAiProviderRequest,
@@ -52,16 +58,19 @@ import {
   deleteAiProvider,
   deleteConversation,
   dismissInsight,
+  draftMedication,
   estimateFood,
   insightsOptions,
   pickWatchSuggestions,
   renameConversation,
+  reviewMedications,
   reviewPortfolio,
   runAssist,
   streamAiMessage,
   suggestFoods,
   suggestPacking,
   suggestWorkout,
+  summarizeMedicationsForVisit,
   testAiProvider,
   updateAiProvider,
   updateAiSettings,
@@ -405,6 +414,28 @@ export function useSuggestPacking(workspaceId: string, tripId: string) {
   const { withToken } = useAuth();
   return useMutation<AiPackingIdeas, Error, void>({
     mutationFn: () => withToken((t) => suggestPacking(t, workspaceId, tripId)),
+  });
+}
+
+/** Medication helpers. Nothing is saved, so each result lives as long as its component. */
+export function useDraftMedication(workspaceId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiMedicationDraft, Error, AiMedicationDraftRequest>({
+    mutationFn: (body) => withToken((t) => draftMedication(t, workspaceId, body)),
+  });
+}
+
+export function useReviewMedications(workspaceId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiMedicationReview, Error, AiMedicationReviewRequest>({
+    mutationFn: (body) => withToken((t) => reviewMedications(t, workspaceId, body)),
+  });
+}
+
+export function useMedicationVisitSummary(workspaceId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiVisitSummary, Error, AiVisitSummaryRequest>({
+    mutationFn: (body) => withToken((t) => summarizeMedicationsForVisit(t, workspaceId, body)),
   });
 }
 

@@ -11,6 +11,7 @@ import logging
 import uuid
 from collections.abc import AsyncIterator, Generator
 from contextlib import contextmanager
+from datetime import date, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
@@ -21,6 +22,7 @@ from orbit_api.api.auth import CurrentUserDep, WorkspaceDep
 from orbit_api.api.dependencies import (
     AiServicesDep,
     InvestmentServiceDep,
+    MedicationServiceDep,
     TripServiceDep,
     WatchlistServiceDep,
     WorkspaceServiceDep,
@@ -46,6 +48,10 @@ from orbit_api.schemas.ai import (
     AiIndexResponse,
     AiInsightListResponse,
     AiInsightResponse,
+    AiMedicationDraftRequest,
+    AiMedicationDraftResponse,
+    AiMedicationReviewRequest,
+    AiMedicationReviewResponse,
     AiMessageResponse,
     AiModelListResponse,
     AiPackingIdeasResponse,
@@ -63,6 +69,8 @@ from orbit_api.schemas.ai import (
     AiTurnStarted,
     AiUsageParams,
     AiUsageResponse,
+    AiVisitSummaryRequest,
+    AiVisitSummaryResponse,
     AiWatchPicksResponse,
     AiWorkoutSuggestionRequest,
     AiWorkoutSuggestionResponse,
@@ -86,6 +94,7 @@ from orbit_api.services.ai.assistant import (
 from orbit_api.services.ai.configuration import ProviderChanges, ProviderDraft, SettingsChanges
 from orbit_api.services.ai.health_assist import EmptyLibraryError
 from orbit_api.services.ai.indexing import permitted_types
+from orbit_api.services.ai.medications_assist import MedicationFacts, medication_facts
 from orbit_api.services.ai.models import (
     AiDisabledError,
     AiNotConfiguredError,
@@ -108,6 +117,8 @@ from orbit_api.services.ai.providers import (
     UnsupportedCapabilityError,
 )
 from orbit_api.services.finance.models import AccountNotFoundError
+from orbit_api.services.medications.models import Owner as MedicationOwner
+from orbit_api.services.medications.service import MedicationService
 from orbit_api.services.trips.models import TripNotFoundError
 from orbit_api.utils.changes import UNSET
 from orbit_api.utils.clock import utc_now
@@ -656,6 +667,88 @@ async def suggest_packing(
     with _errors():
         result = await ai.trips.packing_ideas(workspace.id, user.id, trip, packing, bookings)
     return AiPackingIdeasResponse.of(result)
+
+
+# Medication helpers
+
+
+@router.post("/medications/draft", summary="Read a medication from plain words")
+async def draft_medication(
+    body: AiMedicationDraftRequest, workspace: WorkspaceDep, user: CurrentUserDep, ai: AiServicesDep
+) -> AiMedicationDraftResponse:
+    """The add form's fields from a description such as "Metformin 500mg twice a day after
+    food". Sends only that text to the AI provider, but needs permission to read Health.
+    Nothing is saved."""
+    with _errors():
+        draft = await ai.medications.draft(
+            workspace.id, user.id, body.text, local_today(user, body.today)
+        )
+    return AiMedicationDraftResponse.of(draft)
+
+
+async def _medication_facts(
+    medications: MedicationService, owner: MedicationOwner, start: date, end: date
+) -> list[MedicationFacts]:
+    summaries = await medications.medications(owner)
+    if not summaries:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Add a medication first.")
+    history = await medications.history(owner, start, end)
+    return medication_facts(summaries, history.doses, start, end, utc_now())
+
+
+@router.post(
+    "/medications/review",
+    summary="Review how medications are being taken",
+    responses={422: {"description": "No medications yet."}},
+)
+async def review_medications(
+    body: AiMedicationReviewRequest,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    medications: MedicationServiceDep,
+) -> AiMedicationReviewResponse:
+    """What's going well and what slips, from doses Orbit counted over the last `days`. Sends
+    the person's current medications (names, schedules, stock), the counts, and dose notes to
+    the AI provider, so it needs permission to read Health. Nothing is saved."""
+    with _errors():
+        await ai.medications.require_permission(user.id)
+    end = local_today(user, None)
+    start = end - timedelta(days=body.days - 1)
+    owner = MedicationOwner(workspace_id=workspace.id, user_id=user.id)
+    facts = await _medication_facts(medications, owner, start, end)
+    with _errors():
+        review = await ai.medications.review(workspace.id, user.id, facts, start, end)
+    return AiMedicationReviewResponse.of(start, end, review)
+
+
+@router.post(
+    "/medications/visit-summary",
+    summary="Write a medication summary for an appointment",
+    responses={422: {"description": "No medications yet."}},
+)
+async def summarize_medications_for_visit(
+    body: AiVisitSummaryRequest,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    medications: MedicationServiceDep,
+) -> AiVisitSummaryResponse:
+    """A factual Markdown page to show a doctor or pharmacist: current medications, how
+    they've been taken over the last `days`, as-needed use, stock, and topics to mention. Sends
+    the same as the review, plus the topics, so it needs permission to read Health. Nothing is
+    saved."""
+    with _errors():
+        await ai.medications.require_permission(user.id)
+    end = local_today(user, None)
+    start = end - timedelta(days=body.days - 1)
+    owner = MedicationOwner(workspace_id=workspace.id, user_id=user.id)
+    facts = await _medication_facts(medications, owner, start, end)
+    with _errors():
+        summary = await ai.medications.visit_summary(
+            workspace.id, user.id, facts, start, end, body.focus
+        )
+    return AiVisitSummaryResponse.of(start, end, summary)
 
 
 # Finance helpers

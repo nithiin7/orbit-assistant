@@ -2,7 +2,7 @@
 one is stored."""
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Annotated, Self
 
 from pydantic import (
@@ -33,6 +33,14 @@ from orbit_api.services.ai.health_assist import (
     FoodIdeas,
     Provenance,
     WorkoutIdea,
+)
+from orbit_api.services.ai.medications_assist import (
+    MAX_DRAFT_TEXT,
+    MAX_FOCUS,
+    AdherenceReview,
+    MedicationDraftSuggestion,
+    PointTone,
+    VisitSummary,
 )
 from orbit_api.services.ai.models import (
     ActionKind,
@@ -72,6 +80,8 @@ from orbit_api.services.ai.watchlist_assist import WatchPicks
 from orbit_api.services.finance.money import MAX_AMOUNT, Currency
 from orbit_api.services.fitness.models import TemplateCategory
 from orbit_api.services.investments.models import HoldingKind
+from orbit_api.services.medications.models import DoseUnit, MedicationKind
+from orbit_api.services.reminders.recurrence import Weekday
 from orbit_api.services.statements.parsing import Direction
 from orbit_api.services.trips.models import PackingCategory
 
@@ -838,6 +848,125 @@ class AiPackingIdeasResponse(BaseModel):
                 )
                 for idea in result.ideas
             ],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiMedicationDraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=MAX_DRAFT_TEXT)
+    today: date | None = Field(default=None, description="Today in the user's zone if omitted.")
+
+
+class AiMedicationDraftResponse(BaseModel):
+    """The add form's fields read from the person's words; empty where they didn't say.
+    Nothing is saved: the person checks the form and adds it."""
+
+    name: str
+    strength: str
+    unit: DoseUnit | None
+    dose_milli: int | None
+    kind: MedicationKind | None
+    times: list[time]
+    weekdays: list[Weekday]
+    max_per_day: int | None
+    stock_milli: int | None
+    instructions: str
+    end_on: date | None
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, draft: MedicationDraftSuggestion) -> "AiMedicationDraftResponse":
+        p = draft.provenance
+        return cls(
+            name=draft.name,
+            strength=draft.strength,
+            unit=draft.unit,
+            dose_milli=draft.dose_milli,
+            kind=draft.kind,
+            times=draft.times,
+            weekdays=draft.weekdays,
+            max_per_day=draft.max_per_day,
+            stock_milli=draft.stock_milli,
+            instructions=draft.instructions,
+            end_on=draft.end_on,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiMedicationReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: int = Field(default=30, ge=7, le=90, description="How far back to look.")
+
+
+class AiMedicationReviewPoint(BaseModel):
+    tone: PointTone
+    text: str
+
+
+class AiMedicationReviewResponse(BaseModel):
+    """A look back at how the person takes their medications, from doses Orbit counted.
+    Nothing is saved."""
+
+    start: date
+    end: date
+    summary: str
+    points: list[AiMedicationReviewPoint]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, start: date, end: date, review: AdherenceReview) -> "AiMedicationReviewResponse":
+        p = review.provenance
+        return cls(
+            start=start,
+            end=end,
+            summary=review.summary,
+            points=[AiMedicationReviewPoint(tone=x.tone, text=x.text) for x in review.points],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiVisitSummaryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: int = Field(default=30, ge=7, le=180, description="How far back to look.")
+    focus: str = Field(
+        default="", max_length=MAX_FOCUS, description="Topics the person wants to mention."
+    )
+
+
+class AiVisitSummaryResponse(BaseModel):
+    """A factual Markdown page about the person's medications to take to an appointment.
+    Nothing is saved: the person may keep it as a note."""
+
+    start: date
+    end: date
+    title: str
+    markdown: str
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, start: date, end: date, summary: VisitSummary) -> "AiVisitSummaryResponse":
+        p = summary.provenance
+        return cls(
+            start=start,
+            end=end,
+            title=summary.title,
+            markdown=summary.markdown,
             provider_name=p.provider_name,
             model=p.model,
             processing=_processing(p),

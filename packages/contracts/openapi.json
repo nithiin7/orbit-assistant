@@ -317,6 +317,9 @@
           "409": {
             "description": "An account with this email already exists."
           },
+          "429": {
+            "description": "Too many attempts. Wait for `Retry-After` seconds."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -326,9 +329,6 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "Too many attempts. Wait for `Retry-After` seconds."
           }
         }
       }
@@ -365,6 +365,9 @@
           "401": {
             "description": "The email or password is incorrect."
           },
+          "429": {
+            "description": "Too many attempts. Wait for `Retry-After` seconds."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -374,9 +377,6 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "Too many attempts. Wait for `Retry-After` seconds."
           }
         }
       }
@@ -409,6 +409,9 @@
           "403": {
             "description": "The current password is incorrect."
           },
+          "429": {
+            "description": "Too many attempts. Wait for `Retry-After` seconds."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -418,9 +421,6 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "Too many attempts. Wait for `Retry-After` seconds."
           }
         },
         "security": [
@@ -561,11 +561,11 @@
               }
             }
           },
-          "204": {
-            "description": "No photo is set."
-          },
           "401": {
             "description": "Not signed in."
+          },
+          "204": {
+            "description": "No photo is set."
           }
         },
         "security": [
@@ -676,11 +676,11 @@
               }
             }
           },
-          "204": {
-            "description": "No cover photo is set."
-          },
           "401": {
             "description": "Not signed in."
+          },
+          "204": {
+            "description": "No cover photo is set."
           }
         },
         "security": [
@@ -779,11 +779,11 @@
               }
             }
           },
-          "204": {
-            "description": "No layout is saved; show the default dashboard."
-          },
           "401": {
             "description": "Not signed in."
+          },
+          "204": {
+            "description": "No layout is saved; show the default dashboard."
           }
         },
         "security": [
@@ -923,14 +923,14 @@
           "401": {
             "description": "Not signed in, or signed out by app lock."
           },
+          "423": {
+            "description": "This session is locked."
+          },
           "409": {
             "description": "App lock is off."
           },
           "422": {
             "description": "The PIN is wrong or missing; the detail says how many tries are left."
-          },
-          "423": {
-            "description": "This session is locked."
           }
         },
         "security": [
@@ -971,6 +971,9 @@
           "401": {
             "description": "Not signed in, or signed out by app lock."
           },
+          "423": {
+            "description": "This session is locked."
+          },
           "409": {
             "description": "App lock is off."
           },
@@ -983,9 +986,6 @@
                 }
               }
             }
-          },
-          "423": {
-            "description": "This session is locked."
           }
         },
         "security": [
@@ -1026,14 +1026,14 @@
           "401": {
             "description": "Not signed in, or signed out by app lock."
           },
+          "423": {
+            "description": "This session is locked."
+          },
           "409": {
             "description": "App lock is off."
           },
           "422": {
             "description": "The PIN is wrong or missing; the detail says how many tries are left."
-          },
-          "423": {
-            "description": "This session is locked."
           }
         },
         "security": [
@@ -1131,14 +1131,14 @@
           "401": {
             "description": "Not signed in, or signed out by app lock."
           },
+          "423": {
+            "description": "This session is locked."
+          },
           "409": {
             "description": "App lock is off."
           },
           "422": {
             "description": "The PIN is wrong or missing; the detail says how many tries are left."
-          },
-          "423": {
-            "description": "This session is locked."
           }
         },
         "security": [
@@ -1169,14 +1169,14 @@
           "401": {
             "description": "Not signed in, or signed out by app lock."
           },
+          "423": {
+            "description": "This session is locked."
+          },
           "409": {
             "description": "App lock is off, or 10 devices were added already."
           },
           "422": {
             "description": "The device's response didn't verify, or Orbit's address is unknown."
-          },
-          "423": {
-            "description": "This session is locked."
           }
         },
         "security": [
@@ -1217,14 +1217,14 @@
           "401": {
             "description": "Not signed in, or signed out by app lock."
           },
+          "423": {
+            "description": "This session is locked."
+          },
           "409": {
             "description": "App lock is off."
           },
           "422": {
             "description": "The device's response didn't verify, or Orbit's address is unknown."
-          },
-          "423": {
-            "description": "This session is locked."
           }
         },
         "security": [
@@ -1272,6 +1272,9 @@
           "401": {
             "description": "Not signed in, or signed out by app lock."
           },
+          "423": {
+            "description": "This session is locked."
+          },
           "404": {
             "description": "Device not found."
           },
@@ -1284,9 +1287,6 @@
                 }
               }
             }
-          },
-          "423": {
-            "description": "This session is locked."
           }
         }
       }
@@ -1312,8 +1312,8 @@
           "401": {
             "description": "Not signed in, or signed out by app lock."
           },
-          "404": {
-            "description": "No device can unlock Orbit at this address."
+          "423": {
+            "description": "This session is locked."
           },
           "409": {
             "description": "App lock is off."
@@ -1321,8 +1321,8 @@
           "422": {
             "description": "The device's response didn't verify, or Orbit's address is unknown."
           },
-          "423": {
-            "description": "This session is locked."
+          "404": {
+            "description": "No device can unlock Orbit at this address."
           }
         },
         "security": [
@@ -1363,14 +1363,14 @@
           "401": {
             "description": "Not signed in, or signed out by app lock."
           },
+          "423": {
+            "description": "This session is locked."
+          },
           "409": {
             "description": "App lock is off."
           },
           "422": {
             "description": "The device's response didn't verify, or Orbit's address is unknown."
-          },
-          "423": {
-            "description": "This session is locked."
           }
         },
         "security": [
@@ -2151,6 +2151,9 @@
           "409": {
             "description": "A backup of this workspace is already running."
           },
+          "500": {
+            "description": "The backup failed; the failure is recorded in the history."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2160,9 +2163,6 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "The backup failed; the failure is recorded in the history."
           }
         }
       }
@@ -2202,6 +2202,9 @@
           "404": {
             "description": "Not available in cloud mode or in production."
           },
+          "503": {
+            "description": "No file manager could be opened on the API's machine."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2211,9 +2214,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "No file manager could be opened on the API's machine."
           }
         }
       }
@@ -5566,6 +5566,9 @@
           "409": {
             "description": "Title lookup is off for this workspace or server."
           },
+          "503": {
+            "description": "TMDB couldn't be reached."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -5575,9 +5578,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "TMDB couldn't be reached."
           }
         }
       }
@@ -5627,6 +5627,9 @@
           "409": {
             "description": "Title lookup is off for this workspace or server."
           },
+          "503": {
+            "description": "TMDB couldn't be reached."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -5636,9 +5639,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "TMDB couldn't be reached."
           }
         }
       }
@@ -5697,6 +5697,9 @@
           "409": {
             "description": "Title lookup is off for this workspace or server."
           },
+          "503": {
+            "description": "TMDB couldn't be reached."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -5706,9 +5709,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "TMDB couldn't be reached."
           }
         }
       }
@@ -5820,6 +5820,9 @@
           "409": {
             "description": "Already added, or lookup is off."
           },
+          "503": {
+            "description": "TMDB couldn't be reached."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -5829,9 +5832,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "TMDB couldn't be reached."
           }
         }
       }
@@ -6224,6 +6224,9 @@
           "409": {
             "description": "Title lookup is off for this workspace or server."
           },
+          "503": {
+            "description": "TMDB couldn't be reached."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -6233,9 +6236,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "TMDB couldn't be reached."
           }
         }
       }
@@ -6284,14 +6284,14 @@
               "image/png": {}
             }
           },
-          "204": {
-            "description": "The title has no poster."
-          },
           "401": {
             "description": "Not signed in."
           },
           "404": {
             "description": "The workspace or title does not exist or is not accessible."
+          },
+          "204": {
+            "description": "The title has no poster."
           },
           "422": {
             "description": "Validation Error",
@@ -6923,14 +6923,14 @@
               "image/x-icon": {}
             }
           },
-          "204": {
-            "description": "The bookmark has no preview image."
-          },
           "401": {
             "description": "Not signed in."
           },
           "404": {
             "description": "The workspace, bookmark, or collection is not accessible."
+          },
+          "204": {
+            "description": "The bookmark has no preview image."
           },
           "422": {
             "description": "Validation Error",
@@ -6992,14 +6992,14 @@
               "image/x-icon": {}
             }
           },
-          "204": {
-            "description": "The bookmark has no icon."
-          },
           "401": {
             "description": "Not signed in."
           },
           "404": {
             "description": "The workspace, bookmark, or collection is not accessible."
+          },
+          "204": {
+            "description": "The bookmark has no icon."
           },
           "422": {
             "description": "Validation Error",
@@ -7446,6 +7446,9 @@
           "409": {
             "description": "Online maps are off for this workspace."
           },
+          "502": {
+            "description": "The geocoder failed."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -7455,9 +7458,6 @@
                 }
               }
             }
-          },
-          "502": {
-            "description": "The geocoder failed."
           }
         }
       }
@@ -11462,11 +11462,11 @@
           "422": {
             "description": "The host refused the token, or a repository wasn't found."
           },
-          "502": {
-            "description": "The host didn't answer."
-          },
           "503": {
             "description": "Git isn't available."
+          },
+          "502": {
+            "description": "The host didn't answer."
           }
         }
       }
@@ -14373,11 +14373,11 @@
           "404": {
             "description": "The workspace or reminder does not exist or is not accessible."
           },
-          "409": {
-            "description": "The reminder is managed by a loan, subscription, or bill."
-          },
           "422": {
             "description": "Invalid input, a task outside this workspace, or a one-time reminder in the past."
+          },
+          "409": {
+            "description": "The reminder is managed by a loan, subscription, or bill."
           }
         }
       },
@@ -18578,6 +18578,9 @@
           "409": {
             "description": "Market data is off for this workspace or server."
           },
+          "503": {
+            "description": "The price service couldn't be reached."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -18587,9 +18590,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "The price service couldn't be reached."
           }
         }
       }
@@ -18639,6 +18639,9 @@
           "409": {
             "description": "Market data is off for this workspace or server."
           },
+          "503": {
+            "description": "The price service couldn't be reached."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -18648,9 +18651,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "The price service couldn't be reached."
           }
         }
       }
@@ -21614,14 +21614,14 @@
               }
             }
           },
-          "201": {
-            "description": "Created or refreshed."
-          },
           "401": {
             "description": "Not signed in."
           },
           "404": {
             "description": "The workspace, asset, or valuation does not exist."
+          },
+          "201": {
+            "description": "Created or refreshed."
           },
           "409": {
             "description": "An asset with that name exists, or a past snapshot can't change."
@@ -23793,14 +23793,14 @@
               }
             }
           },
-          "201": {
-            "description": "Created."
-          },
           "401": {
             "description": "Not signed in."
           },
           "404": {
             "description": "The workspace or note does not exist or is not accessible."
+          },
+          "201": {
+            "description": "Created."
           },
           "422": {
             "description": "Validation Error",
@@ -23851,14 +23851,14 @@
               }
             }
           },
-          "201": {
-            "description": "Created."
-          },
           "401": {
             "description": "Not signed in."
           },
           "404": {
             "description": "The workspace or note does not exist or is not accessible."
+          },
+          "201": {
+            "description": "Created."
           },
           "422": {
             "description": "Validation Error",
@@ -31224,14 +31224,14 @@
           "404": {
             "description": "The workspace or document does not exist or is not accessible."
           },
-          "409": {
-            "description": "The document is in the trash."
-          },
           "413": {
             "description": "The file is larger than the server accepts."
           },
           "415": {
             "description": "The file type isn't accepted, or doesn't match its contents."
+          },
+          "409": {
+            "description": "The document is in the trash."
           },
           "422": {
             "description": "Validation Error",
@@ -32599,11 +32599,11 @@
           "404": {
             "description": "The workspace or record does not exist or is not yours."
           },
-          "409": {
-            "description": "The change conflicts with the record's current state."
-          },
           "422": {
             "description": "Invalid values, or a reference that doesn't exist."
+          },
+          "409": {
+            "description": "The change conflicts with the record's current state."
           }
         }
       },
@@ -33431,11 +33431,11 @@
           "404": {
             "description": "The workspace or record does not exist or is not yours."
           },
-          "409": {
-            "description": "The change conflicts with the record's current state."
-          },
           "422": {
             "description": "Invalid values, or a reference that doesn't exist."
+          },
+          "409": {
+            "description": "The change conflicts with the record's current state."
           }
         }
       }
@@ -33678,11 +33678,11 @@
           "404": {
             "description": "The workspace or record does not exist or is not yours."
           },
-          "409": {
-            "description": "The change conflicts with the record's current state."
-          },
           "422": {
             "description": "Invalid values, or a reference that doesn't exist."
+          },
+          "409": {
+            "description": "The change conflicts with the record's current state."
           }
         }
       },
@@ -37464,11 +37464,11 @@
           "404": {
             "description": "The workspace or record does not exist or is not yours."
           },
-          "409": {
-            "description": "The change conflicts with the record's current state."
-          },
           "422": {
             "description": "Invalid values, or a reference that doesn't exist."
+          },
+          "409": {
+            "description": "The change conflicts with the record's current state."
           }
         }
       }
@@ -38868,14 +38868,14 @@
           "401": {
             "description": "Not signed in."
           },
-          "403": {
-            "description": "AI may not read any of the briefing's modules."
-          },
           "404": {
             "description": "No briefing was prepared for that date."
           },
           "409": {
             "description": "AI is off or not set up."
+          },
+          "403": {
+            "description": "AI may not read any of the briefing's modules."
           },
           "422": {
             "description": "Validation Error",
@@ -39150,14 +39150,14 @@
           "401": {
             "description": "Not signed in."
           },
-          "403": {
-            "description": "AI may not read any of the review's modules."
-          },
           "404": {
             "description": "The workspace does not exist or is not accessible."
           },
           "409": {
             "description": "AI is off or not set up, or the plan was saved at that moment."
+          },
+          "403": {
+            "description": "AI may not read any of the review's modules."
           },
           "422": {
             "description": "Validation Error",
@@ -42397,6 +42397,9 @@
           "409": {
             "description": "AI is off, not configured, or cloud processing isn't allowed."
           },
+          "429": {
+            "description": "The monthly token limit has been reached."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -42406,9 +42409,6 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "The monthly token limit has been reached."
           }
         }
       }
@@ -42989,6 +42989,187 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/ai/medications/draft": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Read a medication from plain words",
+        "description": "The add form's fields from a description such as \"Metformin 500mg twice a day after\nfood\". Sends only that text to the AI provider, but needs permission to read Health.\nNothing is saved.",
+        "operationId": "draft_medication_api_v1_workspaces__workspace_id__ai_medications_draft_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiMedicationDraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiMedicationDraftResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace (or record) does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/ai/medications/review": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Review how medications are being taken",
+        "description": "What's going well and what slips, from doses Orbit counted over the last `days`. Sends\nthe person's current medications (names, schedules, stock), the counts, and dose notes to\nthe AI provider, so it needs permission to read Health. Nothing is saved.",
+        "operationId": "review_medications_api_v1_workspaces__workspace_id__ai_medications_review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiMedicationReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiMedicationReviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace (or record) does not exist or is not accessible."
+          },
+          "422": {
+            "description": "No medications yet."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/ai/medications/visit-summary": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Write a medication summary for an appointment",
+        "description": "A factual Markdown page to show a doctor or pharmacist: current medications, how\nthey've been taken over the last `days`, as-needed use, stock, and topics to mention. Sends\nthe same as the review, plus the topics, so it needs permission to read Health. Nothing is\nsaved.",
+        "operationId": "summarize_medications_for_visit_api_v1_workspaces__workspace_id__ai_medications_visit_summary_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiVisitSummaryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiVisitSummaryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace (or record) does not exist or is not accessible."
+          },
+          "422": {
+            "description": "No medications yet."
           }
         }
       }
@@ -43641,11 +43822,11 @@
           "401": {
             "description": "Not signed in."
           },
-          "422": {
-            "description": "The subscription isn't from a known browser push service."
-          },
           "503": {
             "description": "Push notifications aren't available on this server."
+          },
+          "422": {
+            "description": "The subscription isn't from a known browser push service."
           }
         },
         "security": [
@@ -44003,6 +44184,9 @@
           "409": {
             "description": "AI is off, speech isn't set up, or cloud isn't allowed."
           },
+          "429": {
+            "description": "The monthly AI limit has been reached."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -44012,9 +44196,6 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "The monthly AI limit has been reached."
           }
         }
       }
@@ -46768,8 +46949,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 200000,
-                "minimum": 1
+                "maximum": 200000.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -46781,8 +46962,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 1000000,
-                "minimum": 1
+                "maximum": 1000000.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -46794,8 +46975,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 86400,
-                "minimum": 1
+                "maximum": 86400.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -47326,21 +47507,21 @@
           },
           "value": {
             "type": "number",
-            "maximum": 1000000000,
-            "minimum": -1000000000,
+            "maximum": 1000000000.0,
+            "minimum": -1000000000.0,
             "title": "Value"
           },
           "check_minutes": {
             "type": "integer",
-            "maximum": 1440,
-            "minimum": 15,
+            "maximum": 1440.0,
+            "minimum": 15.0,
             "title": "Check Minutes",
             "default": 60
           },
           "days_ahead": {
             "type": "integer",
-            "maximum": 90,
-            "minimum": 1,
+            "maximum": 90.0,
+            "minimum": 1.0,
             "title": "Days Ahead",
             "default": 7
           }
@@ -47372,15 +47553,15 @@
           },
           "lead_minutes": {
             "type": "integer",
-            "maximum": 10080,
-            "minimum": 5,
+            "maximum": 10080.0,
+            "minimum": 5.0,
             "title": "Lead Minutes",
             "default": 60
           },
           "days_ahead": {
             "type": "integer",
-            "maximum": 365,
-            "minimum": 1,
+            "maximum": 365.0,
+            "minimum": 1.0,
             "title": "Days Ahead",
             "default": 30
           }
@@ -47771,57 +47952,57 @@
         "properties": {
           "max_steps": {
             "type": "integer",
-            "maximum": 20,
-            "minimum": 1,
+            "maximum": 20.0,
+            "minimum": 1.0,
             "title": "Max Steps",
             "default": 8
           },
           "max_tool_calls": {
             "type": "integer",
-            "maximum": 40,
-            "minimum": 1,
+            "maximum": 40.0,
+            "minimum": 1.0,
             "title": "Max Tool Calls",
             "default": 12
           },
           "timeout_seconds": {
             "type": "integer",
-            "maximum": 3600,
-            "minimum": 30,
+            "maximum": 3600.0,
+            "minimum": 30.0,
             "title": "Timeout Seconds",
             "default": 300
           },
           "max_tokens_per_run": {
             "type": "integer",
-            "maximum": 500000,
-            "minimum": 1000,
+            "maximum": 500000.0,
+            "minimum": 1000.0,
             "title": "Max Tokens Per Run",
             "default": 20000
           },
           "max_runs_per_day": {
             "type": "integer",
-            "maximum": 1000,
-            "minimum": 1,
+            "maximum": 1000.0,
+            "minimum": 1.0,
             "title": "Max Runs Per Day",
             "default": 50
           },
           "max_autonomous_actions_per_day": {
             "type": "integer",
-            "maximum": 200,
-            "minimum": 0,
+            "maximum": 200.0,
+            "minimum": 0.0,
             "title": "Max Autonomous Actions Per Day",
             "default": 10
           },
           "approval_ttl_hours": {
             "type": "integer",
-            "maximum": 336,
-            "minimum": 1,
+            "maximum": 336.0,
+            "minimum": 1.0,
             "title": "Approval Ttl Hours",
             "default": 24
           },
           "max_retries": {
             "type": "integer",
-            "maximum": 5,
-            "minimum": 0,
+            "maximum": 5.0,
+            "minimum": 0.0,
             "title": "Max Retries",
             "default": 2
           }
@@ -47943,8 +48124,8 @@
           },
           "retention_days": {
             "type": "integer",
-            "maximum": 3650,
-            "minimum": 1,
+            "maximum": 3650.0,
+            "minimum": 1.0,
             "title": "Retention Days",
             "default": 90
           }
@@ -47993,22 +48174,22 @@
           },
           "days_ahead": {
             "type": "integer",
-            "maximum": 30,
-            "minimum": 1,
+            "maximum": 30.0,
+            "minimum": 1.0,
             "title": "Days Ahead",
             "default": 3
           },
           "document_days": {
             "type": "integer",
-            "maximum": 365,
-            "minimum": 1,
+            "maximum": 365.0,
+            "minimum": 1.0,
             "title": "Document Days",
             "default": 30
           },
           "budget_percent": {
             "type": "integer",
-            "maximum": 200,
-            "minimum": 10,
+            "maximum": 200.0,
+            "minimum": 10.0,
             "title": "Budget Percent",
             "default": 80
           }
@@ -48310,8 +48491,8 @@
           "weekdays": {
             "items": {
               "type": "integer",
-              "maximum": 6,
-              "minimum": 0
+              "maximum": 6.0,
+              "minimum": 0.0
             },
             "type": "array",
             "maxItems": 7,
@@ -48322,8 +48503,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 31,
-                "minimum": 1
+                "maximum": 31.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -48620,8 +48801,8 @@
           },
           "max_runs_per_day": {
             "type": "integer",
-            "maximum": 1000,
-            "minimum": 1,
+            "maximum": 1000.0,
+            "minimum": 1.0,
             "title": "Max Runs Per Day",
             "default": 24
           }
@@ -48809,8 +48990,8 @@
           },
           "minutes": {
             "type": "integer",
-            "maximum": 10080,
-            "minimum": 0,
+            "maximum": 10080.0,
+            "minimum": 0.0,
             "title": "Minutes",
             "default": 0
           },
@@ -49149,8 +49330,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "minimum": 0,
+            "maximum": 10000000000000.0,
+            "minimum": 0.0,
             "title": "Amount",
             "description": "Minor units, without a sign."
           },
@@ -49300,8 +49481,8 @@
           },
           "confidence": {
             "type": "number",
-            "maximum": 1,
-            "minimum": 0,
+            "maximum": 1.0,
+            "minimum": 0.0,
             "title": "Confidence"
           },
           "source": {
@@ -49774,6 +49955,282 @@
           "tone"
         ],
         "title": "AiInsightResponse"
+      },
+      "AiMedicationDraftRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "today": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today",
+            "description": "Today in the user's zone if omitted."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AiMedicationDraftRequest"
+      },
+      "AiMedicationDraftResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "strength": {
+            "type": "string",
+            "title": "Strength"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "tablet",
+                  "capsule",
+                  "ml",
+                  "drop",
+                  "puff",
+                  "application",
+                  "injection",
+                  "patch",
+                  "unit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "dose_milli": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dose Milli"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "scheduled",
+                  "as_needed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "times": {
+            "items": {
+              "type": "string",
+              "format": "time"
+            },
+            "type": "array",
+            "title": "Times"
+          },
+          "weekdays": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ]
+            },
+            "type": "array",
+            "title": "Weekdays"
+          },
+          "max_per_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Per Day"
+          },
+          "stock_milli": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Milli"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions"
+          },
+          "end_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End On"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "strength",
+          "unit",
+          "dose_milli",
+          "kind",
+          "times",
+          "weekdays",
+          "max_per_day",
+          "stock_milli",
+          "instructions",
+          "end_on",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiMedicationDraftResponse",
+        "description": "The add form's fields read from the person's words; empty where they didn't say.\nNothing is saved: the person checks the form and adds it."
+      },
+      "AiMedicationReviewPoint": {
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "good",
+              "attention"
+            ],
+            "title": "Tone"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tone",
+          "text"
+        ],
+        "title": "AiMedicationReviewPoint"
+      },
+      "AiMedicationReviewRequest": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 7.0,
+            "title": "Days",
+            "description": "How far back to look.",
+            "default": 30
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AiMedicationReviewRequest"
+      },
+      "AiMedicationReviewResponse": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/AiMedicationReviewPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "summary",
+          "points",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiMedicationReviewResponse",
+        "description": "A look back at how the person takes their medications, from doses Orbit counted.\nNothing is saved."
       },
       "AiMessageResponse": {
         "properties": {
@@ -50389,7 +50846,8 @@
               "add_place",
               "save_link",
               "add_watch_item",
-              "add_person"
+              "add_person",
+              "log_medication_dose"
             ],
             "title": "Kind"
           },
@@ -51085,6 +51543,78 @@
         ],
         "title": "AiUsageResponse"
       },
+      "AiVisitSummaryRequest": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "maximum": 180.0,
+            "minimum": 7.0,
+            "title": "Days",
+            "description": "How far back to look.",
+            "default": 30
+          },
+          "focus": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Focus",
+            "description": "Topics the person wants to mention.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AiVisitSummaryRequest"
+      },
+      "AiVisitSummaryResponse": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "markdown": {
+            "type": "string",
+            "title": "Markdown"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "title",
+          "markdown",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiVisitSummaryResponse",
+        "description": "A factual Markdown page about the person's medications to take to an appointment.\nNothing is saved: the person may keep it as a note."
+      },
       "AiWatchPickResponse": {
         "properties": {
           "suggestion": {
@@ -51369,16 +51899,16 @@
         "properties": {
           "lock_after_minutes": {
             "type": "integer",
-            "maximum": 1440,
-            "minimum": 1,
+            "maximum": 1440.0,
+            "minimum": 1.0,
             "title": "Lock After Minutes"
           },
           "sign_out_after_minutes": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 43200,
-                "minimum": 1
+                "maximum": 43200.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -54353,8 +54883,8 @@
         "properties": {
           "horizon_days": {
             "type": "integer",
-            "maximum": 14,
-            "minimum": 1,
+            "maximum": 14.0,
+            "minimum": 1.0,
             "title": "Horizon Days",
             "description": "How many days ahead upcoming events, deadlines, and payments look."
           },
@@ -55783,8 +56313,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 6,
-                "minimum": 0
+                "maximum": 6.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -55848,8 +56378,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 6,
-                "minimum": 0
+                "maximum": 6.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -56126,8 +56656,8 @@
           },
           "value": {
             "type": "number",
-            "maximum": 1000000000,
-            "minimum": -1000000000,
+            "maximum": 1000000000.0,
+            "minimum": -1000000000.0,
             "title": "Value"
           },
           "note": {
@@ -56223,8 +56753,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "minimum": 0,
+            "maximum": 10000000000000.0,
+            "minimum": 0.0,
             "title": "Amount",
             "description": "Minor units."
           },
@@ -56763,8 +57293,8 @@
           },
           "opening_balance": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "minimum": -10000000000000,
+            "maximum": 10000000000000.0,
+            "minimum": -10000000000000.0,
             "title": "Opening Balance",
             "description": "Minor units. Positive is money held, negative is money owed: a credit card with ₹500 outstanding is -50000.",
             "default": 0
@@ -56833,8 +57363,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 1000000000000,
-                "minimum": 0
+                "maximum": 1000000000000.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -56846,8 +57376,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 1000000000000,
-                "minimum": 0
+                "maximum": 1000000000000.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -56916,8 +57446,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "minimum": 0,
+                "maximum": 10000000000000.0,
+                "minimum": 0.0,
                 "description": "Minor units."
               },
               {
@@ -56930,8 +57460,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "minimum": 0,
+                "maximum": 10000000000000.0,
+                "minimum": 0.0,
                 "description": "Minor units."
               },
               {
@@ -57201,8 +57731,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -57251,8 +57781,8 @@
           "alert_thresholds": {
             "items": {
               "type": "integer",
-              "maximum": 200,
-              "minimum": 1
+              "maximum": 200.0,
+              "minimum": 1.0
             },
             "type": "array",
             "maxItems": 6,
@@ -57438,8 +57968,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -57526,8 +58056,8 @@
           },
           "interest_rate_bps": {
             "type": "integer",
-            "maximum": 10000,
-            "minimum": 0,
+            "maximum": 10000.0,
+            "minimum": 0.0,
             "title": "Interest Rate Bps",
             "description": "Annual interest rate in basis points: 7.1% is 710."
           },
@@ -57555,8 +58085,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -57586,8 +58116,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -57831,8 +58361,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "minimum": 0,
+                "maximum": 10000000000000.0,
+                "minimum": 0.0,
                 "description": "Minor units: ₹12.50 is 1250."
               },
               {
@@ -57898,8 +58428,8 @@
               {
                 "items": {
                   "type": "integer",
-                  "maximum": 365,
-                  "minimum": 0
+                  "maximum": 365.0,
+                  "minimum": 0.0
                 },
                 "type": "array",
                 "maxItems": 6
@@ -58065,8 +58595,8 @@
           "alerts": {
             "items": {
               "type": "integer",
-              "maximum": 40320,
-              "minimum": 0
+              "maximum": 40320.0,
+              "minimum": 0.0
             },
             "type": "array",
             "title": "Alerts"
@@ -58185,8 +58715,8 @@
           },
           "target_amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Target Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -58406,8 +58936,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 1000000,
-                "exclusiveMinimum": 0
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "null"
@@ -58769,8 +59299,8 @@
           },
           "principal": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Principal",
             "description": "The amount originally borrowed."
           },
@@ -58778,8 +59308,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -58791,8 +59321,8 @@
           },
           "interest_rate_bps": {
             "type": "integer",
-            "maximum": 10000,
-            "minimum": 0,
+            "maximum": 10000.0,
+            "minimum": 0.0,
             "title": "Interest Rate Bps",
             "description": "Annual interest rate in basis points: 8.5% is 850."
           },
@@ -58813,8 +59343,8 @@
           },
           "tenure_months": {
             "type": "integer",
-            "maximum": 7200,
-            "minimum": 1,
+            "maximum": 7200.0,
+            "minimum": 1.0,
             "title": "Tenure Months",
             "description": "The loan's term in months."
           },
@@ -58851,8 +59381,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -58938,8 +59468,8 @@
           },
           "dose_milli": {
             "type": "integer",
-            "maximum": 100000000,
-            "exclusiveMinimum": 0,
+            "maximum": 100000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Dose Milli",
             "description": "One dose: 1 tablet is 1000.",
             "default": 1000
@@ -59005,8 +59535,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 24,
-                "minimum": 1
+                "maximum": 24.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -59045,8 +59575,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000,
-                "minimum": 0,
+                "maximum": 100000000.0,
+                "minimum": 0.0,
                 "description": "Units left, in thousandths of the unit."
               },
               {
@@ -59058,8 +59588,8 @@
           },
           "refill_days": {
             "type": "integer",
-            "maximum": 90,
-            "minimum": 0,
+            "maximum": 90.0,
+            "minimum": 0.0,
             "title": "Refill Days",
             "description": "Flag low stock when this many days of supply are left.",
             "default": 7
@@ -59182,8 +59712,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -59611,8 +60141,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -59955,8 +60485,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -60161,8 +60691,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -60229,8 +60759,8 @@
         "properties": {
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -60467,8 +60997,8 @@
           },
           "quantity": {
             "type": "integer",
-            "maximum": 99,
-            "minimum": 1,
+            "maximum": 99.0,
+            "minimum": 1.0,
             "title": "Quantity",
             "default": 1
           }
@@ -60555,8 +61085,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -60607,8 +61137,8 @@
           },
           "quantity_milli": {
             "type": "integer",
-            "maximum": 10000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Quantity Milli",
             "description": "Thousandths of the unit: 32.5 litres is 32500."
           },
@@ -60626,8 +61156,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999,
-                "minimum": 0,
+                "maximum": 9999999.0,
+                "minimum": 0.0,
                 "description": "Kilometres."
               },
               {
@@ -60640,8 +61170,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -60763,8 +61293,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -60810,8 +61340,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -60824,8 +61354,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100,
-                "minimum": 0,
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "description": "A whole percentage."
               },
               {
@@ -60851,8 +61381,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 90,
-                "minimum": 0,
+                "maximum": 90.0,
+                "minimum": 0.0,
                 "description": "Days before expiry to remind (0 is on the day); null for no reminder. Reminders follow up 7 days, 1 day, and on the day."
               },
               {
@@ -60946,8 +61476,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2100,
-                "minimum": 1900
+                "maximum": 2100.0,
+                "minimum": 1900.0
               },
               {
                 "type": "null"
@@ -60984,8 +61514,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -61015,8 +61545,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999,
-                "minimum": 0,
+                "maximum": 9999999.0,
+                "minimum": 0.0,
                 "description": "Kilometres."
               },
               {
@@ -61096,8 +61626,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999,
-                "minimum": 0,
+                "maximum": 9999999.0,
+                "minimum": 0.0,
                 "description": "Kilometres."
               },
               {
@@ -61116,8 +61646,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -61159,8 +61689,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999,
-                "minimum": 0,
+                "maximum": 9999999.0,
+                "minimum": 0.0,
                 "description": "Kilometres."
               },
               {
@@ -61203,8 +61733,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2147483647,
-                "minimum": 1,
+                "maximum": 2147483647.0,
+                "minimum": 1.0,
                 "description": "The title's TMDB ID."
               },
               {
@@ -61230,8 +61760,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2200,
-                "minimum": 1870
+                "maximum": 2200.0,
+                "minimum": 1870.0
               },
               {
                 "type": "null"
@@ -61243,8 +61773,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 6000,
-                "minimum": 1,
+                "maximum": 6000.0,
+                "minimum": 1.0,
                 "description": "Minutes."
               },
               {
@@ -61538,8 +62068,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -61866,8 +62396,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "minimum": 0,
+                "maximum": 10000000000000.0,
+                "minimum": 0.0,
                 "description": "Minor units."
               },
               {
@@ -64895,8 +65425,8 @@
           },
           "serving_quantity_milli": {
             "type": "integer",
-            "maximum": 100000000,
-            "minimum": 1,
+            "maximum": 100000000.0,
+            "minimum": 1.0,
             "title": "Serving Quantity Milli",
             "description": "How much one serving is, in thousandths of the unit (100 g is 100000)."
           },
@@ -65059,14 +65589,14 @@
           },
           "start_value": {
             "type": "number",
-            "maximum": 1000000000,
-            "minimum": -1000000000,
+            "maximum": 1000000000.0,
+            "minimum": -1000000000.0,
             "title": "Start Value"
           },
           "target_value": {
             "type": "number",
-            "maximum": 1000000000,
-            "minimum": -1000000000,
+            "maximum": 1000000000.0,
+            "minimum": -1000000000.0,
             "title": "Target Value"
           },
           "start_date": {
@@ -66831,8 +67361,8 @@
           },
           "every": {
             "type": "integer",
-            "maximum": 365,
-            "minimum": 1,
+            "maximum": 365.0,
+            "minimum": 1.0,
             "title": "Every",
             "default": 1
           },
@@ -66855,16 +67385,16 @@
           "month_days": {
             "items": {
               "type": "integer",
-              "maximum": 31,
-              "minimum": 1
+              "maximum": 31.0,
+              "minimum": 1.0
             },
             "type": "array",
             "title": "Month Days"
           },
           "times_per_week": {
             "type": "integer",
-            "maximum": 7,
-            "minimum": 0,
+            "maximum": 7.0,
+            "minimum": 0.0,
             "title": "Times Per Week",
             "default": 0
           }
@@ -67405,8 +67935,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -69763,8 +70293,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 1000000,
-                "minimum": 0
+                "maximum": 1000000.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -69863,8 +70393,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000,
-                "exclusiveMinimum": 0,
+                "maximum": 100000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Thousandths of the unit: 1.5 tablets is 1500."
               },
               {
@@ -70194,8 +70724,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 650000,
-                "minimum": 1000
+                "maximum": 650000.0,
+                "minimum": 1000.0
               },
               {
                 "type": "null"
@@ -70207,8 +70737,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "exclusiveMaximum": 100,
-                "exclusiveMinimum": 0
+                "exclusiveMaximum": 100.0,
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "null"
@@ -70221,8 +70751,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2720,
-                "minimum": 500,
+                "maximum": 2720.0,
+                "minimum": 500.0,
                 "description": "Millimetres."
               },
               {
@@ -70235,8 +70765,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3000,
-                "minimum": 10,
+                "maximum": 3000.0,
+                "minimum": 10.0,
                 "description": "Millimetres."
               },
               {
@@ -70249,8 +70779,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3000,
-                "minimum": 10,
+                "maximum": 3000.0,
+                "minimum": 10.0,
                 "description": "Millimetres."
               },
               {
@@ -70263,8 +70793,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3000,
-                "minimum": 10,
+                "maximum": 3000.0,
+                "minimum": 10.0,
                 "description": "Millimetres."
               },
               {
@@ -70277,8 +70807,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3000,
-                "minimum": 10,
+                "maximum": 3000.0,
+                "minimum": 10.0,
                 "description": "Millimetres."
               },
               {
@@ -70291,8 +70821,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3000,
-                "minimum": 10,
+                "maximum": 3000.0,
+                "minimum": 10.0,
                 "description": "Millimetres."
               },
               {
@@ -70305,8 +70835,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3000,
-                "minimum": 10,
+                "maximum": 3000.0,
+                "minimum": 10.0,
                 "description": "Millimetres."
               },
               {
@@ -72142,32 +72672,32 @@
         "properties": {
           "energy_cal": {
             "type": "integer",
-            "maximum": 100000000,
-            "minimum": 0,
+            "maximum": 100000000.0,
+            "minimum": 0.0,
             "title": "Energy Cal",
             "description": "Small calories (1 kcal = 1,000 cal).",
             "default": 0
           },
           "protein_mg": {
             "type": "integer",
-            "maximum": 10000000,
-            "minimum": 0,
+            "maximum": 10000000.0,
+            "minimum": 0.0,
             "title": "Protein Mg",
             "description": "Milligrams.",
             "default": 0
           },
           "carbs_mg": {
             "type": "integer",
-            "maximum": 10000000,
-            "minimum": 0,
+            "maximum": 10000000.0,
+            "minimum": 0.0,
             "title": "Carbs Mg",
             "description": "Milligrams.",
             "default": 0
           },
           "fat_mg": {
             "type": "integer",
-            "maximum": 10000000,
-            "minimum": 0,
+            "maximum": 10000000.0,
+            "minimum": 0.0,
             "title": "Fat Mg",
             "description": "Milligrams.",
             "default": 0
@@ -72176,8 +72706,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000,
-                "minimum": 0,
+                "maximum": 10000000.0,
+                "minimum": 0.0,
                 "description": "Milligrams."
               },
               {
@@ -72375,8 +72905,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount",
             "description": "What was invested in total."
           },
@@ -72712,8 +73242,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "minimum": 0
+                "maximum": 10000000000000.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -72726,8 +73256,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "minimum": 0
+                "maximum": 10000000000000.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -73104,22 +73634,22 @@
           },
           "month": {
             "type": "integer",
-            "maximum": 12,
-            "minimum": 1,
+            "maximum": 12.0,
+            "minimum": 1.0,
             "title": "Month"
           },
           "day": {
             "type": "integer",
-            "maximum": 31,
-            "minimum": 1,
+            "maximum": 31.0,
+            "minimum": 1.0,
             "title": "Day"
           },
           "year": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2100,
-                "minimum": 1900
+                "maximum": 2100.0,
+                "minimum": 1900.0
               },
               {
                 "type": "null"
@@ -73131,8 +73661,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 30,
-                "minimum": 0
+                "maximum": 30.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -73595,14 +74125,14 @@
         "properties": {
           "latitude": {
             "type": "number",
-            "maximum": 90,
-            "minimum": -90,
+            "maximum": 90.0,
+            "minimum": -90.0,
             "title": "Latitude"
           },
           "longitude": {
             "type": "number",
-            "maximum": 180,
-            "minimum": -180,
+            "maximum": 180.0,
+            "minimum": -180.0,
             "title": "Longitude"
           }
         },
@@ -74113,8 +74643,8 @@
         "properties": {
           "quantity_milli": {
             "type": "integer",
-            "maximum": 100000000,
-            "minimum": 1,
+            "maximum": 100000000.0,
+            "minimum": 1.0,
             "title": "Quantity Milli",
             "description": "Thousandths of a unit (1.5 is 1500)."
           },
@@ -74390,8 +74920,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2720,
-                "minimum": 500,
+                "maximum": 2720.0,
+                "minimum": 500.0,
                 "description": "Millimetres."
               },
               {
@@ -74419,8 +74949,8 @@
           "water_quick_amounts_ml": {
             "items": {
               "type": "integer",
-              "maximum": 5000,
-              "minimum": 1
+              "maximum": 5000.0,
+              "minimum": 1.0
             },
             "type": "array",
             "maxItems": 6,
@@ -74577,14 +75107,14 @@
         "properties": {
           "season": {
             "type": "integer",
-            "maximum": 500,
-            "minimum": 1,
+            "maximum": 500.0,
+            "minimum": 1.0,
             "title": "Season"
           },
           "episode": {
             "type": "integer",
-            "maximum": 10000,
-            "minimum": 1,
+            "maximum": 10000.0,
+            "minimum": 1.0,
             "title": "Episode"
           }
         },
@@ -75325,8 +75855,8 @@
           },
           "focused_seconds": {
             "type": "integer",
-            "maximum": 14400,
-            "minimum": 60,
+            "maximum": 14400.0,
+            "minimum": 60.0,
             "title": "Focused Seconds",
             "description": "Time spent focusing, without pauses: at most the time between start and end."
           },
@@ -75375,8 +75905,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -75454,8 +75984,8 @@
           },
           "fees": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "minimum": 0,
+            "maximum": 10000000000000.0,
+            "minimum": 0.0,
             "title": "Fees",
             "description": "Minor units.",
             "default": 0
@@ -75585,8 +76115,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -75654,8 +76184,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -75708,8 +76238,8 @@
           },
           "fees": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "minimum": 0,
+            "maximum": 10000000000000.0,
+            "minimum": 0.0,
             "title": "Fees",
             "description": "Minor units.",
             "default": 0
@@ -75739,8 +76269,8 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "exclusiveMinimum": 0,
+            "maximum": 10000000000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount",
             "description": "Minor units, always positive: ₹12.50 is 1250."
           },
@@ -75795,8 +76325,8 @@
           },
           "value": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "minimum": 0,
+            "maximum": 10000000000000.0,
+            "minimum": 0.0,
             "title": "Value",
             "description": "Minor units."
           },
@@ -75868,8 +76398,8 @@
           },
           "interval": {
             "type": "integer",
-            "maximum": 99,
-            "minimum": 1,
+            "maximum": 99.0,
+            "minimum": 1.0,
             "title": "Interval",
             "default": 1
           },
@@ -75894,8 +76424,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 999,
-                "minimum": 1
+                "maximum": 999.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -76172,8 +76702,8 @@
         "properties": {
           "amount_milli": {
             "type": "integer",
-            "maximum": 100000000,
-            "exclusiveMinimum": 0,
+            "maximum": 100000000.0,
+            "exclusiveMinimum": 0.0,
             "title": "Amount Milli",
             "description": "Units added, in thousandths: 30 tablets is 30000."
           }
@@ -76505,8 +77035,8 @@
         "properties": {
           "days_before": {
             "type": "integer",
-            "maximum": 30,
-            "minimum": 0,
+            "maximum": 30.0,
+            "minimum": 0.0,
             "title": "Days Before",
             "description": "0 reminds on the due date itself."
           },
@@ -76903,8 +77433,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000,
-                "minimum": 0,
+                "maximum": 10000.0,
+                "minimum": 0.0,
                 "description": "Annual interest rate in basis points: 8.5% is 850."
               },
               {
@@ -76917,8 +77447,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -78208,8 +78738,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 1440,
-                "minimum": 1
+                "maximum": 1440.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -78788,8 +79318,8 @@
           "alerts": {
             "items": {
               "type": "integer",
-              "maximum": 40320,
-              "minimum": 0
+              "maximum": 40320.0,
+              "minimum": 0.0
             },
             "type": "array",
             "title": "Alerts"
@@ -79641,8 +80171,8 @@
           },
           "expected_income": {
             "type": "integer",
-            "maximum": 10000000000000,
-            "minimum": 0,
+            "maximum": 10000000000000.0,
+            "minimum": 0.0,
             "title": "Expected Income",
             "description": "Minor units."
           },
@@ -79678,8 +80208,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000,
-                "minimum": 0
+                "maximum": 10000.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -79691,8 +80221,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2000000,
-                "minimum": 0,
+                "maximum": 2000000.0,
+                "minimum": 0.0,
                 "description": "Grams."
               },
               {
@@ -79705,8 +80235,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 172800,
-                "minimum": 0,
+                "maximum": 172800.0,
+                "minimum": 0.0,
                 "description": "Seconds."
               },
               {
@@ -79719,8 +80249,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 1000000,
-                "minimum": 0,
+                "maximum": 1000000.0,
+                "minimum": 0.0,
                 "description": "Metres."
               },
               {
@@ -79733,8 +80263,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 10,
-                "minimum": 1,
+                "maximum": 10.0,
+                "minimum": 1.0,
                 "description": "Effort, 1 to 10 in steps of 0.5."
               },
               {
@@ -81663,8 +82193,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 20000000,
-                "minimum": 1
+                "maximum": 20000000.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -81676,8 +82206,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2000000,
-                "minimum": 1
+                "maximum": 2000000.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -81689,8 +82219,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2000000,
-                "minimum": 1
+                "maximum": 2000000.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -81702,8 +82232,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2000000,
-                "minimum": 1
+                "maximum": 2000000.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -81715,8 +82245,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2000000,
-                "minimum": 1
+                "maximum": 2000000.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -81728,8 +82258,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 20000,
-                "minimum": 1
+                "maximum": 20000.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -81741,8 +82271,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 200000,
-                "minimum": 1
+                "maximum": 200000.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -81755,8 +82285,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 86400,
-                "minimum": 60
+                "maximum": 86400.0,
+                "minimum": 60.0
               },
               {
                 "type": "null"
@@ -81769,8 +82299,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 86400,
-                "minimum": 3600
+                "maximum": 86400.0,
+                "minimum": 3600.0
               },
               {
                 "type": "null"
@@ -81906,8 +82436,8 @@
           },
           "interval": {
             "type": "integer",
-            "maximum": 99,
-            "minimum": 1,
+            "maximum": 99.0,
+            "minimum": 1.0,
             "title": "Interval",
             "description": "Every this many days, weeks, months, or years.",
             "default": 1
@@ -82104,8 +82634,8 @@
           },
           "sets": {
             "type": "integer",
-            "maximum": 20,
-            "minimum": 1,
+            "maximum": 20.0,
+            "minimum": 1.0,
             "title": "Sets",
             "default": 3
           },
@@ -82113,8 +82643,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 1000,
-                "minimum": 1
+                "maximum": 1000.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -82126,8 +82656,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 1000,
-                "minimum": 1
+                "maximum": 1000.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -82139,8 +82669,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2000000,
-                "minimum": 0,
+                "maximum": 2000000.0,
+                "minimum": 0.0,
                 "description": "Grams."
               },
               {
@@ -82153,8 +82683,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 172800,
-                "minimum": 1
+                "maximum": 172800.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -82166,8 +82696,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 1000000,
-                "minimum": 1
+                "maximum": 1000000.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -82179,8 +82709,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3600,
-                "minimum": 0,
+                "maximum": 3600.0,
+                "minimum": 0.0,
                 "description": "Rest between sets, in seconds."
               },
               {
@@ -84191,8 +84721,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "minimum": -10000000000000,
+                "maximum": 10000000000000.0,
+                "minimum": -10000000000000.0,
                 "description": "Minor units. Positive is money held, negative is money owed: a credit card with ₹500 outstanding is -50000."
               },
               {
@@ -84483,8 +85013,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 1000000000000,
-                "minimum": 0
+                "maximum": 1000000000000.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -84496,8 +85026,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 1000000000000,
-                "minimum": 0
+                "maximum": 1000000000000.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -84658,8 +85188,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000,
-                "minimum": 1000
+                "maximum": 10000000000.0,
+                "minimum": 1000.0
               },
               {
                 "type": "null"
@@ -84744,8 +85274,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "minimum": 0,
+                "maximum": 10000000000000.0,
+                "minimum": 0.0,
                 "description": "Minor units."
               },
               {
@@ -84820,8 +85350,8 @@
           },
           "retention_count": {
             "type": "integer",
-            "maximum": 50,
-            "minimum": 1,
+            "maximum": 50.0,
+            "minimum": 1.0,
             "title": "Retention Count"
           },
           "include_files": {
@@ -85040,8 +85570,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -85107,8 +85637,8 @@
               {
                 "items": {
                   "type": "integer",
-                  "maximum": 200,
-                  "minimum": 1
+                  "maximum": 200.0,
+                  "minimum": 1.0
                 },
                 "type": "array",
                 "maxItems": 6,
@@ -85221,8 +85751,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000,
-                "minimum": 0,
+                "maximum": 10000.0,
+                "minimum": 0.0,
                 "description": "Annual interest rate in basis points: 7.1% is 710."
               },
               {
@@ -85265,8 +85795,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -85279,8 +85809,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -85570,8 +86100,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "minimum": 0,
+                "maximum": 10000000000000.0,
+                "minimum": 0.0,
                 "description": "Minor units: ₹12.50 is 1250."
               },
               {
@@ -85652,8 +86182,8 @@
               {
                 "items": {
                   "type": "integer",
-                  "maximum": 365,
-                  "minimum": 0
+                  "maximum": 365.0,
+                  "minimum": 0.0
                 },
                 "type": "array",
                 "maxItems": 6
@@ -85824,8 +86354,8 @@
               {
                 "items": {
                   "type": "integer",
-                  "maximum": 40320,
-                  "minimum": 0
+                  "maximum": 40320.0,
+                  "minimum": 0.0
                 },
                 "type": "array"
               },
@@ -85942,8 +86472,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -86204,8 +86734,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 1000000,
-                "exclusiveMinimum": 0
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "null"
@@ -86429,8 +86959,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "minimum": 0
+                "maximum": 10000000000000.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -86442,8 +86972,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "minimum": 0
+                "maximum": 10000000000000.0,
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -86859,8 +87389,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000,
-                "exclusiveMinimum": 0,
+                "maximum": 100000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Thousandths of the unit: 1.5 tablets is 1500."
               },
               {
@@ -86951,8 +87481,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 24,
-                "minimum": 1
+                "maximum": 24.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -86988,8 +87518,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000,
-                "minimum": 0,
+                "maximum": 100000000.0,
+                "minimum": 0.0,
                 "description": "Units left, in thousandths of the unit."
               },
               {
@@ -87002,8 +87532,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 90,
-                "minimum": 0,
+                "maximum": 90.0,
+                "minimum": 0.0,
                 "description": "Flag low stock when this many days of supply are left."
               },
               {
@@ -87096,7 +87626,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 1
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -87307,8 +87837,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -87923,8 +88453,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -88398,8 +88928,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3600,
-                "minimum": 0,
+                "maximum": 3600.0,
+                "minimum": 0.0,
                 "description": "Rest between sets, in seconds."
               },
               {
@@ -88559,8 +89089,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -88934,8 +89464,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -89292,8 +89822,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 99,
-                "minimum": 1
+                "maximum": 99.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -89408,8 +89938,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -89466,8 +89996,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Thousandths of the unit: 32.5 litres is 32500."
               },
               {
@@ -89496,8 +90026,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999,
-                "minimum": 0,
+                "maximum": 9999999.0,
+                "minimum": 0.0,
                 "description": "Kilometres."
               },
               {
@@ -89510,8 +90040,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -89637,8 +90167,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -89690,8 +90220,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -89704,8 +90234,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100,
-                "minimum": 0,
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "description": "A whole percentage."
               },
               {
@@ -89730,8 +90260,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 90,
-                "minimum": 0,
+                "maximum": 90.0,
+                "minimum": 0.0,
                 "description": "Days before expiry to remind (0 is on the day); null for no reminder. Reminders follow up 7 days, 1 day, and on the day."
               },
               {
@@ -89854,8 +90384,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2100,
-                "minimum": 1900
+                "maximum": 2100.0,
+                "minimum": 1900.0
               },
               {
                 "type": "null"
@@ -89902,8 +90432,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -89939,8 +90469,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999,
-                "minimum": 0,
+                "maximum": 9999999.0,
+                "minimum": 0.0,
                 "description": "Kilometres."
               },
               {
@@ -90058,8 +90588,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999,
-                "minimum": 0,
+                "maximum": 9999999.0,
+                "minimum": 0.0,
                 "description": "Kilometres."
               },
               {
@@ -90084,8 +90614,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10000000000000,
-                "exclusiveMinimum": 0,
+                "maximum": 10000000000000.0,
+                "exclusiveMinimum": 0.0,
                 "description": "Minor units, always positive: ₹12.50 is 1250."
               },
               {
@@ -90133,8 +90663,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 9999999,
-                "minimum": 0,
+                "maximum": 9999999.0,
+                "minimum": 0.0,
                 "description": "Kilometres."
               },
               {
@@ -90260,14 +90790,14 @@
           },
           "silence_ms": {
             "type": "integer",
-            "maximum": 5000,
-            "minimum": 300,
+            "maximum": 5000.0,
+            "minimum": 300.0,
             "title": "Silence Ms"
           },
           "sensitivity": {
             "type": "integer",
-            "maximum": 10,
-            "minimum": 1,
+            "maximum": 10.0,
+            "minimum": 1.0,
             "title": "Sensitivity"
           },
           "auto_speak": {
@@ -90276,16 +90806,16 @@
           },
           "speaking_rate": {
             "type": "integer",
-            "maximum": 200,
-            "minimum": 50,
+            "maximum": 200.0,
+            "minimum": 50.0,
             "title": "Speaking Rate"
           },
           "history_days": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3650,
-                "minimum": 1
+                "maximum": 3650.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -90350,8 +90880,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2200,
-                "minimum": 1870
+                "maximum": 2200.0,
+                "minimum": 1870.0
               },
               {
                 "type": "null"
@@ -90363,8 +90893,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 6000,
-                "minimum": 1,
+                "maximum": 6000.0,
+                "minimum": 1.0,
                 "description": "Minutes."
               },
               {
@@ -90404,8 +90934,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 10,
-                "minimum": 1,
+                "maximum": 10.0,
+                "minimum": 1.0,
                 "description": "Half stars out of five: 1 to 10."
               },
               {
@@ -92441,8 +92971,8 @@
           },
           "amount_ml": {
             "type": "integer",
-            "maximum": 10000,
-            "minimum": 1,
+            "maximum": 10000.0,
+            "minimum": 1.0,
             "title": "Amount Ml"
           }
         },

@@ -2812,6 +2812,18 @@ backed up with Health (`fitness`).
   come don't count), days in a row with every dose taken (empty days are passed over, today
   doesn't break it), missed and skipped counts, and a cell per day (`adherenceSummary` in
   `lib/medications`). As-needed doses aren't part of adherence.
+- **AI** (needs Health readable in Settings → AI; `services/ai/medications_assist.py`, routes
+  under `/ai/medications/`). A log, never advice: prompts forbid dosing guidance, interaction
+  checks, and suggestions to start, stop, or change a medicine. Nothing is saved without the
+  person. **Describe it** in the add dialog (`/draft`) sends only the typed text and fills the
+  form (`applyMedicationDraft`). **Review with AI** on "Last 30 days" (`/review`) and **Visit
+  summary** (`/visit-summary`, Markdown the person can copy or keep as a note) send current
+  medications' names, schedules, stock, dose notes, and the counts Orbit makes
+  (`medication_facts`: taken, skipped, missed, over an hour late, missed by time and weekday,
+  extra and as-needed doses); never another member's. The assistant reads medications and
+  today's doses for medication words (`MEDICATION_TERMS`), and "I took my …" proposes
+  `log_medication_dose` (migration `0067`): it names the medication, and without a time answers
+  the day's open due or missed dose, else logs an extra dose; it always asks first.
 
 ### Health limitations
 
@@ -3462,7 +3474,7 @@ days. Dismissal key includes the period. No notifications.
    `create_reminder`, `create_event`, `create_note`, `append_to_note`, `add_note_tags`,
    `update_document_details`, and the capture kinds `add_shopping_item`, `create_habit`,
    `log_water`, `log_weight`, `log_activity`, `add_transaction`, `add_place`, `save_link`,
-   `add_watch_item`, `add_person`), ≤ 8 per answer, validated by the module's request schema
+   `add_watch_item`, `add_person`, `log_medication_dose`), ≤ 8 per answer, validated by the module's request schema
    (`api/ai_actions.py`). Capture kinds in habits, health, finance, and watchlist are offered only
    while the AI layer may read that module.
 3. Stored `pending`; proposals made while reading records are flagged.
@@ -3906,21 +3918,21 @@ Each tool declares name, description, input schema (Pydantic, `extra="forbid"`),
 idempotency, always-asks, whether it sends record content to the AI provider, and workflow use.
 `GET …/agent/tools` lists them with current decisions.
 
-| Module           | Read                                                                                                                                                  | Write (risk)                                                             |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Tasks            | `search_tasks`                                                                                                                                        | `create_task` (low), `complete_task` (low), `update_task` (medium)       |
-| Reminders        | `get_reminders`                                                                                                                                       | `create_reminder` (low), `send_notification` (low, in-app to owner only) |
-| Calendar         | `search_calendar` (Orbit finds overlaps)                                                                                                              | `create_event` (medium)                                                  |
-| Notes            | `search_notes`, `summarize_note` (AI)                                                                                                                 | `create_note` (low), `append_to_note` (medium), `add_note_tags` (low)    |
-| Documents        | `search_documents`, `get_document` (no reference numbers), `summarize_document`, `extract_document_details` (AI)                                      | `update_document_details` (medium; descriptive fields only)              |
-| Finance          | `get_accounts`, `get_transactions`, `get_finance_summary`, `get_spending` (any dates, categories, comparison), `get_budgets`, `get_upcoming_payments` | `add_transaction` (high; always asks; agent runs only)                   |
-| People           | `get_person_history` (parts gated by Calendar, Notes, Finance)                                                                                        | `add_person` (low; needs no AI permission)                               |
-| Trips            | `get_trips` (no confirmation codes; budgets only with Finance readable)                                                                               | none                                                                     |
-| Habits, health   | `get_habit_progress`, `get_workout_history`, `get_health_summary` (owner only)                                                                        | `create_habit`, `log_water`, `log_weight`, `log_activity` (low)          |
-| Shopping, places |                                                                                                                                                       | `add_shopping_item`, `add_place` (low)                                   |
-| Saved, watchlist |                                                                                                                                                       | `save_link`, `add_watch_item` (low)                                      |
-| Mail (read only) | `search_email` (labels chosen for Orbit, via the integrations' mail service)                                                                          | none                                                                     |
-| The agent's own  |                                                                                                                                                       | `remember_preference`, `run_workflow` (agent runs only; both always ask) |
+| Module           | Read                                                                                                                                                  | Write (risk)                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Tasks            | `search_tasks`                                                                                                                                        | `create_task` (low), `complete_task` (low), `update_task` (medium)                     |
+| Reminders        | `get_reminders`                                                                                                                                       | `create_reminder` (low), `send_notification` (low, in-app to owner only)               |
+| Calendar         | `search_calendar` (Orbit finds overlaps)                                                                                                              | `create_event` (medium)                                                                |
+| Notes            | `search_notes`, `summarize_note` (AI)                                                                                                                 | `create_note` (low), `append_to_note` (medium), `add_note_tags` (low)                  |
+| Documents        | `search_documents`, `get_document` (no reference numbers), `summarize_document`, `extract_document_details` (AI)                                      | `update_document_details` (medium; descriptive fields only)                            |
+| Finance          | `get_accounts`, `get_transactions`, `get_finance_summary`, `get_spending` (any dates, categories, comparison), `get_budgets`, `get_upcoming_payments` | `add_transaction` (high; always asks; agent runs only)                                 |
+| People           | `get_person_history` (parts gated by Calendar, Notes, Finance)                                                                                        | `add_person` (low; needs no AI permission)                                             |
+| Trips            | `get_trips` (no confirmation codes; budgets only with Finance readable)                                                                               | none                                                                                   |
+| Habits, health   | `get_habit_progress`, `get_workout_history`, `get_health_summary`, `get_medications` (owner only)                                                     | `create_habit`, `log_water`, `log_weight`, `log_activity`, `log_medication_dose` (low) |
+| Shopping, places |                                                                                                                                                       | `add_shopping_item`, `add_place` (low)                                                 |
+| Saved, watchlist |                                                                                                                                                       | `save_link`, `add_watch_item` (low)                                                    |
+| Mail (read only) | `search_email` (labels chosen for Orbit, via the integrations' mail service)                                                                          | none                                                                                   |
+| The agent's own  |                                                                                                                                                       | `remember_preference`, `run_workflow` (agent runs only; both always ask)               |
 
 Agents created before these modules existed keep their saved module list until the person allows
 the new ones. No tool deletes, pays, transfers, invests, sends email or messages, shares documents, changes

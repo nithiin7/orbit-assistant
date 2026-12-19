@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
   adherenceDayState,
   adherenceSummary,
+  applyMedicationDraft,
   dayPeriod,
   dayTotals,
   EXTRA_DOSE,
@@ -254,5 +255,35 @@ describe("logging a dose", () => {
     await expect(logDoseSchema("12:00").isValid(values)).resolves.toBe(false);
     await expect(logDoseSchema(null).isValid(values)).resolves.toBe(true);
     await expect(logDoseSchema(null).isValid({ ...values, amount: "0" })).resolves.toBe(false);
+  });
+});
+
+describe("applyMedicationDraft", () => {
+  it("fills in only what the draft says", () => {
+    const values = newMedicationValues("2026-03-04", "Asia/Kolkata");
+    const filled = applyMedicationDraft(values, {
+      name: "Salbutamol",
+      strength: "",
+      unit: "puff",
+      dose_milli: 2000,
+      kind: "as_needed",
+      times: [],
+      weekdays: [],
+      max_per_day: 8,
+      stock_milli: null,
+      instructions: "",
+      end_on: null,
+      provider_name: "Local",
+      model: "m",
+      processing: "local",
+    });
+    expect(filled).toEqual({
+      ...values,
+      name: "Salbutamol",
+      unit: "puff",
+      dose: "2",
+      kind: "as_needed",
+      maxPerDay: "8",
+    });
   });
 });

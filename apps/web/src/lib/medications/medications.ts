@@ -1,6 +1,7 @@
 /** Medications in Health: labels, amounts, schedule text, and the add/edit form. */
 
 import type {
+  AiMedicationDraft,
   CreateMedicationRequest,
   LogMedicationDoseRequest,
   Medication,
@@ -311,6 +312,44 @@ export function toCreateMedicationRequest(values: MedicationFormValues): CreateM
 export function toUpdateMedicationRequest(values: MedicationFormValues): UpdateMedicationRequest {
   return toCreateMedicationRequest(values);
 }
+
+/**
+ * The form with an AI draft's fields filled in. Only what the draft says replaces what's there,
+ * so the person's own choices (time zone, reminders, start date) stay.
+ */
+export function applyMedicationDraft(
+  values: MedicationFormValues,
+  draft: AiMedicationDraft,
+): MedicationFormValues {
+  const kind = draft.kind ?? (draft.times.length > 0 ? "scheduled" : values.kind);
+  return {
+    ...values,
+    name: draft.name || values.name,
+    strength: draft.strength || values.strength,
+    unit: draft.unit ?? values.unit,
+    dose: draft.dose_milli === null ? values.dose : amountText(draft.dose_milli),
+    kind,
+    times: draft.times.length > 0 ? draft.times.map(clockTime) : values.times,
+    weekdays: draft.weekdays.length > 0 ? [...draft.weekdays] : values.weekdays,
+    maxPerDay: draft.max_per_day === null ? values.maxPerDay : String(draft.max_per_day),
+    endOn: draft.end_on ?? values.endOn,
+    trackStock: draft.stock_milli === null ? values.trackStock : true,
+    stock: draft.stock_milli === null ? values.stock : amountText(draft.stock_milli),
+    instructions: draft.instructions || values.instructions,
+  };
+}
+
+// A summary for an appointment
+
+export const VISIT_SUMMARY_DAYS = [30, 90, 180] as const;
+export const VISIT_FOCUS_MAX_LENGTH = 500;
+
+export type VisitSummaryFormValues = { days: string; focus: string };
+
+export const visitSummarySchema = object({
+  days: string().defined().oneOf(VISIT_SUMMARY_DAYS.map(String), "Choose how far back to look."),
+  focus: multiLineText(VISIT_FOCUS_MAX_LENGTH),
+});
 
 // History
 
