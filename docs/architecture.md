@@ -2092,8 +2092,11 @@ and CSV (ZIP) export.
 
 ### Limitations
 
-No universal search, dashboard widget, suggestions, or assistant tools yet; no reading
-sessions or per-day history (re-reading replaces `finished_at`); no ISBN scan or cover uploads.
+Universal search covers books (title, authors, recommended by, notes, description; opens
+`/books?book=<id>`) and highlights (passage, note, book title; open their book); optional
+dashboard widget (reading, with +10 pages or +10%, and up next). No suggestions or assistant
+tools yet; no reading sessions or per-day history (re-reading replaces `finished_at`); no ISBN
+scan or cover uploads.
 
 ## Saved links
 
