@@ -43278,6 +43278,288 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/ai/projects/review": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Review the week across projects",
+        "description": "The past week across active projects: milestones done and overdue, task progress, and\nlast activity, never addresses, folders, or links. Needs permission to read Projects.\nNothing is saved.",
+        "operationId": "review_projects_api_v1_workspaces__workspace_id__ai_projects_review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProjectsReviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The project is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/ai/projects/{project_id}/status": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Check a project with AI",
+        "description": "Where the project stands and next steps. Sends its name, status, description, tags,\nmilestones, linked tasks' titles and states, and the host's numbers; never its addresses,\nfolder, links, or code. Nothing is saved.",
+        "operationId": "check_project_api_v1_workspaces__workspace_id__ai_projects__project_id__status_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProjectStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The project is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/ai/projects/{project_id}/milestones/{milestone_id}/tasks": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Suggest tasks for a milestone",
+        "description": "Tasks that would get the milestone done, skipping ones already linked. Sends what the\nproject check does. Nothing is saved: the person adds the ones wanted.",
+        "operationId": "suggest_milestone_tasks_api_v1_workspaces__workspace_id__ai_projects__project_id__milestones__milestone_id__tasks_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "milestone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Milestone Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiMilestoneTasksResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The milestone is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/ai/projects/{project_id}/doc-draft": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Draft a project doc with AI",
+        "description": "A doc that follows a template's outline, filled from what the project check sends.\nNothing is saved: the person may keep it as a project doc.",
+        "operationId": "draft_project_doc_api_v1_workspaces__workspace_id__ai_projects__project_id__doc_draft_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiProjectDocRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProjectDocResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The project is not accessible."
+          },
+          "409": {
+            "description": "AI is off or not set up."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/ai/medications/draft": {
       "post": {
         "tags": [
@@ -43573,7 +43855,8 @@
                   "health",
                   "watchlist",
                   "people",
-                  "trips"
+                  "trips",
+                  "projects"
                 ],
                 "type": "string"
               },
@@ -48612,7 +48895,8 @@
                 "saved",
                 "watchlist",
                 "people",
-                "trips"
+                "trips",
+                "projects"
               ]
             },
             "type": "array",
@@ -48868,7 +49152,8 @@
                   "saved",
                   "watchlist",
                   "people",
-                  "trips"
+                  "trips",
+                  "projects"
                 ]
               },
               {
@@ -50317,7 +50602,8 @@
               "health",
               "watchlist",
               "people",
-              "trips"
+              "trips",
+              "projects"
             ],
             "title": "Module"
           },
@@ -50878,6 +51164,60 @@
         ],
         "title": "AiMessageResponse"
       },
+      "AiMilestoneTaskIdea": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "note"
+        ],
+        "title": "AiMilestoneTaskIdea"
+      },
+      "AiMilestoneTasksResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiMilestoneTaskIdea"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiMilestoneTasksResponse",
+        "description": "Tasks that would get a milestone done. Nothing is saved: add the ones wanted."
+      },
       "AiModelListResponse": {
         "properties": {
           "models": {
@@ -51343,6 +51683,218 @@
           "detail"
         ],
         "title": "AiPortfolioStrengthResponse"
+      },
+      "AiProjectDocRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "outline": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Outline",
+            "description": "The template's Markdown to follow."
+          },
+          "focus": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Focus",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "outline"
+        ],
+        "title": "AiProjectDocRequest"
+      },
+      "AiProjectDocResponse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "markdown": {
+            "type": "string",
+            "title": "Markdown"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "markdown",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiProjectDocResponse",
+        "description": "A doc drafted in Markdown. Nothing is saved: the person may keep it as a project doc."
+      },
+      "AiProjectReviewLine": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id",
+          "name",
+          "text"
+        ],
+        "title": "AiProjectReviewLine"
+      },
+      "AiProjectStatusPoint": {
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "good",
+              "attention"
+            ],
+            "title": "Tone"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tone",
+          "text"
+        ],
+        "title": "AiProjectStatusPoint"
+      },
+      "AiProjectStatusResponse": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/AiProjectStatusPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "next_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Next Steps"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "points",
+          "next_steps",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiProjectStatusResponse",
+        "description": "Where a project stands, what needs attention, and next steps. Nothing is saved."
+      },
+      "AiProjectsReviewResponse": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/AiProjectReviewLine"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "focus": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Focus"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "projects",
+          "focus",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiProjectsReviewResponse",
+        "description": "The past week across active projects, and where to focus. Nothing is saved."
       },
       "AiProposalResponse": {
         "properties": {
@@ -51813,7 +52365,8 @@
                 "health",
                 "watchlist",
                 "people",
-                "trips"
+                "trips",
+                "projects"
               ]
             },
             "type": "array",
@@ -78734,7 +79287,8 @@
                 "health",
                 "watchlist",
                 "people",
-                "trips"
+                "trips",
+                "projects"
               ]
             },
             "type": "array",
@@ -85474,7 +86028,8 @@
                     "saved",
                     "watchlist",
                     "people",
-                    "trips"
+                    "trips",
+                    "projects"
                   ]
                 },
                 "type": "array",
@@ -85781,7 +86336,8 @@
                     "health",
                     "watchlist",
                     "people",
-                    "trips"
+                    "trips",
+                    "projects"
                   ]
                 },
                 "type": "array",

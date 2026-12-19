@@ -2501,6 +2501,27 @@ folder), Docs (below), Milestones, and Linked (the Related list). Editors open t
 the editor, and the API never runs anything. Project queries count as summary queries, so any
 change (such as completing a linked task) refreshes progress.
 
+### AI
+
+A `projects` AI module (off by default; the agent has no project tools, so it isn't offered
+there). `services/ai/projects_assist.py` sends a project's name, status, description, tags,
+milestones (titles, due days, done or not), the titles, states, and priorities of its linked
+tasks (from the Related list), and the host's numbers (language, last push, metrics). Never its
+repository address, folder, quick links, tokens, or code. Nothing is saved.
+
+- `POST …/ai/projects/{id}/status` returns a summary, up to six `good` or `attention` points,
+  and up to three next steps. It is the Overview's "Project check" card, asked for on demand.
+- `POST …/ai/projects/{id}/milestones/{milestone}/tasks` returns up to 12 tasks, skipping
+  titles already linked. "Plan tasks with AI" in an open milestone's menu lists them ticked;
+  the kept ones are created in Tasks (due on the milestone's day) and linked to the project.
+- `POST …/ai/projects/{id}/doc-draft {title, outline, focus}` fills a doc template's Markdown
+  (sent by the web) from the project. Gaps are left as `TODO:` lines and Mermaid blocks are
+  kept. Docs → New doc → "Draft with AI" previews it, then saves it as a linked doc.
+- `POST …/ai/projects/review` reviews the past week across active projects (up to 20):
+  milestones done in the last 7 days, overdue and upcoming ones, task progress, and last
+  activity. Lines point back to projects by number, so each links to its page. It returns 422
+  without active projects, and it is the "Weekly review" card on the projects home.
+
 ### Docs and README
 
 `GET …/projects/{id}/readme` returns the README as Markdown (`services/projects/readme.py`):

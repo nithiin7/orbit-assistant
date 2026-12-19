@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
+import { aiSettings } from "@/test/briefing";
 import { hostRepository, milestone, project, projectLink } from "@/test/projects";
 import { renderSignedIn } from "@/test/session";
 
@@ -178,6 +179,34 @@ describe("ProjectsPanel", () => {
     expect(within(code).getByText("Git repositories").nextSibling).toHaveTextContent("1");
     expect(within(code).getByText("Only on this computer").nextSibling).toHaveTextContent("1");
     expect(screen.queryByRole("searchbox", { name: "Search projects" })).not.toBeInTheDocument();
+  });
+
+  it("reviews the week across projects with AI", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      ...session,
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["projects"] }),
+      [`GET ${PROJECTS}`]: json({ projects: [project()] }),
+      [`POST /api/v1/workspaces/${personal.id}/ai/projects/review`]: json({
+        summary: "A steady week.",
+        projects: [{ project_id: "p1", name: "Orbit", text: "The beta moved forward." }],
+        focus: ["Ship the beta"],
+        provider_name: "Local",
+        model: "llama3",
+        processing: "local",
+      }),
+    });
+
+    await renderSignedIn(<ProjectsPanel />);
+
+    const card = await screen.findByRole("region", { name: "Weekly review" });
+    await user.click(within(card).getByRole("button", { name: "Review my week" }));
+    expect(await within(card).findByText("A steady week.")).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "Orbit" })).toHaveAttribute(
+      "href",
+      "/projects/p1",
+    );
+    expect(within(card).getByText("Ship the beta")).toBeInTheDocument();
   });
 
   it("orders projects by name, and by the order chosen", async () => {

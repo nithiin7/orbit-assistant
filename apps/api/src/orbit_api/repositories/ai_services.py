@@ -54,6 +54,7 @@ from orbit_api.services.ai.insights import InsightService
 from orbit_api.services.ai.medications_assist import MedicationsAssistService
 from orbit_api.services.ai.models import ActionKind, ActionResult, InvalidActionError
 from orbit_api.services.ai.portfolio_review import PortfolioReviewService
+from orbit_api.services.ai.projects_assist import ProjectsAssistService
 from orbit_api.services.ai.providers import ProviderFactory
 from orbit_api.services.ai.retrieval import Retriever
 from orbit_api.services.ai.sources import SourceCatalog
@@ -124,6 +125,7 @@ class AiServices:
     finance: FinanceAssistService
     watchlist: WatchlistAssistService
     trips: TripsAssistService
+    projects: ProjectsAssistService
     medications: MedicationsAssistService
     portfolio: PortfolioReviewService
     insights: InsightService
@@ -274,6 +276,7 @@ def build_ai(
         ),
         watchlist=WatchlistAssistService(config=config),
         trips=TripsAssistService(config=config),
+        projects=ProjectsAssistService(config=config),
         medications=MedicationsAssistService(config=config),
         portfolio=PortfolioReviewService(config=config),
         insights=insights,

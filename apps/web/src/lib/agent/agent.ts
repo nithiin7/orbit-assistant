@@ -104,6 +104,8 @@ export const MODULE_LABELS: Record<AgentModule, string> = {
   saved: "Saved links",
   watchlist: "Watchlist",
   trips: "Trips",
+  // No agent tools read projects yet, so it isn't offered in AGENT_MODULES.
+  projects: "Projects",
 };
 
 export const AGENT_MODULES: readonly AgentModule[] = [

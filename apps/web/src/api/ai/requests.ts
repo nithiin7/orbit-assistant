@@ -21,10 +21,15 @@ import type {
   AiMedicationDraftRequest,
   AiMedicationReview,
   AiMedicationReviewRequest,
+  AiMilestoneTasks,
   AiModelList,
   AiPackingIdeas,
   AiPortfolioReview,
   AiPortfolioReviewRequest,
+  AiProjectDoc,
+  AiProjectDocRequest,
+  AiProjectsReview,
+  AiProjectStatus,
   AiProposal,
   AiProvider,
   AiProviderList,
@@ -293,6 +298,57 @@ export function draftBooking(
   return request<AiBookingDraft>(tripAi(workspaceId, tripId, "/booking-draft"), {
     method: "POST",
     body,
+    token,
+  });
+}
+
+function projectAi(workspaceId: string, projectId: string, path: string): string {
+  return ai(workspaceId, `/projects/${encodeURIComponent(projectId)}${path}`);
+}
+
+/** Where a project stands and next steps; nothing is saved. */
+export function checkProject(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+): Promise<AiProjectStatus> {
+  return request<AiProjectStatus>(projectAi(workspaceId, projectId, "/status"), {
+    method: "POST",
+    token,
+  });
+}
+
+/** Tasks that would get a milestone done; nothing is saved. */
+export function suggestMilestoneTasks(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  milestoneId: string,
+): Promise<AiMilestoneTasks> {
+  return request<AiMilestoneTasks>(
+    projectAi(workspaceId, projectId, `/milestones/${encodeURIComponent(milestoneId)}/tasks`),
+    { method: "POST", token },
+  );
+}
+
+/** A project doc drafted from a template's outline; nothing is saved. */
+export function draftProjectDoc(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  body: AiProjectDocRequest,
+): Promise<AiProjectDoc> {
+  return request<AiProjectDoc>(projectAi(workspaceId, projectId, "/doc-draft"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** The past week across active projects; nothing is saved. */
+export function reviewProjects(token: string, workspaceId: string): Promise<AiProjectsReview> {
+  return request<AiProjectsReview>(ai(workspaceId, "/projects/review"), {
+    method: "POST",
     token,
   });
 }
