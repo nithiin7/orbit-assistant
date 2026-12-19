@@ -3,6 +3,8 @@
 import type {
   AiAssistRequest,
   AiAssistResult,
+  AiBookingDraft,
+  AiBookingDraftRequest,
   AiCategorizeRequest,
   AiCategorizeResult,
   AiCitation,
@@ -14,17 +16,35 @@ import type {
   AiIndexStatus,
   AiInputMode,
   AiInsight,
+  AiItineraryIdeas,
+  AiItineraryRequest,
+  AiMedicationDraft,
+  AiMedicationDraftRequest,
+  AiMedicationReview,
+  AiMedicationReviewRequest,
+  AiMilestoneTasks,
   AiModel,
   AiModelList,
   AiModule,
   AiPackingIdeas,
   AiPortfolioReview,
   AiPortfolioReviewRequest,
+  AiProjectDoc,
+  AiProjectDocRequest,
+  AiProjectsReview,
+  AiProjectStatus,
   AiProposal,
   AiProvider,
   AiProviderList,
+  AiRunningCosts,
+  AiServicePlan,
   AiSettings,
+  AiTripBrief,
+  AiTripRecap,
   AiUsage,
+  AiVehicleCheck,
+  AiVisitSummary,
+  AiVisitSummaryRequest,
   AiWatchPicks,
   AiWorkoutSuggestion,
   CreateAiProviderRequest,
@@ -43,8 +63,11 @@ import {
   aiSettingsOptions,
   type AiStreamEvent,
   aiUsageOptions,
+  briefTrip,
   categorizeTransactions,
   changeAiIndex,
+  checkProject,
+  checkVehicle,
   conversationOptions,
   conversationsOptions,
   createAiProvider,
@@ -52,16 +75,27 @@ import {
   deleteAiProvider,
   deleteConversation,
   dismissInsight,
+  draftBooking,
+  draftMedication,
+  draftProjectDoc,
   estimateFood,
+  explainVehicleCosts,
   insightsOptions,
   pickWatchSuggestions,
+  planVehicleService,
+  recapTrip,
   renameConversation,
+  reviewMedications,
   reviewPortfolio,
+  reviewProjects,
   runAssist,
   streamAiMessage,
   suggestFoods,
+  suggestItinerary,
+  suggestMilestoneTasks,
   suggestPacking,
   suggestWorkout,
+  summarizeMedicationsForVisit,
   testAiProvider,
   updateAiProvider,
   updateAiSettings,
@@ -405,6 +439,109 @@ export function useSuggestPacking(workspaceId: string, tripId: string) {
   const { withToken } = useAuth();
   return useMutation<AiPackingIdeas, Error, void>({
     mutationFn: () => withToken((t) => suggestPacking(t, workspaceId, tripId)),
+  });
+}
+
+/** Trip helpers. Nothing is saved, so each result lives as long as its component. */
+export function useSuggestItinerary(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiItineraryIdeas, Error, AiItineraryRequest>({
+    mutationFn: (body) => withToken((t) => suggestItinerary(t, workspaceId, tripId, body)),
+  });
+}
+
+export function useTripBrief(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiTripBrief, Error, void>({
+    mutationFn: () => withToken((t) => briefTrip(t, workspaceId, tripId)),
+  });
+}
+
+export function useTripRecap(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiTripRecap, Error, void>({
+    mutationFn: () => withToken((t) => recapTrip(t, workspaceId, tripId)),
+  });
+}
+
+export function useDraftBooking(workspaceId: string, tripId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiBookingDraft, Error, AiBookingDraftRequest>({
+    mutationFn: (body) => withToken((t) => draftBooking(t, workspaceId, tripId, body)),
+  });
+}
+
+/** Project helpers. Nothing is saved, so each result lives as long as its component. */
+export function useCheckProject(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiProjectStatus, Error, void>({
+    mutationFn: () => withToken((t) => checkProject(t, workspaceId, projectId)),
+  });
+}
+
+export function useSuggestMilestoneTasks(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiMilestoneTasks, Error, string>({
+    mutationFn: (milestoneId) =>
+      withToken((t) => suggestMilestoneTasks(t, workspaceId, projectId, milestoneId)),
+  });
+}
+
+export function useDraftProjectDoc(workspaceId: string, projectId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiProjectDoc, Error, AiProjectDocRequest>({
+    mutationFn: (body) => withToken((t) => draftProjectDoc(t, workspaceId, projectId, body)),
+  });
+}
+
+export function useReviewProjects(workspaceId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiProjectsReview, Error, void>({
+    mutationFn: () => withToken((t) => reviewProjects(t, workspaceId)),
+  });
+}
+
+/** Garage helpers. Nothing is saved, so each result lives as long as its component. */
+export function useCheckVehicle(workspaceId: string, vehicleId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiVehicleCheck, Error, void>({
+    mutationFn: () => withToken((t) => checkVehicle(t, workspaceId, vehicleId)),
+  });
+}
+
+export function usePlanVehicleService(workspaceId: string, vehicleId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiServicePlan, Error, void>({
+    mutationFn: () => withToken((t) => planVehicleService(t, workspaceId, vehicleId)),
+  });
+}
+
+export function useVehicleCosts(workspaceId: string, vehicleId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiRunningCosts, Error, void>({
+    mutationFn: () => withToken((t) => explainVehicleCosts(t, workspaceId, vehicleId)),
+  });
+}
+
+/** Medication helpers. Nothing is saved, so each result lives as long as its component. */
+export function useDraftMedication(workspaceId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiMedicationDraft, Error, AiMedicationDraftRequest>({
+    mutationFn: (body) => withToken((t) => draftMedication(t, workspaceId, body)),
+  });
+}
+
+export function useReviewMedications(workspaceId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiMedicationReview, Error, AiMedicationReviewRequest>({
+    mutationFn: (body) => withToken((t) => reviewMedications(t, workspaceId, body)),
+  });
+}
+
+export function useMedicationVisitSummary(workspaceId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiVisitSummary, Error, AiVisitSummaryRequest>({
+    mutationFn: (body) => withToken((t) => summarizeMedicationsForVisit(t, workspaceId, body)),
   });
 }
 

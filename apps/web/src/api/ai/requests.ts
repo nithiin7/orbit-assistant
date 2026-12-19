@@ -1,6 +1,8 @@
 import type {
   AiAssistRequest,
   AiAssistResult,
+  AiBookingDraft,
+  AiBookingDraftRequest,
   AiCategorizeRequest,
   AiCategorizeResult,
   AiConnectionTest,
@@ -13,17 +15,35 @@ import type {
   AiFoodIdeasRequest,
   AiIndexStatus,
   AiInsightList,
+  AiItineraryIdeas,
+  AiItineraryRequest,
+  AiMedicationDraft,
+  AiMedicationDraftRequest,
+  AiMedicationReview,
+  AiMedicationReviewRequest,
+  AiMilestoneTasks,
   AiModelList,
   AiPackingIdeas,
   AiPortfolioReview,
   AiPortfolioReviewRequest,
+  AiProjectDoc,
+  AiProjectDocRequest,
+  AiProjectsReview,
+  AiProjectStatus,
   AiProposal,
   AiProvider,
   AiProviderList,
+  AiRunningCosts,
   AiSearchQuery,
   AiSearchResults,
+  AiServicePlan,
   AiSettings,
+  AiTripBrief,
+  AiTripRecap,
   AiUsage,
+  AiVehicleCheck,
+  AiVisitSummary,
+  AiVisitSummaryRequest,
   AiWatchPicks,
   AiWorkoutSuggestion,
   AiWorkoutSuggestionRequest,
@@ -231,6 +251,186 @@ export function suggestPacking(
 ): Promise<AiPackingIdeas> {
   return request<AiPackingIdeas>(ai(workspaceId, `/trips/${encodeURIComponent(tripId)}/packing`), {
     method: "POST",
+    token,
+  });
+}
+
+function tripAi(workspaceId: string, tripId: string, path: string): string {
+  return ai(workspaceId, `/trips/${encodeURIComponent(tripId)}${path}`);
+}
+
+/** A day-by-day plan for the trip's dates; nothing is saved. */
+export function suggestItinerary(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: AiItineraryRequest,
+): Promise<AiItineraryIdeas> {
+  return request<AiItineraryIdeas>(tripAi(workspaceId, tripId, "/itinerary"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Where the trip stands and what needs attention; nothing is saved. */
+export function briefTrip(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+): Promise<AiTripBrief> {
+  return request<AiTripBrief>(tripAi(workspaceId, tripId, "/brief"), { method: "POST", token });
+}
+
+/** A look back at a trip in Markdown; nothing is saved. */
+export function recapTrip(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+): Promise<AiTripRecap> {
+  return request<AiTripRecap>(tripAi(workspaceId, tripId, "/recap"), { method: "POST", token });
+}
+
+/** The booking form's fields read from a pasted confirmation; nothing is saved. */
+export function draftBooking(
+  token: string,
+  workspaceId: string,
+  tripId: string,
+  body: AiBookingDraftRequest,
+): Promise<AiBookingDraft> {
+  return request<AiBookingDraft>(tripAi(workspaceId, tripId, "/booking-draft"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+function projectAi(workspaceId: string, projectId: string, path: string): string {
+  return ai(workspaceId, `/projects/${encodeURIComponent(projectId)}${path}`);
+}
+
+/** Where a project stands and next steps; nothing is saved. */
+export function checkProject(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+): Promise<AiProjectStatus> {
+  return request<AiProjectStatus>(projectAi(workspaceId, projectId, "/status"), {
+    method: "POST",
+    token,
+  });
+}
+
+/** Tasks that would get a milestone done; nothing is saved. */
+export function suggestMilestoneTasks(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  milestoneId: string,
+): Promise<AiMilestoneTasks> {
+  return request<AiMilestoneTasks>(
+    projectAi(workspaceId, projectId, `/milestones/${encodeURIComponent(milestoneId)}/tasks`),
+    { method: "POST", token },
+  );
+}
+
+/** A project doc drafted from a template's outline; nothing is saved. */
+export function draftProjectDoc(
+  token: string,
+  workspaceId: string,
+  projectId: string,
+  body: AiProjectDocRequest,
+): Promise<AiProjectDoc> {
+  return request<AiProjectDoc>(projectAi(workspaceId, projectId, "/doc-draft"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** The past week across active projects; nothing is saved. */
+export function reviewProjects(token: string, workspaceId: string): Promise<AiProjectsReview> {
+  return request<AiProjectsReview>(ai(workspaceId, "/projects/review"), {
+    method: "POST",
+    token,
+  });
+}
+
+function vehicleAi(workspaceId: string, vehicleId: string, path: string): string {
+  return ai(workspaceId, `/garage/vehicles/${encodeURIComponent(vehicleId)}${path}`);
+}
+
+/** How a vehicle is doing and what to do next; nothing is saved. */
+export function checkVehicle(
+  token: string,
+  workspaceId: string,
+  vehicleId: string,
+): Promise<AiVehicleCheck> {
+  return request<AiVehicleCheck>(vehicleAi(workspaceId, vehicleId, "/check"), {
+    method: "POST",
+    token,
+  });
+}
+
+/** Upcoming maintenance for a vehicle; nothing is saved. */
+export function planVehicleService(
+  token: string,
+  workspaceId: string,
+  vehicleId: string,
+): Promise<AiServicePlan> {
+  return request<AiServicePlan>(vehicleAi(workspaceId, vehicleId, "/service-plan"), {
+    method: "POST",
+    token,
+  });
+}
+
+/** The past year's running costs, explained; nothing is saved. */
+export function explainVehicleCosts(
+  token: string,
+  workspaceId: string,
+  vehicleId: string,
+): Promise<AiRunningCosts> {
+  return request<AiRunningCosts>(vehicleAi(workspaceId, vehicleId, "/costs"), {
+    method: "POST",
+    token,
+  });
+}
+
+/** The add-medication form's fields read from plain words; nothing is saved. */
+export function draftMedication(
+  token: string,
+  workspaceId: string,
+  body: AiMedicationDraftRequest,
+): Promise<AiMedicationDraft> {
+  return request<AiMedicationDraft>(ai(workspaceId, "/medications/draft"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** A look back at how medications are being taken, from doses Orbit counted. */
+export function reviewMedications(
+  token: string,
+  workspaceId: string,
+  body: AiMedicationReviewRequest,
+): Promise<AiMedicationReview> {
+  return request<AiMedicationReview>(ai(workspaceId, "/medications/review"), {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** A factual Markdown page about medications to take to an appointment. */
+export function summarizeMedicationsForVisit(
+  token: string,
+  workspaceId: string,
+  body: AiVisitSummaryRequest,
+): Promise<AiVisitSummary> {
+  return request<AiVisitSummary>(ai(workspaceId, "/medications/visit-summary"), {
+    method: "POST",
+    body,
     token,
   });
 }

@@ -11,7 +11,8 @@ import logging
 import uuid
 from collections.abc import AsyncIterator, Generator
 from contextlib import contextmanager
-from typing import Annotated
+from datetime import date, timedelta
+from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
@@ -20,7 +21,11 @@ from pydantic import BaseModel
 from orbit_api.api.auth import CurrentUserDep, WorkspaceDep
 from orbit_api.api.dependencies import (
     AiServicesDep,
+    GarageServiceDep,
     InvestmentServiceDep,
+    MedicationServiceDep,
+    ProjectServiceDep,
+    RecordLinkServiceDep,
     TripServiceDep,
     WatchlistServiceDep,
     WorkspaceServiceDep,
@@ -31,6 +36,8 @@ from orbit_api.api.v1.watchlist import watchlist_errors
 from orbit_api.schemas.ai import (
     AiAssistRequest,
     AiAssistResponse,
+    AiBookingDraftRequest,
+    AiBookingDraftResponse,
     AiCategorizeRequest,
     AiCategorizeResponse,
     AiCitationResponse,
@@ -46,23 +53,41 @@ from orbit_api.schemas.ai import (
     AiIndexResponse,
     AiInsightListResponse,
     AiInsightResponse,
+    AiItineraryIdeasResponse,
+    AiItineraryRequest,
+    AiMedicationDraftRequest,
+    AiMedicationDraftResponse,
+    AiMedicationReviewRequest,
+    AiMedicationReviewResponse,
     AiMessageResponse,
+    AiMilestoneTasksResponse,
     AiModelListResponse,
     AiPackingIdeasResponse,
     AiPortfolioReviewRequest,
     AiPortfolioReviewResponse,
+    AiProjectDocRequest,
+    AiProjectDocResponse,
+    AiProjectsReviewResponse,
+    AiProjectStatusResponse,
     AiProposalResponse,
     AiProviderListResponse,
     AiProviderResponse,
+    AiRunningCostsResponse,
     AiSearchMatchResponse,
     AiSearchParams,
     AiSearchResponse,
+    AiServicePlanResponse,
     AiSettingsResponse,
     AiStreamDone,
     AiTimezoneParams,
+    AiTripBriefResponse,
+    AiTripRecapResponse,
     AiTurnStarted,
     AiUsageParams,
     AiUsageResponse,
+    AiVehicleCheckResponse,
+    AiVisitSummaryRequest,
+    AiVisitSummaryResponse,
     AiWatchPicksResponse,
     AiWorkoutSuggestionRequest,
     AiWorkoutSuggestionResponse,
@@ -86,6 +111,7 @@ from orbit_api.services.ai.assistant import (
 from orbit_api.services.ai.configuration import ProviderChanges, ProviderDraft, SettingsChanges
 from orbit_api.services.ai.health_assist import EmptyLibraryError
 from orbit_api.services.ai.indexing import permitted_types
+from orbit_api.services.ai.medications_assist import MedicationFacts, medication_facts
 from orbit_api.services.ai.models import (
     AiDisabledError,
     AiNotConfiguredError,
@@ -102,13 +128,24 @@ from orbit_api.services.ai.models import (
     UsageLimitReachedError,
 )
 from orbit_api.services.ai.portfolio_review import EmptyPortfolioError
+from orbit_api.services.ai.projects_assist import LinkedTask
 from orbit_api.services.ai.providers import (
     ProviderError,
     ProviderRequestError,
     UnsupportedCapabilityError,
 )
 from orbit_api.services.finance.models import AccountNotFoundError
-from orbit_api.services.trips.models import TripNotFoundError
+from orbit_api.services.garage.models import Owner as GarageOwner
+from orbit_api.services.garage.models import VehicleDetail, VehicleNotFoundError
+from orbit_api.services.garage.service import GarageService
+from orbit_api.services.links.models import RecordRef
+from orbit_api.services.links.service import RecordLinkService
+from orbit_api.services.medications.models import Owner as MedicationOwner
+from orbit_api.services.medications.service import MedicationService
+from orbit_api.services.projects.models import Project, ProjectNotFoundError
+from orbit_api.services.projects.service import ProjectService
+from orbit_api.services.trips.models import Trip, TripNotFoundError
+from orbit_api.services.trips.service import TripService
 from orbit_api.utils.changes import UNSET
 from orbit_api.utils.clock import utc_now
 
@@ -656,6 +693,442 @@ async def suggest_packing(
     with _errors():
         result = await ai.trips.packing_ideas(workspace.id, user.id, trip, packing, bookings)
     return AiPackingIdeasResponse.of(result)
+
+
+_TRIP_RESPONSES: dict[int | str, dict[str, Any]] = {
+    404: {"description": "The trip is not accessible."},
+    409: {"description": "AI is off or not set up."},
+}
+
+
+async def _trip(trips: TripService, workspace_id: uuid.UUID, trip_id: uuid.UUID) -> Trip:
+    try:
+        return await trips.get(workspace_id, trip_id)
+    except TripNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.") from None
+
+
+@router.post(
+    "/trips/{trip_id}/itinerary",
+    summary="Draft an itinerary with AI",
+    responses={**_TRIP_RESPONSES, 422: {"description": "The trip has no dates."}},
+)
+async def draft_itinerary(
+    trip_id: uuid.UUID,
+    body: AiItineraryRequest,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    trips: TripServiceDep,
+) -> AiItineraryIdeasResponse:
+    """A day-by-day plan around the trip's bookings and itinerary. Sends the trip's name, dates,
+    destinations, itinerary, and bookings (never confirmation codes, providers, notes, or
+    tickets) to the AI provider, so it needs permission to read Trips. Nothing is saved."""
+    with _errors():
+        await ai.trips.require_permission(user.id)
+    trip = await _trip(trips, workspace.id, trip_id)
+    if trip.start_on is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Set the trip's dates to plan it."
+        )
+    items = await trips.itinerary(workspace.id, trip_id)
+    bookings = await trips.bookings(workspace.id, trip_id)
+    with _errors():
+        result = await ai.trips.itinerary_ideas(
+            workspace.id, user.id, trip, items, bookings, body.pace, body.focus
+        )
+    return AiItineraryIdeasResponse.of(result)
+
+
+@router.post("/trips/{trip_id}/brief", summary="Brief me on a trip", responses=_TRIP_RESPONSES)
+async def brief_trip(
+    trip_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    trips: TripServiceDep,
+) -> AiTripBriefResponse:
+    """Where the trip stands and what needs attention, such as nights without a stay. Sends
+    what the itinerary draft does, plus packing progress, and the budget and spending by
+    category only when Finance is readable too. Nothing is saved."""
+    with _errors():
+        settings = await ai.trips.require_permission(user.id)
+    trip = await _trip(trips, workspace.id, trip_id)
+    items = await trips.itinerary(workspace.id, trip_id)
+    bookings = await trips.bookings(workspace.id, trip_id)
+    packing = await trips.packing(workspace.id, trip_id)
+    spending = (
+        await trips.spending(workspace.id, trip_id) if "finance" in settings.modules else None
+    )
+    with _errors():
+        brief = await ai.trips.brief(
+            workspace.id,
+            user.id,
+            trip,
+            items,
+            bookings,
+            packing,
+            spending,
+            local_today(user, None),
+        )
+    return AiTripBriefResponse.of(brief)
+
+
+@router.post("/trips/{trip_id}/recap", summary="Write a trip recap", responses=_TRIP_RESPONSES)
+async def recap_trip(
+    trip_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    trips: TripServiceDep,
+) -> AiTripRecapResponse:
+    """A look back at the trip in Markdown, to keep as a note. Sends what the brief does,
+    without packing. Nothing is saved."""
+    with _errors():
+        settings = await ai.trips.require_permission(user.id)
+    trip = await _trip(trips, workspace.id, trip_id)
+    items = await trips.itinerary(workspace.id, trip_id)
+    bookings = await trips.bookings(workspace.id, trip_id)
+    spending = (
+        await trips.spending(workspace.id, trip_id) if "finance" in settings.modules else None
+    )
+    with _errors():
+        recap = await ai.trips.recap(workspace.id, user.id, trip, items, bookings, spending)
+    return AiTripRecapResponse.of(recap)
+
+
+@router.post(
+    "/trips/{trip_id}/booking-draft",
+    summary="Read a booking from a pasted confirmation",
+    responses=_TRIP_RESPONSES,
+)
+async def draft_booking(
+    trip_id: uuid.UUID,
+    body: AiBookingDraftRequest,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    trips: TripServiceDep,
+) -> AiBookingDraftResponse:
+    """The booking form's fields from a pasted confirmation. Sends only that text (and the
+    trip's dates) to the AI provider, but needs permission to read Trips. Nothing is saved."""
+    with _errors():
+        await ai.trips.require_permission(user.id)
+    trip = await _trip(trips, workspace.id, trip_id)
+    with _errors():
+        booking = await ai.trips.booking_draft(workspace.id, user.id, trip, body.text)
+    return AiBookingDraftResponse.of(booking)
+
+
+# Medication helpers
+
+
+_PROJECT_RESPONSES: dict[int | str, dict[str, Any]] = {
+    404: {"description": "The project is not accessible."},
+    409: {"description": "AI is off or not set up."},
+}
+
+
+async def _project(
+    projects: ProjectService, workspace_id: uuid.UUID, project_id: uuid.UUID
+) -> Project:
+    try:
+        return await projects.get(workspace_id, project_id)
+    except ProjectNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found.") from None
+
+
+async def _linked_tasks(
+    links: RecordLinkService, workspace_id: uuid.UUID, user_id: uuid.UUID, project_id: uuid.UUID
+) -> list[LinkedTask]:
+    """The project's linked tasks, as its related list shows them."""
+    related = await links.related(workspace_id, user_id, RecordRef(kind="project", id=project_id))
+    return [
+        LinkedTask(
+            title=record.title,
+            done=record.status == "completed",
+            priority=dict(record.details).get("priority", ""),
+        )
+        for record in related
+        if record.kind == "task"
+    ]
+
+
+@router.post(
+    "/projects/review", summary="Review the week across projects", responses=_PROJECT_RESPONSES
+)
+async def review_projects(
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    projects: ProjectServiceDep,
+) -> AiProjectsReviewResponse:
+    """The past week across active projects: milestones done and overdue, task progress, and
+    last activity, never addresses, folders, or links. Needs permission to read Projects.
+    Nothing is saved."""
+    with _errors():
+        await ai.projects.require_permission(user.id)
+    active = [p for p in await projects.projects(workspace.id) if p.status == "active"]
+    if not active:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "No active projects to review.")
+    with _errors():
+        review = await ai.projects.review(workspace.id, user.id, active, local_today(user, None))
+    return AiProjectsReviewResponse.of(review)
+
+
+@router.post(
+    "/projects/{project_id}/status", summary="Check a project with AI", responses=_PROJECT_RESPONSES
+)
+async def check_project(
+    project_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    projects: ProjectServiceDep,
+    links: RecordLinkServiceDep,
+) -> AiProjectStatusResponse:
+    """Where the project stands and next steps. Sends its name, status, description, tags,
+    milestones, linked tasks' titles and states, and the host's numbers; never its addresses,
+    folder, links, or code. Nothing is saved."""
+    with _errors():
+        await ai.projects.require_permission(user.id)
+    project = await _project(projects, workspace.id, project_id)
+    tasks = await _linked_tasks(links, workspace.id, user.id, project_id)
+    with _errors():
+        check = await ai.projects.status(
+            workspace.id, user.id, project, tasks, local_today(user, None)
+        )
+    return AiProjectStatusResponse.of(check)
+
+
+@router.post(
+    "/projects/{project_id}/milestones/{milestone_id}/tasks",
+    summary="Suggest tasks for a milestone",
+    responses={**_PROJECT_RESPONSES, 404: {"description": "The milestone is not accessible."}},
+)
+async def suggest_milestone_tasks(
+    project_id: uuid.UUID,
+    milestone_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    projects: ProjectServiceDep,
+    links: RecordLinkServiceDep,
+) -> AiMilestoneTasksResponse:
+    """Tasks that would get the milestone done, skipping ones already linked. Sends what the
+    project check does. Nothing is saved: the person adds the ones wanted."""
+    with _errors():
+        await ai.projects.require_permission(user.id)
+    project = await _project(projects, workspace.id, project_id)
+    milestone = next((m for m in project.milestones if m.id == milestone_id), None)
+    if milestone is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Milestone not found.")
+    tasks = await _linked_tasks(links, workspace.id, user.id, project_id)
+    with _errors():
+        result = await ai.projects.milestone_tasks(
+            workspace.id, user.id, project, milestone, tasks, local_today(user, None)
+        )
+    return AiMilestoneTasksResponse.of(result)
+
+
+@router.post(
+    "/projects/{project_id}/doc-draft",
+    summary="Draft a project doc with AI",
+    responses=_PROJECT_RESPONSES,
+)
+async def draft_project_doc(
+    project_id: uuid.UUID,
+    body: AiProjectDocRequest,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    projects: ProjectServiceDep,
+    links: RecordLinkServiceDep,
+) -> AiProjectDocResponse:
+    """A doc that follows a template's outline, filled from what the project check sends.
+    Nothing is saved: the person may keep it as a project doc."""
+    with _errors():
+        await ai.projects.require_permission(user.id)
+    project = await _project(projects, workspace.id, project_id)
+    tasks = await _linked_tasks(links, workspace.id, user.id, project_id)
+    with _errors():
+        draft = await ai.projects.doc_draft(
+            workspace.id,
+            user.id,
+            project,
+            tasks,
+            title=body.title,
+            outline=body.outline,
+            focus=body.focus,
+            today=local_today(user, None),
+        )
+    return AiProjectDocResponse.of(draft)
+
+
+_VEHICLE_RESPONSES: dict[int | str, dict[str, Any]] = {
+    404: {"description": "The vehicle is not accessible."},
+    409: {"description": "AI is off or not set up."},
+}
+
+
+async def _vehicle(
+    garage: GarageService, workspace_id: uuid.UUID, user_id: uuid.UUID, vehicle_id: uuid.UUID
+) -> VehicleDetail:
+    """One of the person's own vehicles; another person's is not found."""
+    try:
+        return await garage.vehicle(
+            GarageOwner(workspace_id=workspace_id, user_id=user_id), vehicle_id
+        )
+    except VehicleNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Vehicle not found.") from None
+
+
+@router.post(
+    "/garage/vehicles/{vehicle_id}/check",
+    summary="Check a vehicle with AI",
+    responses=_VEHICLE_RESPONSES,
+)
+async def check_vehicle(
+    vehicle_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    garage: GarageServiceDep,
+) -> AiVehicleCheckResponse:
+    """Service, papers, and mileage at a glance, with next steps. Sends the vehicle's make,
+    model, odometer, papers' kinds and expiry, services, and fuel fills; never its
+    registration, chassis, engine, or policy numbers, notes, or documents. Nothing is saved."""
+    with _errors():
+        await ai.garage.require_permission(user.id)
+    detail = await _vehicle(garage, workspace.id, user.id, vehicle_id)
+    with _errors():
+        check = await ai.garage.check(workspace.id, user.id, detail, local_today(user, None))
+    return AiVehicleCheckResponse.of(check)
+
+
+@router.post(
+    "/garage/vehicles/{vehicle_id}/service-plan",
+    summary="Suggest a service plan with AI",
+    responses=_VEHICLE_RESPONSES,
+)
+async def plan_vehicle_service(
+    vehicle_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    garage: GarageServiceDep,
+) -> AiServicePlanResponse:
+    """Maintenance for the next two years from the vehicle's history and typical intervals.
+    Sends what the vehicle check does. Nothing is saved: the person picks reminders."""
+    with _errors():
+        await ai.garage.require_permission(user.id)
+    detail = await _vehicle(garage, workspace.id, user.id, vehicle_id)
+    with _errors():
+        plan = await ai.garage.service_plan(workspace.id, user.id, detail, local_today(user, None))
+    return AiServicePlanResponse.of(plan)
+
+
+@router.post(
+    "/garage/vehicles/{vehicle_id}/costs",
+    summary="Explain a vehicle's running costs with AI",
+    responses=_VEHICLE_RESPONSES,
+)
+async def explain_vehicle_costs(
+    vehicle_id: uuid.UUID,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    garage: GarageServiceDep,
+) -> AiRunningCostsResponse:
+    """The past year's fuel, service, and paper costs, worked out by Orbit, explained by the
+    model. Sends what the vehicle check does, plus the totals. Nothing is saved."""
+    with _errors():
+        await ai.garage.require_permission(user.id)
+    detail = await _vehicle(garage, workspace.id, user.id, vehicle_id)
+    with _errors():
+        costs = await ai.garage.running_costs(
+            workspace.id, user.id, detail, local_today(user, None)
+        )
+    return AiRunningCostsResponse.of(costs)
+
+
+@router.post("/medications/draft", summary="Read a medication from plain words")
+async def draft_medication(
+    body: AiMedicationDraftRequest, workspace: WorkspaceDep, user: CurrentUserDep, ai: AiServicesDep
+) -> AiMedicationDraftResponse:
+    """The add form's fields from a description such as "Metformin 500mg twice a day after
+    food". Sends only that text to the AI provider, but needs permission to read Health.
+    Nothing is saved."""
+    with _errors():
+        draft = await ai.medications.draft(
+            workspace.id, user.id, body.text, local_today(user, body.today)
+        )
+    return AiMedicationDraftResponse.of(draft)
+
+
+async def _medication_facts(
+    medications: MedicationService, owner: MedicationOwner, start: date, end: date
+) -> list[MedicationFacts]:
+    summaries = await medications.medications(owner)
+    if not summaries:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Add a medication first.")
+    history = await medications.history(owner, start, end)
+    return medication_facts(summaries, history.doses, start, end, utc_now())
+
+
+@router.post(
+    "/medications/review",
+    summary="Review how medications are being taken",
+    responses={422: {"description": "No medications yet."}},
+)
+async def review_medications(
+    body: AiMedicationReviewRequest,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    medications: MedicationServiceDep,
+) -> AiMedicationReviewResponse:
+    """What's going well and what slips, from doses Orbit counted over the last `days`. Sends
+    the person's current medications (names, schedules, stock), the counts, and dose notes to
+    the AI provider, so it needs permission to read Health. Nothing is saved."""
+    with _errors():
+        await ai.medications.require_permission(user.id)
+    end = local_today(user, None)
+    start = end - timedelta(days=body.days - 1)
+    owner = MedicationOwner(workspace_id=workspace.id, user_id=user.id)
+    facts = await _medication_facts(medications, owner, start, end)
+    with _errors():
+        review = await ai.medications.review(workspace.id, user.id, facts, start, end)
+    return AiMedicationReviewResponse.of(start, end, review)
+
+
+@router.post(
+    "/medications/visit-summary",
+    summary="Write a medication summary for an appointment",
+    responses={422: {"description": "No medications yet."}},
+)
+async def summarize_medications_for_visit(
+    body: AiVisitSummaryRequest,
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    medications: MedicationServiceDep,
+) -> AiVisitSummaryResponse:
+    """A factual Markdown page to show a doctor or pharmacist: current medications, how
+    they've been taken over the last `days`, as-needed use, stock, and topics to mention. Sends
+    the same as the review, plus the topics, so it needs permission to read Health. Nothing is
+    saved."""
+    with _errors():
+        await ai.medications.require_permission(user.id)
+    end = local_today(user, None)
+    start = end - timedelta(days=body.days - 1)
+    owner = MedicationOwner(workspace_id=workspace.id, user_id=user.id)
+    facts = await _medication_facts(medications, owner, start, end)
+    with _errors():
+        summary = await ai.medications.visit_summary(
+            workspace.id, user.id, facts, start, end, body.focus
+        )
+    return AiVisitSummaryResponse.of(start, end, summary)
 
 
 # Finance helpers

@@ -518,6 +518,10 @@ class BriefingTrip:
     length: int
     packing_total: int
     packing_packed: int
+    # The trip's bookings, and its nights from today on that no stay covers. Defaults keep
+    # snapshots stored before these existed readable.
+    booking_count: int = 0
+    nights_without_stay: int = 0
 
 
 @dataclass(frozen=True, slots=True)

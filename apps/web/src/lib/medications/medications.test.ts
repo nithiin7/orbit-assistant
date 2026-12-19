@@ -1,16 +1,28 @@
-import type { Medication, MedicationSummary } from "@orbit/contracts";
+import type {
+  Medication,
+  MedicationDay,
+  MedicationSlot,
+  MedicationSummary,
+} from "@orbit/contracts";
 import { describe, expect, it } from "vitest";
 
 import {
   adherenceDayState,
   adherenceSummary,
+  applyMedicationDraft,
+  dayPeriod,
+  dayTotals,
+  EXTRA_DOSE,
   formatAmount,
+  likelySlot,
+  logDoseSchema,
   medicationSchema,
   newMedicationValues,
   parseAmount,
   scheduleText,
   stockText,
   toCreateMedicationRequest,
+  toLogDoseRequest,
   toMedicationFormValues,
 } from "./medications";
 
@@ -155,5 +167,123 @@ describe("adherence", () => {
     );
     expect(clean.streak).toBe(2);
     expect(adherenceSummary([day("2026-03-01", 0, 0)], "2026-03-04").percent).toBeNull();
+  });
+});
+
+describe("the day's doses", () => {
+  const slot = (time: string, status: MedicationSlot["status"]): MedicationSlot => ({
+    medication_id: "m1",
+    scheduled_on: "2026-03-04",
+    scheduled_time: time,
+    at: `2026-03-04T${time}Z`,
+    status,
+    dose:
+      status === "taken" || status === "skipped"
+        ? {
+            id: `d-${time}`,
+            medication_id: "m1",
+            status,
+            scheduled_on: "2026-03-04",
+            scheduled_time: time,
+            taken_at: `2026-03-04T${time}Z`,
+            amount_milli: 1000,
+            note: "",
+            created_at: `2026-03-04T${time}Z`,
+          }
+        : null,
+  });
+  const plan = (slots: MedicationSlot[]): MedicationDay => ({
+    date: "2026-03-04",
+    slots,
+    as_needed: [],
+    extra_doses: [],
+  });
+
+  it("groups times into parts of the day", () => {
+    expect(dayPeriod("06:30")).toBe("morning");
+    expect(dayPeriod("12:00:00")).toBe("afternoon");
+    expect(dayPeriod("18:00")).toBe("evening");
+    expect(dayPeriod("22:15")).toBe("night");
+  });
+
+  it("totals the day and finds the next dose", () => {
+    const day = plan([
+      slot("08:00:00", "taken"),
+      slot("13:00:00", "missed"),
+      slot("18:00:00", "upcoming"),
+      slot("22:00:00", "upcoming"),
+    ]);
+    const totals = dayTotals(day);
+    expect(totals).toMatchObject({ scheduled: 4, taken: 1, missed: 1, open: 2, extra: 0 });
+    expect(totals.next?.scheduled_time).toBe("18:00:00");
+    expect(
+      dayTotals(plan([slot("09:00:00", "due"), slot("07:00:00", "upcoming")])).next,
+    ).toMatchObject({ scheduled_time: "09:00:00" });
+  });
+
+  it("guesses which dose a log answers", () => {
+    expect(likelySlot(plan([slot("08:00:00", "taken"), slot("20:00:00", "upcoming")]), "m1")).toBe(
+      "20:00:00",
+    );
+    expect(likelySlot(plan([slot("08:00:00", "missed"), slot("20:00:00", "upcoming")]), "m1")).toBe(
+      "08:00:00",
+    );
+    expect(likelySlot(plan([slot("08:00:00", "taken")]), "m1")).toBe(EXTRA_DOSE);
+  });
+});
+
+describe("logging a dose", () => {
+  const values = { medicationId: "m1", slot: EXTRA_DOSE, time: "14:30", amount: "1", note: " " };
+
+  it("reads the time on the medication's clock and leaves a usual dose to the API", () => {
+    expect(
+      toLogDoseRequest(values, "2026-03-04", { dose_milli: 1000, timezone: "Asia/Kolkata" }),
+    ).toEqual({
+      status: "taken",
+      scheduled_on: null,
+      scheduled_time: null,
+      taken_at: "2026-03-04T09:00:00.000Z",
+      amount_milli: null,
+      note: "",
+    });
+    expect(
+      toLogDoseRequest({ ...values, slot: "20:00:00", amount: "2" }, "2026-03-04", base),
+    ).toMatchObject({ scheduled_on: "2026-03-04", scheduled_time: "20:00:00", amount_milli: 2000 });
+  });
+
+  it("refuses times still to come today", async () => {
+    await expect(logDoseSchema("12:00").isValid(values)).resolves.toBe(false);
+    await expect(logDoseSchema(null).isValid(values)).resolves.toBe(true);
+    await expect(logDoseSchema(null).isValid({ ...values, amount: "0" })).resolves.toBe(false);
+  });
+});
+
+describe("applyMedicationDraft", () => {
+  it("fills in only what the draft says", () => {
+    const values = newMedicationValues("2026-03-04", "Asia/Kolkata");
+    const filled = applyMedicationDraft(values, {
+      name: "Salbutamol",
+      strength: "",
+      unit: "puff",
+      dose_milli: 2000,
+      kind: "as_needed",
+      times: [],
+      weekdays: [],
+      max_per_day: 8,
+      stock_milli: null,
+      instructions: "",
+      end_on: null,
+      provider_name: "Local",
+      model: "m",
+      processing: "local",
+    });
+    expect(filled).toEqual({
+      ...values,
+      name: "Salbutamol",
+      unit: "puff",
+      dose: "2",
+      kind: "as_needed",
+      maxPerDay: "8",
+    });
   });
 });

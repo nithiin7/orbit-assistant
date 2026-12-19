@@ -335,8 +335,9 @@ class MedicationService:
     # Reading
 
     async def day(self, owner: Owner, day: date) -> DayPlan:
-        """The scheduled doses on `day` by time, and the as-needed medications with that day's
-        doses. Archived medications only show days before they were archived."""
+        """The scheduled doses on `day` by time, the as-needed medications with that day's
+        doses, and extra doses of scheduled medications. Archived medications only show days
+        before they were archived."""
         now = self._clock()
         medications = await self._store.medications(owner, archived=False)
         medications += await self._store.medications(owner, archived=True)
@@ -368,7 +369,18 @@ class MedicationService:
             ]
             mine = [d for d in recent if d.medication_id == medication.id]
             as_needed.append((summarize(medication, mine, now), on_day))
-        return DayPlan(day=day, slots=slots, as_needed=as_needed)
+        by_id = {item.id: item for item in medications}
+        extras = sorted(
+            (
+                dose
+                for dose in doses
+                if dose.slot is None
+                and by_id[dose.medication_id].kind == "scheduled"
+                and _taken_on(by_id[dose.medication_id], dose, day)
+            ),
+            key=lambda dose: dose.taken_at,
+        )
+        return DayPlan(day=day, slots=slots, as_needed=as_needed, extras=extras)
 
     async def history(self, owner: Owner, start: date, end: date) -> History:
         """Adherence per day and every dose logged from `start` to `end` (inclusive)."""

@@ -2248,8 +2248,12 @@ skipped on restore. Universal search: name and note (status `idea` or `planned`)
 - **Briefing:** source `trips` (`services/trips/outlook.py`, pure): trips under way and starting
   within the horizon, and bookings starting today, as names, places, and dates (never codes,
   notes, or money). The dashboard greeting shows a chip ("Day 2 of Japan", "Japan in 3 days") and
-  today's bookings. The trip reminder counts as shown by the section. An AI summary sees the
-  section only with the `trips` AI module.
+  today's bookings. Each trip also carries a check, worked out without AI: its booking count
+  and its nights from today on that no stay booking covers. The greeting adds a chip for the
+  nearest trip under way or starting within a week ("Lisbon: nothing booked", "Japan: 2 nights
+  without a stay"), linking to its bookings. Snapshots stored before the check read as nothing
+  flagged. The trip reminder counts as shown by the section. An AI summary sees the section,
+  check included, only with the `trips` AI module.
 - **AI:** a `trips` AI module (off by default). The assistant routes trip questions ("trip",
   "flight", "hotel", "packing", …) to a block of trips under way, coming up (with their bookings'
   kind, title, day, time, and location), ideas, and recent past trips; budgets and spending only
@@ -2259,6 +2263,23 @@ skipped on restore. Universal search: name and note (status `idea` or `planned`)
   its booking kinds, and the list's labels, never its name, note, booking details, or budget.
   Nothing is saved: Packing's "Suggest with AI" opens the ideas ticked, and the ones kept are added
   through the bulk add.
+  The same service has four more helpers, none of which save anything:
+  - `…/itinerary` (body `pace`, `focus`) plans the trip's days around what's already planned and
+    booked. Ideas outside the trip's dates are dropped, as are repeats and ends before starts.
+    "Plan with AI" in the trip's menu (dated trips that aren't over) lists them by day, ticked;
+    the kept ones are added one by one.
+  - `…/brief` returns a summary plus "good" or "attention" points: nights without a stay, empty
+    days, packing progress, and spending against the budget (only with `finance`). It is the
+    Overview's "Trip check" card, asked for on demand.
+  - `…/recap` writes a Markdown look back at a trip. Past trips' card offers "Write a recap",
+    which can be copied or saved as a note.
+  - `…/booking-draft` (body `text`, up to 6000 characters) reads a pasted confirmation into a
+    booking's kind, title, provider, reference, dates, times, and location. A new booking's
+    "Paste a confirmation" box fills the form, and the person saves it.
+
+  The model sees the trip's name, dates, destinations, itinerary, and bookings' kind, title,
+  times, and location. It never sees booking references, providers, or notes, except in the
+  pasted text the person sends on purpose.
 
 ### Limitations
 
@@ -2484,6 +2505,27 @@ folder), Docs (below), Milestones, and Linked (the Related list). Editors open t
 the editor, and the API never runs anything. Project queries count as summary queries, so any
 change (such as completing a linked task) refreshes progress.
 
+### AI
+
+A `projects` AI module (off by default; the agent has no project tools, so it isn't offered
+there). `services/ai/projects_assist.py` sends a project's name, status, description, tags,
+milestones (titles, due days, done or not), the titles, states, and priorities of its linked
+tasks (from the Related list), and the host's numbers (language, last push, metrics). Never its
+repository address, folder, quick links, tokens, or code. Nothing is saved.
+
+- `POST …/ai/projects/{id}/status` returns a summary, up to six `good` or `attention` points,
+  and up to three next steps. It is the Overview's "Project check" card, asked for on demand.
+- `POST …/ai/projects/{id}/milestones/{milestone}/tasks` returns up to 12 tasks, skipping
+  titles already linked. "Plan tasks with AI" in an open milestone's menu lists them ticked;
+  the kept ones are created in Tasks (due on the milestone's day) and linked to the project.
+- `POST …/ai/projects/{id}/doc-draft {title, outline, focus}` fills a doc template's Markdown
+  (sent by the web) from the project. Gaps are left as `TODO:` lines and Mermaid blocks are
+  kept. Docs → New doc → "Draft with AI" previews it, then saves it as a linked doc.
+- `POST …/ai/projects/review` reviews the past week across active projects (up to 20):
+  milestones done in the last 7 days, overdue and upcoming ones, task progress, and last
+  activity. Lines point back to projects by number, so each links to its page. It returns 422
+  without active projects, and it is the "Weekly review" card on the projects home.
+
 ### Docs and README
 
 `GET …/projects/{id}/readme` returns the README as Markdown (`services/projects/readme.py`):
@@ -2585,9 +2627,33 @@ chassis and engine numbers are never searched.
 
 ### Privacy and limitations
 
-No lookups by plate or chassis number (no government or insurer feeds), and garage data is
-never sent to an AI provider. No agent tools, briefing source, or dashboard widget yet; no
-loan or EMI tracking for a vehicle (use Finance).
+No lookups by plate or chassis number (no government or insurer feeds). Garage data reaches an
+AI provider only with the `garage` AI module (below). No briefing source or dashboard widget
+yet; no loan or EMI tracking for a vehicle (use Finance).
+
+### AI
+
+A `garage` AI module, off by default. `services/ai/garage_assist.py` sends a vehicle's make,
+model, variant, year, body style, fuel, odometer, papers' kinds and expiry, services (days,
+readings, work done, costs, next due), fuel fills, and Orbit's mileage. Never its registration,
+chassis, engine, or policy numbers, notes, or documents. Nothing is saved. Every endpoint is
+the owner's alone, like the garage itself.
+
+- `POST …/ai/garage/vehicles/{id}/check` returns a summary, points, and next steps: the
+  Overview's "Vehicle check" card.
+- `POST …/ai/garage/vehicles/{id}/service-plan` returns up to 8 maintenance items due within
+  two years, soonest first, each with a day and an optional reading. "Plan maintenance" lists
+  them ticked; the kept ones become ordinary reminders ("Swift: Oil change") on their day at
+  the vehicle's reminder time.
+- `POST …/ai/garage/vehicles/{id}/costs`: Orbit adds up the past year's fuel, service, and
+  paper costs in the vehicle's currency (entries in other currencies are left out), the
+  distance driven from readings, and the cost per km. The model only explains them in the
+  "Running costs" card.
+- **Assistant and agent:** the assistant routes vehicle questions ("car", "bike", "fuel",
+  "mileage", "service", …) to a Garage block of the person's own vehicles, and the agent's
+  `get_garage` reads the same block. `log_fuel` (migration `0068`) logs a fill-up the person
+  states. It names the vehicle, or uses their only one, and gives a quantity in the vehicle's
+  usual unit (kg for CNG, kWh for electric) and a cost in major units.
 
 ## Achievements and the XP store
 
@@ -2796,16 +2862,34 @@ backed up with Health (`fitness`).
   stock adds "Running low: refill soon." It opens `/health?view=medications`.
 - **API** under `/api/v1/workspaces/{workspace_id}/medications`: list (`?archived=`), create,
   get, patch (`archived`), delete, `/{id}/refill`, `/{id}/doses` (log), `/{id}/doses/{dose}`
-  (undo), `/day?date=` (scheduled slots by time, plus as-needed doses that day) and
+  (undo), `/day?date=` (scheduled slots by time, as-needed doses that day, and
+  `extra_doses`: doses of scheduled medications logged without a slot) and
   `/history?start=&end=` (per-day scheduled, taken, skipped, missed, ≤ 366 days, and the doses).
-- **Web**: Health → Medications (`?view=medications`): the day's doses by time with Taken, Skip,
-  and Undo, as-needed medications with "Log a dose" against their daily guide, and the
-  medications with schedule, stock, and a Refill soon badge; a menu edits, refills, stops, or
-  deletes (confirmed).
+- **Web**: Health → Medications (`?view=medications`): a summary card (doses taken ring, the
+  next dose, refill shortcuts for low stock), the day's doses grouped by part of the day
+  (morning, afternoon, evening, night) with Taken (or "Take early"), Skip, and Undo, extra doses
+  in line, as-needed medications with "Log a dose" against their daily guide, and the
+  medications with schedule, a stock bar, the next dose, and a Refill soon badge; a menu logs a
+  dose, edits, refills, stops, or deletes (confirmed). **Log a dose** (any day, any medication)
+  asks the time taken (not in the future), the amount, and a note; for a scheduled medication it
+  counts as one of the day's open doses (the due or missed one, else the next, by default) or
+  as an extra dose (`dayTotals`, `likelySlot`, `toLogDoseRequest` in `lib/medications`).
   "Last 30 days" shows taken % (taken over taken, skipped, and missed; today's doses still to
   come don't count), days in a row with every dose taken (empty days are passed over, today
   doesn't break it), missed and skipped counts, and a cell per day (`adherenceSummary` in
   `lib/medications`). As-needed doses aren't part of adherence.
+- **AI** (needs Health readable in Settings → AI; `services/ai/medications_assist.py`, routes
+  under `/ai/medications/`). A log, never advice: prompts forbid dosing guidance, interaction
+  checks, and suggestions to start, stop, or change a medicine. Nothing is saved without the
+  person. **Describe it** in the add dialog (`/draft`) sends only the typed text and fills the
+  form (`applyMedicationDraft`). **Review with AI** on "Last 30 days" (`/review`) and **Visit
+  summary** (`/visit-summary`, Markdown the person can copy or keep as a note) send current
+  medications' names, schedules, stock, dose notes, and the counts Orbit makes
+  (`medication_facts`: taken, skipped, missed, over an hour late, missed by time and weekday,
+  extra and as-needed doses); never another member's. The assistant reads medications and
+  today's doses for medication words (`MEDICATION_TERMS`), and "I took my …" proposes
+  `log_medication_dose` (migration `0067`): it names the medication, and without a time answers
+  the day's open due or missed dose, else logs an extra dose; it always asks first.
 
 ### Health limitations
 
@@ -3456,7 +3540,7 @@ days. Dismissal key includes the period. No notifications.
    `create_reminder`, `create_event`, `create_note`, `append_to_note`, `add_note_tags`,
    `update_document_details`, and the capture kinds `add_shopping_item`, `create_habit`,
    `log_water`, `log_weight`, `log_activity`, `add_transaction`, `add_place`, `save_link`,
-   `add_watch_item`, `add_person`), ≤ 8 per answer, validated by the module's request schema
+   `add_watch_item`, `add_person`, `log_medication_dose`, `log_fuel`), ≤ 8 per answer, validated by the module's request schema
    (`api/ai_actions.py`). Capture kinds in habits, health, finance, and watchlist are offered only
    while the AI layer may read that module.
 3. Stored `pending`; proposals made while reading records are flagged.
@@ -3900,21 +3984,22 @@ Each tool declares name, description, input schema (Pydantic, `extra="forbid"`),
 idempotency, always-asks, whether it sends record content to the AI provider, and workflow use.
 `GET …/agent/tools` lists them with current decisions.
 
-| Module           | Read                                                                                                                                                  | Write (risk)                                                             |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Tasks            | `search_tasks`                                                                                                                                        | `create_task` (low), `complete_task` (low), `update_task` (medium)       |
-| Reminders        | `get_reminders`                                                                                                                                       | `create_reminder` (low), `send_notification` (low, in-app to owner only) |
-| Calendar         | `search_calendar` (Orbit finds overlaps)                                                                                                              | `create_event` (medium)                                                  |
-| Notes            | `search_notes`, `summarize_note` (AI)                                                                                                                 | `create_note` (low), `append_to_note` (medium), `add_note_tags` (low)    |
-| Documents        | `search_documents`, `get_document` (no reference numbers), `summarize_document`, `extract_document_details` (AI)                                      | `update_document_details` (medium; descriptive fields only)              |
-| Finance          | `get_accounts`, `get_transactions`, `get_finance_summary`, `get_spending` (any dates, categories, comparison), `get_budgets`, `get_upcoming_payments` | `add_transaction` (high; always asks; agent runs only)                   |
-| People           | `get_person_history` (parts gated by Calendar, Notes, Finance)                                                                                        | `add_person` (low; needs no AI permission)                               |
-| Trips            | `get_trips` (no confirmation codes; budgets only with Finance readable)                                                                               | none                                                                     |
-| Habits, health   | `get_habit_progress`, `get_workout_history`, `get_health_summary` (owner only)                                                                        | `create_habit`, `log_water`, `log_weight`, `log_activity` (low)          |
-| Shopping, places |                                                                                                                                                       | `add_shopping_item`, `add_place` (low)                                   |
-| Saved, watchlist |                                                                                                                                                       | `save_link`, `add_watch_item` (low)                                      |
-| Mail (read only) | `search_email` (labels chosen for Orbit, via the integrations' mail service)                                                                          | none                                                                     |
-| The agent's own  |                                                                                                                                                       | `remember_preference`, `run_workflow` (agent runs only; both always ask) |
+| Module           | Read                                                                                                                                                  | Write (risk)                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Tasks            | `search_tasks`                                                                                                                                        | `create_task` (low), `complete_task` (low), `update_task` (medium)                     |
+| Reminders        | `get_reminders`                                                                                                                                       | `create_reminder` (low), `send_notification` (low, in-app to owner only)               |
+| Calendar         | `search_calendar` (Orbit finds overlaps)                                                                                                              | `create_event` (medium)                                                                |
+| Notes            | `search_notes`, `summarize_note` (AI)                                                                                                                 | `create_note` (low), `append_to_note` (medium), `add_note_tags` (low)                  |
+| Documents        | `search_documents`, `get_document` (no reference numbers), `summarize_document`, `extract_document_details` (AI)                                      | `update_document_details` (medium; descriptive fields only)                            |
+| Finance          | `get_accounts`, `get_transactions`, `get_finance_summary`, `get_spending` (any dates, categories, comparison), `get_budgets`, `get_upcoming_payments` | `add_transaction` (high; always asks; agent runs only)                                 |
+| People           | `get_person_history` (parts gated by Calendar, Notes, Finance)                                                                                        | `add_person` (low; needs no AI permission)                                             |
+| Garage           | `get_garage` (owner only; no registration, chassis, or policy numbers)                                                                                | `log_fuel` (low)                                                                       |
+| Trips            | `get_trips` (no confirmation codes; budgets only with Finance readable)                                                                               | none                                                                                   |
+| Habits, health   | `get_habit_progress`, `get_workout_history`, `get_health_summary`, `get_medications` (owner only)                                                     | `create_habit`, `log_water`, `log_weight`, `log_activity`, `log_medication_dose` (low) |
+| Shopping, places |                                                                                                                                                       | `add_shopping_item`, `add_place` (low)                                                 |
+| Saved, watchlist |                                                                                                                                                       | `save_link`, `add_watch_item` (low)                                                    |
+| Mail (read only) | `search_email` (labels chosen for Orbit, via the integrations' mail service)                                                                          | none                                                                                   |
+| The agent's own  |                                                                                                                                                       | `remember_preference`, `run_workflow` (agent runs only; both always ask)               |
 
 Agents created before these modules existed keep their saved module list until the person allows
 the new ones. No tool deletes, pays, transfers, invests, sends email or messages, shares documents, changes

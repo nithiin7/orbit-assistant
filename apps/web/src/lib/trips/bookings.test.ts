@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { booking, trip } from "@/test/trips";
 
 import {
+  applyBookingDraft,
   bookingRequestOf,
   bookingsByDay,
   bookingSchema,
@@ -116,5 +117,43 @@ describe("tripDatesBetween", () => {
       href: "/trips/t1?view=bookings",
     });
     expect(flight?.title).toMatch(/^Flight .+: AI 302 to Tokyo \(Japan\)$/);
+  });
+});
+
+describe("applyBookingDraft", () => {
+  it("fills the form from a draft and keeps the note and ticket", () => {
+    const values = {
+      ...newBookingValues("stay", "2099-04-01"),
+      note: "Late check-in",
+      documentId: "d1",
+    };
+    expect(
+      applyBookingDraft(values, {
+        kind: "flight",
+        title: "BLR to NRT",
+        provider: "ANA",
+        reference: "XY7Q2Z",
+        starts_on: "2099-04-02",
+        start_time: "08:30:00",
+        ends_on: null,
+        end_time: null,
+        location: "",
+        provider_name: "Local",
+        model: "llama3",
+        processing: "local",
+      }),
+    ).toEqual({
+      kind: "flight",
+      title: "BLR to NRT",
+      startsOn: "2099-04-02",
+      startTime: "08:30",
+      endsOn: "",
+      endTime: "",
+      provider: "ANA",
+      reference: "XY7Q2Z",
+      location: "",
+      note: "Late check-in",
+      documentId: "d1",
+    });
   });
 });

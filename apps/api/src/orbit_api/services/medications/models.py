@@ -1,7 +1,7 @@
 """Medication types: a person's medications, their dose times, and the doses they log."""
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from typing import Literal
 
@@ -182,6 +182,8 @@ class DayPlan:
     day: date
     slots: list[DaySlot]
     as_needed: list[tuple[MedicationSummary, list[Dose]]]
+    # Doses of scheduled medications taken off their schedule that day, by time.
+    extras: list[Dose] = field(default_factory=list[Dose])
 
 
 @dataclass(frozen=True, slots=True)

@@ -2,7 +2,7 @@
 one is stored."""
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Annotated, Self
 
 from pydantic import (
@@ -27,12 +27,22 @@ from orbit_api.services.ai.finance_assist import (
     CategorizeResult,
     SuggestionSource,
 )
+from orbit_api.services.ai.garage_assist import PointTone as GaragePointTone
+from orbit_api.services.ai.garage_assist import RunningCosts, ServicePlan, VehicleCheck
 from orbit_api.services.ai.health_assist import (
     FoodDraftSuggestion,
     FoodEstimate,
     FoodIdeas,
     Provenance,
     WorkoutIdea,
+)
+from orbit_api.services.ai.medications_assist import (
+    MAX_DRAFT_TEXT,
+    MAX_FOCUS,
+    AdherenceReview,
+    MedicationDraftSuggestion,
+    PointTone,
+    VisitSummary,
 )
 from orbit_api.services.ai.models import (
     ActionKind,
@@ -66,14 +76,36 @@ from orbit_api.services.ai.portfolio_review import (
     Priority,
     Verdict,
 )
+from orbit_api.services.ai.projects_assist import (
+    MAX_DOC_TITLE,
+    MAX_OUTLINE,
+    DocDraft,
+    MilestoneTasks,
+    ProjectsReview,
+    ProjectStatusCheck,
+)
+from orbit_api.services.ai.projects_assist import MAX_FOCUS as PROJECT_MAX_FOCUS
+from orbit_api.services.ai.projects_assist import PointTone as ProjectPointTone
 from orbit_api.services.ai.providers import KIND_CAPABILITIES, base_url_of, processing_of
-from orbit_api.services.ai.trips_assist import PackingIdeas
+from orbit_api.services.ai.trips_assist import MAX_FOCUS as TRIP_MAX_FOCUS
+from orbit_api.services.ai.trips_assist import MAX_PASTE as TRIP_MAX_PASTE
+from orbit_api.services.ai.trips_assist import (
+    BookingSuggestion,
+    ItineraryIdeas,
+    Pace,
+    PackingIdeas,
+    TripBrief,
+    TripRecap,
+)
+from orbit_api.services.ai.trips_assist import PointTone as TripPointTone
 from orbit_api.services.ai.watchlist_assist import WatchPicks
 from orbit_api.services.finance.money import MAX_AMOUNT, Currency
 from orbit_api.services.fitness.models import TemplateCategory
 from orbit_api.services.investments.models import HoldingKind
+from orbit_api.services.medications.models import DoseUnit, MedicationKind
+from orbit_api.services.reminders.recurrence import Weekday
 from orbit_api.services.statements.parsing import Direction
-from orbit_api.services.trips.models import PackingCategory
+from orbit_api.services.trips.models import BookingKind, PackingCategory
 
 ModelName = Annotated[
     str,
@@ -838,6 +870,476 @@ class AiPackingIdeasResponse(BaseModel):
                 )
                 for idea in result.ideas
             ],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiItineraryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pace: Pace = "balanced"
+    focus: str = Field(
+        default="", max_length=TRIP_MAX_FOCUS, description="What the person wants from the trip."
+    )
+
+
+class AiItineraryIdeaResponse(BaseModel):
+    day: date
+    start_time: time | None
+    end_time: time | None
+    title: str
+    location: str
+    note: str
+
+
+class AiItineraryIdeasResponse(BaseModel):
+    """A day-by-day plan for the trip's days, by day and time. Nothing is saved: add the ones
+    wanted to the itinerary."""
+
+    items: list[AiItineraryIdeaResponse]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, result: ItineraryIdeas) -> "AiItineraryIdeasResponse":
+        p = result.provenance
+        return cls(
+            items=[
+                AiItineraryIdeaResponse(
+                    day=idea.day,
+                    start_time=idea.start_time,
+                    end_time=idea.end_time,
+                    title=idea.title,
+                    location=idea.location,
+                    note=idea.note,
+                )
+                for idea in result.items
+            ],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiTripBriefPoint(BaseModel):
+    tone: TripPointTone
+    text: str
+
+
+class AiTripBriefResponse(BaseModel):
+    """Where the trip stands and what needs attention. Nothing is saved."""
+
+    summary: str
+    points: list[AiTripBriefPoint]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, brief: TripBrief) -> "AiTripBriefResponse":
+        p = brief.provenance
+        return cls(
+            summary=brief.summary,
+            points=[AiTripBriefPoint(tone=x.tone, text=x.text) for x in brief.points],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiTripRecapResponse(BaseModel):
+    """A look back at the trip in Markdown. Nothing is saved: the person may keep it as a
+    note."""
+
+    title: str
+    markdown: str
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, recap: TripRecap) -> "AiTripRecapResponse":
+        p = recap.provenance
+        return cls(
+            title=recap.title,
+            markdown=recap.markdown,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiBookingDraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=TRIP_MAX_PASTE)
+
+
+class AiBookingDraftResponse(BaseModel):
+    """A booking read from a pasted confirmation. Nothing is saved: the person checks the form
+    and saves it."""
+
+    kind: BookingKind
+    title: str
+    provider: str
+    reference: str
+    starts_on: date
+    start_time: time | None
+    ends_on: date | None
+    end_time: time | None
+    location: str
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, booking: BookingSuggestion) -> "AiBookingDraftResponse":
+        p = booking.provenance
+        return cls(
+            kind=booking.kind,
+            title=booking.title,
+            provider=booking.provider,
+            reference=booking.reference,
+            starts_on=booking.starts_on,
+            start_time=booking.start_time,
+            ends_on=booking.ends_on,
+            end_time=booking.end_time,
+            location=booking.location,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiProjectStatusPoint(BaseModel):
+    tone: ProjectPointTone
+    text: str
+
+
+class AiProjectStatusResponse(BaseModel):
+    """Where a project stands, what needs attention, and next steps. Nothing is saved."""
+
+    summary: str
+    points: list[AiProjectStatusPoint]
+    next_steps: list[str]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, check: ProjectStatusCheck) -> "AiProjectStatusResponse":
+        p = check.provenance
+        return cls(
+            summary=check.summary,
+            points=[AiProjectStatusPoint(tone=x.tone, text=x.text) for x in check.points],
+            next_steps=check.next_steps,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiMilestoneTaskIdea(BaseModel):
+    title: str
+    note: str
+
+
+class AiMilestoneTasksResponse(BaseModel):
+    """Tasks that would get a milestone done. Nothing is saved: add the ones wanted."""
+
+    items: list[AiMilestoneTaskIdea]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, result: MilestoneTasks) -> "AiMilestoneTasksResponse":
+        p = result.provenance
+        return cls(
+            items=[AiMilestoneTaskIdea(title=x.title, note=x.note) for x in result.items],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiProjectDocRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=MAX_DOC_TITLE)
+    outline: str = Field(
+        min_length=1, max_length=MAX_OUTLINE, description="The template's Markdown to follow."
+    )
+    focus: str = Field(default="", max_length=PROJECT_MAX_FOCUS)
+
+
+class AiProjectDocResponse(BaseModel):
+    """A doc drafted in Markdown. Nothing is saved: the person may keep it as a project doc."""
+
+    title: str
+    markdown: str
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, draft: DocDraft) -> "AiProjectDocResponse":
+        p = draft.provenance
+        return cls(
+            title=draft.title,
+            markdown=draft.markdown,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiProjectReviewLine(BaseModel):
+    project_id: uuid.UUID
+    name: str
+    text: str
+
+
+class AiProjectsReviewResponse(BaseModel):
+    """The past week across active projects, and where to focus. Nothing is saved."""
+
+    summary: str
+    projects: list[AiProjectReviewLine]
+    focus: list[str]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, review: ProjectsReview) -> "AiProjectsReviewResponse":
+        p = review.provenance
+        return cls(
+            summary=review.summary,
+            projects=[
+                AiProjectReviewLine(project_id=x.project_id, name=x.name, text=x.text)
+                for x in review.projects
+            ],
+            focus=review.focus,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiVehiclePoint(BaseModel):
+    tone: GaragePointTone
+    text: str
+
+
+class AiVehicleCheckResponse(BaseModel):
+    """How a vehicle is doing and what to do next. Nothing is saved."""
+
+    summary: str
+    points: list[AiVehiclePoint]
+    next_steps: list[str]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, check: VehicleCheck) -> "AiVehicleCheckResponse":
+        p = check.provenance
+        return cls(
+            summary=check.summary,
+            points=[AiVehiclePoint(tone=x.tone, text=x.text) for x in check.points],
+            next_steps=check.next_steps,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiServicePlanItem(BaseModel):
+    title: str
+    due_on: date
+    due_km: int | None
+    reason: str
+
+
+class AiServicePlanResponse(BaseModel):
+    """Upcoming maintenance, soonest first. Nothing is saved: the person picks which become
+    reminders."""
+
+    items: list[AiServicePlanItem]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, plan: ServicePlan) -> "AiServicePlanResponse":
+        p = plan.provenance
+        return cls(
+            items=[
+                AiServicePlanItem(title=x.title, due_on=x.due_on, due_km=x.due_km, reason=x.reason)
+                for x in plan.items
+            ],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiRunningCostsResponse(BaseModel):
+    """The past year's running costs, worked out by Orbit in minor units of `currency`, and
+    explained by the model. Nothing is saved."""
+
+    currency: Currency
+    start: date
+    end: date
+    fuel: int
+    service: int
+    papers: int
+    total: int
+    distance_km: int | None
+    per_km: int | None
+    summary: str
+    points: list[AiVehiclePoint]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, costs: RunningCosts) -> "AiRunningCostsResponse":
+        t, p = costs.totals, costs.provenance
+        return cls(
+            currency=t.currency,
+            start=t.start,
+            end=t.end,
+            fuel=t.fuel,
+            service=t.service,
+            papers=t.papers,
+            total=t.total,
+            distance_km=t.distance_km,
+            per_km=t.per_km,
+            summary=costs.summary,
+            points=[AiVehiclePoint(tone=x.tone, text=x.text) for x in costs.points],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiMedicationDraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=MAX_DRAFT_TEXT)
+    today: date | None = Field(default=None, description="Today in the user's zone if omitted.")
+
+
+class AiMedicationDraftResponse(BaseModel):
+    """The add form's fields read from the person's words; empty where they didn't say.
+    Nothing is saved: the person checks the form and adds it."""
+
+    name: str
+    strength: str
+    unit: DoseUnit | None
+    dose_milli: int | None
+    kind: MedicationKind | None
+    times: list[time]
+    weekdays: list[Weekday]
+    max_per_day: int | None
+    stock_milli: int | None
+    instructions: str
+    end_on: date | None
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, draft: MedicationDraftSuggestion) -> "AiMedicationDraftResponse":
+        p = draft.provenance
+        return cls(
+            name=draft.name,
+            strength=draft.strength,
+            unit=draft.unit,
+            dose_milli=draft.dose_milli,
+            kind=draft.kind,
+            times=draft.times,
+            weekdays=draft.weekdays,
+            max_per_day=draft.max_per_day,
+            stock_milli=draft.stock_milli,
+            instructions=draft.instructions,
+            end_on=draft.end_on,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiMedicationReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: int = Field(default=30, ge=7, le=90, description="How far back to look.")
+
+
+class AiMedicationReviewPoint(BaseModel):
+    tone: PointTone
+    text: str
+
+
+class AiMedicationReviewResponse(BaseModel):
+    """A look back at how the person takes their medications, from doses Orbit counted.
+    Nothing is saved."""
+
+    start: date
+    end: date
+    summary: str
+    points: list[AiMedicationReviewPoint]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, start: date, end: date, review: AdherenceReview) -> "AiMedicationReviewResponse":
+        p = review.provenance
+        return cls(
+            start=start,
+            end=end,
+            summary=review.summary,
+            points=[AiMedicationReviewPoint(tone=x.tone, text=x.text) for x in review.points],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiVisitSummaryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: int = Field(default=30, ge=7, le=180, description="How far back to look.")
+    focus: str = Field(
+        default="", max_length=MAX_FOCUS, description="Topics the person wants to mention."
+    )
+
+
+class AiVisitSummaryResponse(BaseModel):
+    """A factual Markdown page about the person's medications to take to an appointment.
+    Nothing is saved: the person may keep it as a note."""
+
+    start: date
+    end: date
+    title: str
+    markdown: str
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, start: date, end: date, summary: VisitSummary) -> "AiVisitSummaryResponse":
+        p = summary.provenance
+        return cls(
+            start=start,
+            end=end,
+            title=summary.title,
+            markdown=summary.markdown,
             provider_name=p.provider_name,
             model=p.model,
             processing=_processing(p),

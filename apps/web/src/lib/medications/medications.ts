@@ -1,10 +1,14 @@
 /** Medications in Health: labels, amounts, schedule text, and the add/edit form. */
 
 import type {
+  AiMedicationDraft,
   CreateMedicationRequest,
+  LogMedicationDoseRequest,
   Medication,
   MedicationAdherenceDay,
+  MedicationDay,
   MedicationKind,
+  MedicationSlot,
   MedicationSlotStatus,
   MedicationSummary,
   MedicationUnit,
@@ -15,6 +19,7 @@ import { array, boolean, mixed, object, string } from "yup";
 
 import { WEEKDAYS } from "@/lib/reminders";
 import { type Option } from "@/utils/common";
+import { zonedTimeToInstant } from "@/utils/time-zones";
 import { multiLineText, singleLineText } from "@/utils/validation";
 
 // Limits, as the API applies them.
@@ -22,6 +27,7 @@ export const NAME_MAX_LENGTH = 120;
 export const STRENGTH_MAX_LENGTH = 60;
 export const INSTRUCTIONS_MAX_LENGTH = 500;
 export const NOTES_MAX_LENGTH = 2000;
+export const DOSE_NOTE_MAX_LENGTH = 500;
 export const MAX_TIMES = 8;
 export const MAX_PER_DAY = 24;
 export const MAX_REFILL_DAYS = 90;
@@ -307,6 +313,44 @@ export function toUpdateMedicationRequest(values: MedicationFormValues): UpdateM
   return toCreateMedicationRequest(values);
 }
 
+/**
+ * The form with an AI draft's fields filled in. Only what the draft says replaces what's there,
+ * so the person's own choices (time zone, reminders, start date) stay.
+ */
+export function applyMedicationDraft(
+  values: MedicationFormValues,
+  draft: AiMedicationDraft,
+): MedicationFormValues {
+  const kind = draft.kind ?? (draft.times.length > 0 ? "scheduled" : values.kind);
+  return {
+    ...values,
+    name: draft.name || values.name,
+    strength: draft.strength || values.strength,
+    unit: draft.unit ?? values.unit,
+    dose: draft.dose_milli === null ? values.dose : amountText(draft.dose_milli),
+    kind,
+    times: draft.times.length > 0 ? draft.times.map(clockTime) : values.times,
+    weekdays: draft.weekdays.length > 0 ? [...draft.weekdays] : values.weekdays,
+    maxPerDay: draft.max_per_day === null ? values.maxPerDay : String(draft.max_per_day),
+    endOn: draft.end_on ?? values.endOn,
+    trackStock: draft.stock_milli === null ? values.trackStock : true,
+    stock: draft.stock_milli === null ? values.stock : amountText(draft.stock_milli),
+    instructions: draft.instructions || values.instructions,
+  };
+}
+
+// A summary for an appointment
+
+export const VISIT_SUMMARY_DAYS = [30, 90, 180] as const;
+export const VISIT_FOCUS_MAX_LENGTH = 500;
+
+export type VisitSummaryFormValues = { days: string; focus: string };
+
+export const visitSummarySchema = object({
+  days: string().defined().oneOf(VISIT_SUMMARY_DAYS.map(String), "Choose how far back to look."),
+  focus: multiLineText(VISIT_FOCUS_MAX_LENGTH),
+});
+
 // History
 
 export type AdherenceDayState = "none" | "all" | "partial" | "missed" | "pending";
@@ -360,5 +404,124 @@ export function adherenceSummary(
     skipped,
     missed,
     streak,
+  };
+}
+
+// The day's doses
+
+export type DayPeriod = "morning" | "afternoon" | "evening" | "night";
+
+export const DAY_PERIODS: readonly { id: DayPeriod; label: string }[] = [
+  { id: "morning", label: "Morning" },
+  { id: "afternoon", label: "Afternoon" },
+  { id: "evening", label: "Evening" },
+  { id: "night", label: "Night" },
+];
+
+/** The part of the day a `HH:MM` (or `HH:MM:SS`) time falls in: before noon is morning. */
+export function dayPeriod(time: string): DayPeriod {
+  const hour = Number(time.slice(0, 2));
+  if (hour < 12) return "morning";
+  if (hour < 17) return "afternoon";
+  if (hour < 21) return "evening";
+  return "night";
+}
+
+export type DayTotals = {
+  scheduled: number;
+  taken: number;
+  skipped: number;
+  missed: number;
+  /** Scheduled doses not logged yet: due now or later today. */
+  open: number;
+  /** Doses taken off the schedule: extra doses and as-needed ones. */
+  extra: number;
+  /** The dose to take next: the earliest one due, else the earliest still to come. */
+  next: MedicationSlot | null;
+};
+
+export function dayTotals(day: MedicationDay): DayTotals {
+  const count = (status: MedicationSlotStatus) =>
+    day.slots.filter((slot) => slot.status === status).length;
+  const due = day.slots.find((slot) => slot.status === "due");
+  return {
+    scheduled: day.slots.length,
+    taken: count("taken"),
+    skipped: count("skipped"),
+    missed: count("missed"),
+    open: count("due") + count("upcoming"),
+    extra:
+      day.extra_doses.length +
+      day.as_needed.reduce((total, entry) => total + entry.doses.length, 0),
+    next: due ?? day.slots.find((slot) => slot.status === "upcoming") ?? null,
+  };
+}
+
+// Logging a dose
+
+/** The "counts as" choice for a dose taken off the schedule. */
+export const EXTRA_DOSE = "extra";
+
+export type LogDoseFormValues = {
+  medicationId: string;
+  /** A scheduled time (`HH:MM:SS`) the dose answers, or `EXTRA_DOSE`. */
+  slot: string;
+  time: string;
+  amount: string;
+  note: string;
+};
+
+/** The log form's rules; `latest` is the latest time allowed (now, when logging today). */
+export function logDoseSchema(latest: string | null) {
+  return object({
+    medicationId: string().defined().required("Choose a medication."),
+    slot: string().defined(),
+    time: string()
+      .defined()
+      .matches(TIME, "Choose a time.")
+      .test(
+        "not-future",
+        "Choose a time that has passed.",
+        (value) => latest === null || value <= latest,
+      ),
+    amount: string()
+      .defined()
+      .test("amount", "Enter an amount above zero.", (value) => parseAmount(value) !== null),
+    note: singleLineText(DOSE_NOTE_MAX_LENGTH),
+  });
+}
+
+/**
+ * The unlogged scheduled doses a logged dose can count as. Taking one early or late answers that
+ * slot; anything else is an extra dose.
+ */
+export function openSlots(day: MedicationDay, medicationId: string): MedicationSlot[] {
+  return day.slots.filter((slot) => slot.medication_id === medicationId && slot.dose === null);
+}
+
+/** The slot a new log most likely answers: one that's due or missed, else the next to come. */
+export function likelySlot(day: MedicationDay, medicationId: string): string {
+  const open = openSlots(day, medicationId);
+  const pick =
+    open.find((slot) => slot.status === "due" || slot.status === "missed") ??
+    open.find((slot) => slot.status === "upcoming");
+  return pick?.scheduled_time ?? EXTRA_DOSE;
+}
+
+/** The log as the API takes it: the time is read on the medication's own clock. */
+export function toLogDoseRequest(
+  values: LogDoseFormValues,
+  day: string,
+  medication: Pick<Medication, "dose_milli" | "timezone">,
+): LogMedicationDoseRequest {
+  const scheduled = values.slot !== EXTRA_DOSE;
+  const amount = parseAmount(values.amount);
+  return {
+    status: "taken",
+    scheduled_on: scheduled ? day : null,
+    scheduled_time: scheduled ? values.slot : null,
+    taken_at: zonedTimeToInstant(day, values.time, medication.timezone).toISOString(),
+    amount_milli: amount === medication.dose_milli ? null : amount,
+    note: values.note.trim(),
   };
 }

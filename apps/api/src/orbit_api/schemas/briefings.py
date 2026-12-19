@@ -363,6 +363,10 @@ class BriefingTripItem(_Snapshot):
     length: int = Field(description="Days, counting both ends.")
     packing_total: int
     packing_packed: int
+    booking_count: int = Field(default=0, description="Bookings on the trip.")
+    nights_without_stay: int = Field(
+        default=0, description="Nights from today on that no stay booking covers."
+    )
 
 
 class BriefingTripBookingItem(_Snapshot):

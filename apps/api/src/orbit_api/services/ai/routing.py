@@ -78,6 +78,15 @@ _MODULE_TERMS: Final[dict[AiModule, tuple[str, ...]]] = {
         "water",
         "steps",
         "sleep",
+        "medic",
+        "pill",
+        "tablet",
+        "capsule",
+        "dose",
+        "refill",
+        "prescri",
+        "inhaler",
+        "insulin",
     ),
     "notes": ("note", "journal", "wrote", "idea", "discuss"),
     "people": (
@@ -107,6 +116,31 @@ _MODULE_TERMS: Final[dict[AiModule, tuple[str, ...]]] = {
         "packing",
         " pack ",
         "booking",
+    ),
+    "garage": (
+        "garage",
+        "vehicle",
+        " car ",
+        " car?",
+        "my car",
+        " bike",
+        "scooter",
+        "motorbike",
+        "fuel",
+        "petrol",
+        "diesel",
+        "mileage",
+        "odometer",
+        " puc",
+        "road tax",
+        "tyre",
+        "tire",
+        "servicing",
+        "car service",
+        "bike service",
+        "refuel",
+        "filled up",
+        "fill up",
     ),
     "documents": (
         "document",
@@ -153,7 +187,7 @@ _CAPTURE = re.compile(
 # "how much have I spent?".
 _LOGGED = re.compile(
     r"\bi(?:'ve| have)? (?:just )?(spent|paid|earned|received|got paid|drank|weigh|weighed|"
-    r"walked|ran|cycled|swam|slept|visited|watched)\b",
+    r"walked|ran|cycled|swam|slept|visited|watched|took|taken|filled|refuell?ed)\b",
     re.IGNORECASE,
 )
 _QUESTION = re.compile(

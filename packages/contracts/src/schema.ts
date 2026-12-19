@@ -8365,6 +8365,309 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/itinerary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft an itinerary with AI
+         * @description A day-by-day plan around the trip's bookings and itinerary. Sends the trip's name, dates,
+         *     destinations, itinerary, and bookings (never confirmation codes, providers, notes, or
+         *     tickets) to the AI provider, so it needs permission to read Trips. Nothing is saved.
+         */
+        post: operations["draft_itinerary_api_v1_workspaces__workspace_id__ai_trips__trip_id__itinerary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Brief me on a trip
+         * @description Where the trip stands and what needs attention, such as nights without a stay. Sends
+         *     what the itinerary draft does, plus packing progress, and the budget and spending by
+         *     category only when Finance is readable too. Nothing is saved.
+         */
+        post: operations["brief_trip_api_v1_workspaces__workspace_id__ai_trips__trip_id__brief_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a trip recap
+         * @description A look back at the trip in Markdown, to keep as a note. Sends what the brief does,
+         *     without packing. Nothing is saved.
+         */
+        post: operations["recap_trip_api_v1_workspaces__workspace_id__ai_trips__trip_id__recap_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/booking-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a booking from a pasted confirmation
+         * @description The booking form's fields from a pasted confirmation. Sends only that text (and the
+         *     trip's dates) to the AI provider, but needs permission to read Trips. Nothing is saved.
+         */
+        post: operations["draft_booking_api_v1_workspaces__workspace_id__ai_trips__trip_id__booking_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/projects/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review the week across projects
+         * @description The past week across active projects: milestones done and overdue, task progress, and
+         *     last activity, never addresses, folders, or links. Needs permission to read Projects.
+         *     Nothing is saved.
+         */
+        post: operations["review_projects_api_v1_workspaces__workspace_id__ai_projects_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/projects/{project_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a project with AI
+         * @description Where the project stands and next steps. Sends its name, status, description, tags,
+         *     milestones, linked tasks' titles and states, and the host's numbers; never its addresses,
+         *     folder, links, or code. Nothing is saved.
+         */
+        post: operations["check_project_api_v1_workspaces__workspace_id__ai_projects__project_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/projects/{project_id}/milestones/{milestone_id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest tasks for a milestone
+         * @description Tasks that would get the milestone done, skipping ones already linked. Sends what the
+         *     project check does. Nothing is saved: the person adds the ones wanted.
+         */
+        post: operations["suggest_milestone_tasks_api_v1_workspaces__workspace_id__ai_projects__project_id__milestones__milestone_id__tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/projects/{project_id}/doc-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft a project doc with AI
+         * @description A doc that follows a template's outline, filled from what the project check sends.
+         *     Nothing is saved: the person may keep it as a project doc.
+         */
+        post: operations["draft_project_doc_api_v1_workspaces__workspace_id__ai_projects__project_id__doc_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/garage/vehicles/{vehicle_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a vehicle with AI
+         * @description Service, papers, and mileage at a glance, with next steps. Sends the vehicle's make,
+         *     model, odometer, papers' kinds and expiry, services, and fuel fills; never its
+         *     registration, chassis, engine, or policy numbers, notes, or documents. Nothing is saved.
+         */
+        post: operations["check_vehicle_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/garage/vehicles/{vehicle_id}/service-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest a service plan with AI
+         * @description Maintenance for the next two years from the vehicle's history and typical intervals.
+         *     Sends what the vehicle check does. Nothing is saved: the person picks reminders.
+         */
+        post: operations["plan_vehicle_service_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__service_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/garage/vehicles/{vehicle_id}/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain a vehicle's running costs with AI
+         * @description The past year's fuel, service, and paper costs, worked out by Orbit, explained by the
+         *     model. Sends what the vehicle check does, plus the totals. Nothing is saved.
+         */
+        post: operations["explain_vehicle_costs_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__costs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/medications/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a medication from plain words
+         * @description The add form's fields from a description such as "Metformin 500mg twice a day after
+         *     food". Sends only that text to the AI provider, but needs permission to read Health.
+         *     Nothing is saved.
+         */
+        post: operations["draft_medication_api_v1_workspaces__workspace_id__ai_medications_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/medications/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review how medications are being taken
+         * @description What's going well and what slips, from doses Orbit counted over the last `days`. Sends
+         *     the person's current medications (names, schedules, stock), the counts, and dose notes to
+         *     the AI provider, so it needs permission to read Health. Nothing is saved.
+         */
+        post: operations["review_medications_api_v1_workspaces__workspace_id__ai_medications_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/ai/medications/visit-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a medication summary for an appointment
+         * @description A factual Markdown page to show a doctor or pharmacist: current medications, how
+         *     they've been taken over the last `days`, as-needed use, stock, and topics to mention. Sends
+         *     the same as the review, plus the topics, so it needs permission to read Health. Nothing is
+         *     saved.
+         */
+        post: operations["summarize_medications_for_visit_api_v1_workspaces__workspace_id__ai_medications_visit_summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/ai/finance/portfolio-review": {
         parameters: {
             query?: never;
@@ -9960,7 +10263,7 @@ export interface components {
              */
             autonomy: "read_only" | "suggest" | "approval" | "limited";
             /** Modules */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects" | "garage")[];
             /** Tool Modes */
             tool_modes: {
                 [key: string]: "off" | "ask" | "auto";
@@ -10047,7 +10350,7 @@ export interface components {
             /** Description */
             description: string;
             /** Module */
-            module: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips") | null;
+            module: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects" | "garage") | null;
             /**
              * Access
              * @enum {string}
@@ -10265,6 +10568,51 @@ export interface components {
             model: string | null;
             /** Processing */
             processing: ("local" | "cloud") | null;
+        };
+        /** AiBookingDraftRequest */
+        AiBookingDraftRequest: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * AiBookingDraftResponse
+         * @description A booking read from a pasted confirmation. Nothing is saved: the person checks the form
+         *     and saves it.
+         */
+        AiBookingDraftResponse: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "flight" | "train" | "bus" | "ferry" | "stay" | "car" | "activity" | "other";
+            /** Title */
+            title: string;
+            /** Provider */
+            provider: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Start Time */
+            start_time: string | null;
+            /** Ends On */
+            ends_on: string | null;
+            /** End Time */
+            end_time: string | null;
+            /** Location */
+            location: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
         };
         /** AiCapabilitiesModel */
         AiCapabilitiesModel: {
@@ -10545,7 +10893,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips";
+            module: "tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage";
             /** Title */
             title: string;
             /** Body */
@@ -10564,6 +10912,154 @@ export interface components {
             refs: components["schemas"]["AiRecordRef"][];
             /** Tone */
             tone: string;
+        };
+        /** AiItineraryIdeaResponse */
+        AiItineraryIdeaResponse: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Start Time */
+            start_time: string | null;
+            /** End Time */
+            end_time: string | null;
+            /** Title */
+            title: string;
+            /** Location */
+            location: string;
+            /** Note */
+            note: string;
+        };
+        /**
+         * AiItineraryIdeasResponse
+         * @description A day-by-day plan for the trip's days, by day and time. Nothing is saved: add the ones
+         *     wanted to the itinerary.
+         */
+        AiItineraryIdeasResponse: {
+            /** Items */
+            items: components["schemas"]["AiItineraryIdeaResponse"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
+        /** AiItineraryRequest */
+        AiItineraryRequest: {
+            /**
+             * Pace
+             * @default balanced
+             * @enum {string}
+             */
+            pace: "relaxed" | "balanced" | "packed";
+            /**
+             * Focus
+             * @description What the person wants from the trip.
+             * @default
+             */
+            focus: string;
+        };
+        /** AiMedicationDraftRequest */
+        AiMedicationDraftRequest: {
+            /** Text */
+            text: string;
+            /**
+             * Today
+             * @description Today in the user's zone if omitted.
+             */
+            today?: string | null;
+        };
+        /**
+         * AiMedicationDraftResponse
+         * @description The add form's fields read from the person's words; empty where they didn't say.
+         *     Nothing is saved: the person checks the form and adds it.
+         */
+        AiMedicationDraftResponse: {
+            /** Name */
+            name: string;
+            /** Strength */
+            strength: string;
+            /** Unit */
+            unit: ("tablet" | "capsule" | "ml" | "drop" | "puff" | "application" | "injection" | "patch" | "unit") | null;
+            /** Dose Milli */
+            dose_milli: number | null;
+            /** Kind */
+            kind: ("scheduled" | "as_needed") | null;
+            /** Times */
+            times: string[];
+            /** Weekdays */
+            weekdays: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+            /** Max Per Day */
+            max_per_day: number | null;
+            /** Stock Milli */
+            stock_milli: number | null;
+            /** Instructions */
+            instructions: string;
+            /** End On */
+            end_on: string | null;
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
+        /** AiMedicationReviewPoint */
+        AiMedicationReviewPoint: {
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "good" | "attention";
+            /** Text */
+            text: string;
+        };
+        /** AiMedicationReviewRequest */
+        AiMedicationReviewRequest: {
+            /**
+             * Days
+             * @description How far back to look.
+             * @default 30
+             */
+            days: number;
+        };
+        /**
+         * AiMedicationReviewResponse
+         * @description A look back at how the person takes their medications, from doses Orbit counted.
+         *     Nothing is saved.
+         */
+        AiMedicationReviewResponse: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Summary */
+            summary: string;
+            /** Points */
+            points: components["schemas"]["AiMedicationReviewPoint"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
         };
         /** AiMessageResponse */
         AiMessageResponse: {
@@ -10604,6 +11100,30 @@ export interface components {
              * @enum {string}
              */
             input_mode: "text" | "voice";
+        };
+        /** AiMilestoneTaskIdea */
+        AiMilestoneTaskIdea: {
+            /** Title */
+            title: string;
+            /** Note */
+            note: string;
+        };
+        /**
+         * AiMilestoneTasksResponse
+         * @description Tasks that would get a milestone done. Nothing is saved: add the ones wanted.
+         */
+        AiMilestoneTasksResponse: {
+            /** Items */
+            items: components["schemas"]["AiMilestoneTaskIdea"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
         };
         /** AiModelListResponse */
         AiModelListResponse: {
@@ -10789,6 +11309,104 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /** AiProjectDocRequest */
+        AiProjectDocRequest: {
+            /** Title */
+            title: string;
+            /**
+             * Outline
+             * @description The template's Markdown to follow.
+             */
+            outline: string;
+            /**
+             * Focus
+             * @default
+             */
+            focus: string;
+        };
+        /**
+         * AiProjectDocResponse
+         * @description A doc drafted in Markdown. Nothing is saved: the person may keep it as a project doc.
+         */
+        AiProjectDocResponse: {
+            /** Title */
+            title: string;
+            /** Markdown */
+            markdown: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
+        /** AiProjectReviewLine */
+        AiProjectReviewLine: {
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
+        };
+        /** AiProjectStatusPoint */
+        AiProjectStatusPoint: {
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "good" | "attention";
+            /** Text */
+            text: string;
+        };
+        /**
+         * AiProjectStatusResponse
+         * @description Where a project stands, what needs attention, and next steps. Nothing is saved.
+         */
+        AiProjectStatusResponse: {
+            /** Summary */
+            summary: string;
+            /** Points */
+            points: components["schemas"]["AiProjectStatusPoint"][];
+            /** Next Steps */
+            next_steps: string[];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
+        /**
+         * AiProjectsReviewResponse
+         * @description The past week across active projects, and where to focus. Nothing is saved.
+         */
+        AiProjectsReviewResponse: {
+            /** Summary */
+            summary: string;
+            /** Projects */
+            projects: components["schemas"]["AiProjectReviewLine"][];
+            /** Focus */
+            focus: string[];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
         /** AiProposalResponse */
         AiProposalResponse: {
             /**
@@ -10800,7 +11418,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "create_task" | "create_reminder" | "create_event" | "create_note" | "append_to_note" | "add_note_tags" | "update_document_details" | "add_shopping_item" | "create_habit" | "log_water" | "log_weight" | "log_activity" | "add_transaction" | "add_place" | "save_link" | "add_watch_item" | "add_person";
+            kind: "create_task" | "create_reminder" | "create_event" | "create_note" | "append_to_note" | "add_note_tags" | "update_document_details" | "add_shopping_item" | "create_habit" | "log_water" | "log_weight" | "log_activity" | "add_transaction" | "add_place" | "save_link" | "add_watch_item" | "add_person" | "log_medication_dose" | "log_fuel";
             /** Payload */
             payload: {
                 [key: string]: unknown;
@@ -10898,6 +11516,53 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /**
+         * AiRunningCostsResponse
+         * @description The past year's running costs, worked out by Orbit in minor units of `currency`, and
+         *     explained by the model. Nothing is saved.
+         */
+        AiRunningCostsResponse: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR" | "GBP" | "AED" | "SGD" | "AUD" | "CAD" | "CHF" | "JPY";
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Fuel */
+            fuel: number;
+            /** Service */
+            service: number;
+            /** Papers */
+            papers: number;
+            /** Total */
+            total: number;
+            /** Distance Km */
+            distance_km: number | null;
+            /** Per Km */
+            per_km: number | null;
+            /** Summary */
+            summary: string;
+            /** Points */
+            points: components["schemas"]["AiVehiclePoint"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
         /** AiSearchMatchResponse */
         AiSearchMatchResponse: {
             ref: components["schemas"]["AiRecordRef"];
@@ -10930,6 +11595,38 @@ export interface components {
             /** Semantic Error */
             semantic_error: string | null;
         };
+        /** AiServicePlanItem */
+        AiServicePlanItem: {
+            /** Title */
+            title: string;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Due Km */
+            due_km: number | null;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * AiServicePlanResponse
+         * @description Upcoming maintenance, soonest first. Nothing is saved: the person picks which become
+         *     reminders.
+         */
+        AiServicePlanResponse: {
+            /** Items */
+            items: components["schemas"]["AiServicePlanItem"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
         /** AiSettingsResponse */
         AiSettingsResponse: {
             /**
@@ -10960,7 +11657,7 @@ export interface components {
              * Modules
              * @description Modules AI may read.
              */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage")[];
             /**
              * Response Style
              * @enum {string}
@@ -10999,6 +11696,55 @@ export interface components {
             rest_seconds: number | null;
             /** Notes */
             notes: string;
+        };
+        /** AiTripBriefPoint */
+        AiTripBriefPoint: {
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "good" | "attention";
+            /** Text */
+            text: string;
+        };
+        /**
+         * AiTripBriefResponse
+         * @description Where the trip stands and what needs attention. Nothing is saved.
+         */
+        AiTripBriefResponse: {
+            /** Summary */
+            summary: string;
+            /** Points */
+            points: components["schemas"]["AiTripBriefPoint"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
+        /**
+         * AiTripRecapResponse
+         * @description A look back at the trip in Markdown. Nothing is saved: the person may keep it as a
+         *     note.
+         */
+        AiTripRecapResponse: {
+            /** Title */
+            title: string;
+            /** Markdown */
+            markdown: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
         };
         /** AiUsageLineResponse */
         AiUsageLineResponse: {
@@ -11043,6 +11789,82 @@ export interface components {
             monthly_token_limit: number | null;
             /** Near Limit */
             near_limit: boolean;
+        };
+        /**
+         * AiVehicleCheckResponse
+         * @description How a vehicle is doing and what to do next. Nothing is saved.
+         */
+        AiVehicleCheckResponse: {
+            /** Summary */
+            summary: string;
+            /** Points */
+            points: components["schemas"]["AiVehiclePoint"][];
+            /** Next Steps */
+            next_steps: string[];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
+        /** AiVehiclePoint */
+        AiVehiclePoint: {
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "good" | "attention";
+            /** Text */
+            text: string;
+        };
+        /** AiVisitSummaryRequest */
+        AiVisitSummaryRequest: {
+            /**
+             * Days
+             * @description How far back to look.
+             * @default 30
+             */
+            days: number;
+            /**
+             * Focus
+             * @description Topics the person wants to mention.
+             * @default
+             */
+            focus: string;
+        };
+        /**
+         * AiVisitSummaryResponse
+         * @description A factual Markdown page about the person's medications to take to an appointment.
+         *     Nothing is saved: the person may keep it as a note.
+         */
+        AiVisitSummaryResponse: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Title */
+            title: string;
+            /** Markdown */
+            markdown: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
         };
         /** AiWatchPickResponse */
         AiWatchPickResponse: {
@@ -12684,6 +13506,18 @@ export interface components {
             packing_total: number;
             /** Packing Packed */
             packing_packed: number;
+            /**
+             * Booking Count
+             * @description Bookings on the trip.
+             * @default 0
+             */
+            booking_count: number;
+            /**
+             * Nights Without Stay
+             * @description Nights from today on that no stay booking covers.
+             * @default 0
+             */
+            nights_without_stay: number;
         };
         /** BriefingTrips */
         BriefingTrips: {
@@ -19062,6 +19896,11 @@ export interface components {
             slots: components["schemas"]["MedicationSlotResponse"][];
             /** As Needed */
             as_needed: components["schemas"]["MedicationAsNeededResponse"][];
+            /**
+             * Extra Doses
+             * @description Doses of scheduled medications taken off their schedule that day, by time.
+             */
+            extra_doses: components["schemas"]["MedicationDoseResponse"][];
         };
         /** MedicationDoseResponse */
         MedicationDoseResponse: {
@@ -22233,7 +23072,7 @@ export interface components {
              * Modules
              * @description The modules the provider was given; AI permissions left out the rest.
              */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage")[];
             /** Provider Name */
             provider_name: string;
             /** Model */
@@ -24928,7 +25767,7 @@ export interface components {
             /** Autonomy */
             autonomy?: ("read_only" | "suggest" | "approval" | "limited") | null;
             /** Modules */
-            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips")[] | null;
+            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects" | "garage")[] | null;
             /** Tool Modes */
             tool_modes?: {
                 [key: string]: "off" | "ask" | "auto";
@@ -24980,7 +25819,7 @@ export interface components {
             /** Allow Cloud */
             allow_cloud?: boolean | null;
             /** Modules */
-            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips")[] | null;
+            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage")[] | null;
             /** Response Style */
             response_style?: ("concise" | "balanced" | "detailed") | null;
             /** Monthly Token Limit */
@@ -57396,6 +58235,742 @@ export interface operations {
             };
         };
     };
+    draft_itinerary_api_v1_workspaces__workspace_id__ai_trips__trip_id__itinerary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiItineraryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiItineraryIdeasResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip has no dates. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    brief_trip_api_v1_workspaces__workspace_id__ai_trips__trip_id__brief_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiTripBriefResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recap_trip_api_v1_workspaces__workspace_id__ai_trips__trip_id__recap_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiTripRecapResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_booking_api_v1_workspaces__workspace_id__ai_trips__trip_id__booking_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiBookingDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiBookingDraftResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The trip is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_projects_api_v1_workspaces__workspace_id__ai_projects_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiProjectsReviewResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The project is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_project_api_v1_workspaces__workspace_id__ai_projects__project_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiProjectStatusResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The project is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_milestone_tasks_api_v1_workspaces__workspace_id__ai_projects__project_id__milestones__milestone_id__tasks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                milestone_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiMilestoneTasksResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The milestone is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_project_doc_api_v1_workspaces__workspace_id__ai_projects__project_id__doc_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiProjectDocRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiProjectDocResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The project is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_vehicle_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiVehicleCheckResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The vehicle is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_vehicle_service_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__service_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiServicePlanResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The vehicle is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_vehicle_costs_api_v1_workspaces__workspace_id__ai_garage_vehicles__vehicle_id__costs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiRunningCostsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The vehicle is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_medication_api_v1_workspaces__workspace_id__ai_medications_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiMedicationDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiMedicationDraftResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace (or record) does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_medications_api_v1_workspaces__workspace_id__ai_medications_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiMedicationReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiMedicationReviewResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace (or record) does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No medications yet. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    summarize_medications_for_visit_api_v1_workspaces__workspace_id__ai_medications_visit_summary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiVisitSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiVisitSummaryResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace (or record) does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No medications yet. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     review_portfolio_api_v1_workspaces__workspace_id__ai_finance_portfolio_review_post: {
         parameters: {
             query?: never;
@@ -57455,7 +59030,7 @@ export interface operations {
             query: {
                 q: string;
                 /** @description Repeat to search some modules only. */
-                module?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips")[];
+                module?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage")[];
                 date_from?: string | null;
                 date_to?: string | null;
                 limit?: number;

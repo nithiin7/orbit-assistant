@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Menu } from "@/components/ui/menu";
 import { Select } from "@/components/ui/select";
 import { HeroSkeleton, Skeleton } from "@/components/ui/skeleton";
+import { useAiReady, useReviewProjects } from "@/hooks/use-ai";
 import { useProjectMutations, useProjects } from "@/hooks/use-projects";
 import {
   CODE_HOSTS,
@@ -57,6 +58,7 @@ import { localDateString } from "@/utils/dates";
 import { CreateRepositoryDialog } from "./create-repository-dialog";
 import { ImportHostDialog } from "./import-host-dialog";
 import { ImportLocalDialog } from "./import-local-dialog";
+import { ProjectsReviewCard } from "./project-ai";
 import { ProjectDialog } from "./project-dialogs";
 import {
   FavoriteButton,
@@ -123,6 +125,8 @@ function ProjectsPage({ workspaceId, view }: { workspaceId: string; view: Projec
   const router = useRouter();
   const { projects, reload } = useProjects(workspaceId);
   const mutations = useProjectMutations(workspaceId);
+  const aiReady = useAiReady("projects");
+  const review = useReviewProjects(workspaceId);
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importingFrom, setImportingFrom] = useState<CodeHost | null>(null);
@@ -210,7 +214,23 @@ function ProjectsPage({ workspaceId, view }: { workspaceId: string; view: Projec
       </EmptyState>
     );
   } else if (view === "overview") {
-    content = <ProjectsOverview overview={projectsOverview(projects.data, localDateString())} />;
+    content = (
+      <ProjectsOverview
+        overview={projectsOverview(projects.data, localDateString())}
+        ai={
+          aiReady && projects.data.some((project) => project.status === "active") ? (
+            <ProjectsReviewCard
+              review={{
+                status: review.status,
+                data: review.data,
+                error: review.error,
+                run: () => review.mutate(),
+              }}
+            />
+          ) : null
+        }
+      />
+    );
   } else {
     const shown = sortProjects(searchProjects(projectsInView(projects.data, view), query), sort);
     content = (

@@ -96,6 +96,7 @@ export function OverviewView({
   today,
   related,
   actions,
+  ai,
   mapStyleUrl,
 }: {
   trip: Trip;
@@ -107,6 +108,8 @@ export function OverviewView({
   /** Tasks, notes, and documents linked to the trip. */
   related: ReactNode;
   actions: DestinationActions;
+  /** The AI trip check, when AI is ready for trips. */
+  ai?: ReactNode;
   /** The online map style, or `null` for the offline map. */
   mapStyleUrl: string | null;
 }) {
@@ -117,6 +120,7 @@ export function OverviewView({
         {related}
       </div>
       <div className="grid gap-6">
+        {ai}
         <BookingsCard trip={trip} bookings={bookings} today={today} />
         <PackingCard trip={trip} />
         <BudgetCard trip={trip} />

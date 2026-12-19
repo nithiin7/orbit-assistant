@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
+import { aiSettings } from "@/test/briefing";
 import { milestone, project, projectLink, projectRemote } from "@/test/projects";
 import { renderSignedIn } from "@/test/session";
 
@@ -320,6 +321,81 @@ describe("ProjectPanel", () => {
 
     await vi.waitFor(() => expect(changes).toEqual([{ done: true }]));
     expect(await screen.findByText("1 of 2 done")).toBeInTheDocument();
+  });
+
+  it("checks the project with AI on the overview", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      ...session,
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["projects"] }),
+      [`GET ${PROJECT}`]: json(project()),
+      [`POST ${WS}/ai/projects/p1/status`]: json({
+        summary: "The beta is next and nothing is overdue.",
+        points: [{ tone: "attention", text: "No tasks linked yet." }],
+        next_steps: ["Break the beta into tasks"],
+        provider_name: "Local",
+        model: "llama3",
+        processing: "local",
+      }),
+    });
+
+    await renderSignedIn(<ProjectPanel projectId="p1" />);
+
+    const card = await screen.findByRole("region", { name: "Project check" });
+    await user.click(within(card).getByRole("button", { name: "Check the project" }));
+    expect(
+      await within(card).findByText("The beta is next and nothing is overdue."),
+    ).toBeInTheDocument();
+    expect(within(card).getByText("No tasks linked yet.")).toBeInTheDocument();
+    expect(within(card).getByText("Break the beta into tasks")).toBeInTheDocument();
+  });
+
+  it("adds the tasks AI plans for a milestone, linked to the project", async () => {
+    search = new URLSearchParams("view=milestones");
+    const user = userEvent.setup();
+    const created: unknown[] = [];
+    const linked: string[] = [];
+    mockApi({
+      ...session,
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["projects"] }),
+      [`GET ${PROJECT}`]: json(project({ milestones: [milestone({ due_on: "2099-01-31" })] })),
+      [`POST ${WS}/ai/projects/p1/milestones/m1/tasks`]: json({
+        items: [
+          { title: "Set up the beta signup", note: "A waitlist form" },
+          { title: "Write release notes", note: "" },
+        ],
+        provider_name: "Local",
+        model: "llama3",
+        processing: "local",
+      }),
+      [`POST ${WS}/tasks`]: (request: MockRequest) => {
+        created.push(request.body);
+        return Response.json({ id: `t${created.length}` }, { status: 201 });
+      },
+      [`PUT ${WS}/links/project/p1/task/t1`]: (request: MockRequest) => {
+        linked.push(request.path);
+        return new Response(null, { status: 204 });
+      },
+    });
+
+    await renderSignedIn(<ProjectPanel projectId="p1" />);
+
+    await user.click(await screen.findByRole("button", { name: "Beta actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Plan tasks with AI" }));
+    const dialog = await screen.findByRole("dialog", { name: "Tasks for Beta" });
+    expect(await within(dialog).findByText("A waitlist form")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("checkbox", { name: /Write release notes/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Add 1" }));
+
+    await vi.waitFor(() => expect(linked).toHaveLength(1));
+    expect(created).toEqual([
+      {
+        title: "Set up the beta signup",
+        description: "A waitlist form",
+        priority: "none",
+        due_date: "2099-01-31",
+      },
+    ]);
   });
 
   it("lists linked docs and tasks", async () => {

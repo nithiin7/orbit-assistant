@@ -13,6 +13,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Final, Protocol
+from zoneinfo import ZoneInfo
 
 from orbit_api.services.ai.lookups import (
     change_percent,
@@ -30,7 +31,13 @@ from orbit_api.services.documents.models import DateRange, Document, DocumentCou
 from orbit_api.services.finance.models import AccountView, CashFlow, Category, CategorySpending
 from orbit_api.services.finance.money import CURRENCY_EXPONENTS, Currency, month_bounds
 from orbit_api.services.fitness.models import Overview, Owner, SessionStatus, SessionSummary
+from orbit_api.services.garage.models import Owner as GarageOwner
+from orbit_api.services.garage.models import VehicleSummary
+from orbit_api.services.garage.status import display_name, paper_name
 from orbit_api.services.habits.models import HabitProgress, HabitStatus
+from orbit_api.services.medications.models import DayPlan, MedicationSummary
+from orbit_api.services.medications.models import Owner as MedicationOwner
+from orbit_api.services.medications.schedule import format_amount
 from orbit_api.services.notes.models import NotePage, NoteQuery
 from orbit_api.services.people.models import Ledger, LedgerEntry, LedgerKind, Person
 from orbit_api.services.reminders.models import ReminderView
@@ -42,6 +49,20 @@ from orbit_api.services.trips.outlook import TripOutlook, outlook, route_text, w
 logger = logging.getLogger(__name__)
 
 ITEMS: Final = 15
+# Words that bring the person's medications into a health answer.
+MEDICATION_TERMS: Final = (
+    "medic",
+    "medicine",
+    "pill",
+    "tablet",
+    "capsule",
+    "dose",
+    "refill",
+    "prescri",
+    "inhaler",
+    "insulin",
+)
+_WEEKDAY_NAMES: Final = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 # How far back and ahead a person's history looks in the calendar.
 HISTORY_DAYS_BACK: Final = 365
 HISTORY_DAYS_AHEAD: Final = 60
@@ -142,6 +163,20 @@ class TripSource(Protocol):
     async def all_bookings(self, workspace_id: uuid.UUID) -> list[TripBooking]: ...
 
 
+class MedicationSource(Protocol):
+    async def medications(
+        self, owner: MedicationOwner, *, archived: bool = False
+    ) -> list[MedicationSummary]: ...
+
+    async def day(self, owner: MedicationOwner, day: date) -> DayPlan: ...
+
+
+class GarageSource(Protocol):
+    async def garage(
+        self, owner: GarageOwner, *, archived: bool = False
+    ) -> list[VehicleSummary]: ...
+
+
 @dataclass(frozen=True, slots=True)
 class ContextItem:
     ref: RecordRef
@@ -171,6 +206,8 @@ class Sources:
     people: PeopleSource
     ledger: LedgerSource
     trips: TripSource
+    medications: MedicationSource
+    garage: GarageSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -206,6 +243,7 @@ class ContextBuilder:
             "notes": lambda: self.notes(viewer, route),
             "people": lambda: self.people(viewer, route, permitted),
             "trips": lambda: self.trips(viewer, permitted),
+            "garage": lambda: self.garage(viewer),
         }
         blocks: list[ContextBlock] = []
         failed: list[AiModule] = []
@@ -653,8 +691,140 @@ class ContextBuilder:
                 body=summary,
             ),
         )
-        return [
+        blocks = [
             ContextBlock(module="health", heading="Recorded health and fitness data", items=items)
+        ]
+        if route.overview or _mentions(route, *MEDICATION_TERMS):
+            blocks += await self.medications(viewer)
+        return blocks
+
+    async def medications(self, viewer: Viewer) -> list[ContextBlock]:
+        """The person's own medications (schedule, stock, next dose) and today's doses, as
+        Orbit counts them. Never another member's."""
+        owner = MedicationOwner(workspace_id=viewer.workspace_id, user_id=viewer.user_id)
+        summaries = await self._s.medications.medications(owner)
+        if not summaries:
+            return []
+        plan = await self._s.medications.day(owner, viewer.today)
+        names = {
+            s.medication.id: f"{s.medication.name} {s.medication.strength}".strip()
+            for s in summaries
+        }
+        items: list[ContextItem] = []
+        for summary in summaries:
+            medication = summary.medication
+            name = names[medication.id]
+            if medication.kind == "as_needed":
+                schedule = "as needed" + (
+                    f", up to {medication.max_per_day} a day" if medication.max_per_day else ""
+                )
+            else:
+                schedule = "at " + ", ".join(f"{at:%H:%M}" for at in medication.times)
+                if len(medication.weekdays) < 7:
+                    schedule += " on " + ", ".join(
+                        _WEEKDAY_NAMES[day] for day in sorted(medication.weekdays)
+                    )
+            body = f"{name}: {format_amount(medication.dose_milli, medication.unit)} {schedule}"
+            if medication.instructions:
+                body += f", {medication.instructions}"
+            if medication.stock_milli is not None:
+                body += f". Stock: {format_amount(medication.stock_milli, medication.unit)}"
+                if summary.days_left is not None:
+                    body += f", about {summary.days_left} days"
+                if summary.low_stock:
+                    body += ", running low"
+            if summary.next_dose_at is not None:
+                body += f". Next dose: {_local(summary.next_dose_at, viewer.timezone)}"
+            items.append(
+                ContextItem(
+                    ref=RecordRef(kind="medication", id=medication.id, title=name),
+                    body=body + ".",
+                )
+            )
+        today: list[str] = [
+            f"{slot.slot.time:%H:%M} {names.get(slot.medication_id, 'a medication')}: "
+            + slot.status
+            + (
+                f" at {_local(slot.dose.taken_at, viewer.timezone)}"
+                if slot.dose is not None and slot.status == "taken"
+                else ""
+            )
+            for slot in plan.slots
+        ]
+        today += [
+            f"{names[summary.medication.id]} as needed: {len(doses)} doses"
+            for summary, doses in plan.as_needed
+            if doses
+        ]
+        today += [
+            f"Extra dose of {names.get(dose.medication_id, 'a medication')} at "
+            f"{_local(dose.taken_at, viewer.timezone)}"
+            for dose in plan.extras
+        ]
+        items.insert(
+            0,
+            ContextItem(
+                ref=RecordRef(
+                    kind="medications_today", id=None, title="Today's doses", day=viewer.today
+                ),
+                body=f"Calculated by Orbit for {viewer.today:%a %d %b}: "
+                + ("; ".join(today) if today else "no doses scheduled or logged")
+                + ".",
+            ),
+        )
+        return [
+            ContextBlock(
+                module="health",
+                heading="Medications (the person's own log; not medical advice)",
+                items=items,
+            )
+        ]
+
+    # Garage
+
+    async def garage(self, viewer: Viewer) -> list[ContextBlock]:
+        """The person's own vehicles: odometer, next service, papers, and mileage as Orbit
+        works them out. Never registration, chassis, engine, or policy numbers, or notes."""
+        owner = GarageOwner(workspace_id=viewer.workspace_id, user_id=viewer.user_id)
+        summaries = await self._s.garage.garage(owner)
+        items: list[ContextItem] = []
+        for summary in summaries[:ITEMS]:
+            vehicle = summary.vehicle
+            name = display_name(vehicle)
+            what = " ".join(p for p in (vehicle.make, vehicle.model, vehicle.variant) if p)
+            body = f"{name} ({what}, {vehicle.fuel_type}"
+            body += f", {vehicle.year})" if vehicle.year else ")"
+            if summary.odometer_km is not None:
+                body += f". Odometer: {summary.odometer_km} km"
+            nxt = summary.next_service
+            if nxt is not None:
+                due = " or ".join(
+                    d
+                    for d in (
+                        f"by {nxt.due_on:%d %b %Y}" if nxt.due_on else "",
+                        f"at {nxt.due_km} km" if nxt.due_km is not None else "",
+                    )
+                    if d
+                )
+                body += f". Next service {due} ({nxt.status.replace('_', ' ')})"
+            for current in summary.papers:
+                expires = current.paper.expires_on
+                if expires is None:
+                    continue
+                state = "expired" if current.status == "expired" else "valid until"
+                body += f". {paper_name(current.paper)}: {state} {expires:%d %b %Y}"
+            mileage = summary.mileage
+            if mileage.average_milli is not None and mileage.unit is not None:
+                body += f". Mileage: {mileage.average_milli / 1000:.1f} km per {mileage.unit}"
+            items.append(
+                ContextItem(
+                    ref=RecordRef(kind="vehicle", id=vehicle.id, title=name), body=body + "."
+                )
+            )
+        if not items:
+            return []
+        return [
+            ContextBlock(module="garage", heading="Garage (the person's own vehicles)", items=items)
         ]
 
     # Documents
@@ -748,6 +918,11 @@ def format_money(amount: int, currency: Currency) -> str:
         grouped = f"{whole:,}"
     decimals = f".{fraction:0{exponent}d}" if exponent else ""
     return f"{currency} {sign}{grouped}{decimals}"
+
+
+def _local(instant: datetime, timezone: str) -> str:
+    """An instant as the person's local day and time, such as `Thu 18 Dec 20:00`."""
+    return f"{instant.astimezone(ZoneInfo(timezone)):%a %d %b %H:%M}"
 
 
 def _clip(period: Period, today: date) -> Period:

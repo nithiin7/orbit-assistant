@@ -1,8 +1,8 @@
 "use client";
 
 import { yupResolver } from "@hookform/resolvers/yup";
-import type { MedicationSummary } from "@orbit/contracts";
-import { Plus, X } from "lucide-react";
+import type { AiMedicationDraft, MedicationSummary } from "@orbit/contracts";
+import { Plus, Sparkles, X } from "lucide-react";
 import { useId, useState } from "react";
 import { type Control, Controller, useForm, useWatch } from "react-hook-form";
 
@@ -13,7 +13,9 @@ import { WeekdayChips } from "@/components/habits/habit-dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { processingLabel } from "@/lib/ai";
 import {
+  applyMedicationDraft,
   formatAmount,
   KIND_OPTIONS,
   MAX_TIMES,
@@ -30,11 +32,14 @@ export function MedicationDialog({
   editing,
   initial,
   onSave,
+  onDraft,
   onClose,
 }: {
   editing: boolean;
   initial: MedicationFormValues;
   onSave: (values: MedicationFormValues) => Promise<void>;
+  /** Reads the form from plain words with AI; given only when AI may read Health. */
+  onDraft?: (text: string) => Promise<AiMedicationDraft>;
   onClose: () => void;
 }) {
   const id = useId();
@@ -43,6 +48,8 @@ export function MedicationDialog({
     control,
     handleSubmit,
     setError,
+    getValues,
+    reset,
     formState: { errors, isSubmitting: saving },
   } = useForm<MedicationFormValues>({
     resolver: yupResolver(medicationSchema),
@@ -78,6 +85,13 @@ export function MedicationDialog({
       submitLabel={editing ? "Save changes" : "Add medication"}
       wide
     >
+      {onDraft ? (
+        <DescribeMedication
+          onDraft={onDraft}
+          onFill={(draft) => reset(applyMedicationDraft(getValues(), draft))}
+        />
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <FormField
           label="Name"
@@ -308,6 +322,74 @@ function DoseTimes({
       ) : null}
       {error ? <p className="text-xs font-medium text-destructive">{error}</p> : null}
     </fieldset>
+  );
+}
+
+/** Type the medication the way you'd say it, and AI fills in the form below to check. */
+function DescribeMedication({
+  onDraft,
+  onFill,
+}: {
+  onDraft: (text: string) => Promise<AiMedicationDraft>;
+  onFill: (draft: AiMedicationDraft) => void;
+}) {
+  const id = useId();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [filled, setFilled] = useState<AiMedicationDraft | null>(null);
+
+  async function fill() {
+    if (!text.trim()) {
+      setError("Describe the medication first.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const draft = await onDraft(text.trim());
+      onFill(draft);
+      setFilled(draft);
+    } catch (reason) {
+      setError(describeApiError(reason, "Couldn’t read that. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-xl border border-dashed border-brand/30 bg-brand-subtle/30 p-3">
+      <label htmlFor={id} className="flex items-center gap-1.5 text-sm font-medium">
+        <Sparkles aria-hidden="true" className="size-4 text-brand" />
+        Describe it
+      </label>
+      <Textarea
+        id={id}
+        rows={2}
+        maxLength={1000}
+        value={text}
+        placeholder="Metformin 500 mg twice a day after food, 60 tablets"
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            void fill();
+          }
+        }}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          {filled
+            ? `Filled in by ${filled.provider_name} (${processingLabel(filled.processing).toLowerCase()}). Check it before adding.`
+            : "AI fills in the form below; nothing is added until you do."}
+        </p>
+        <Button variant="soft" size="sm" disabled={busy} onClick={() => void fill()}>
+          <Sparkles aria-hidden="true" />
+          {busy ? "Reading…" : "Fill in with AI"}
+        </Button>
+      </div>
+      {error ? <p className="text-xs font-medium text-destructive">{error}</p> : null}
+    </div>
   );
 }
 

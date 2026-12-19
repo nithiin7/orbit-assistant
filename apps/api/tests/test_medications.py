@@ -301,8 +301,16 @@ def test_day_plan_and_history(client: TestClient, ws: str, ada: Headers) -> None
     assert slot["dose"] is None
     earlier = client.get(f"{ws}/medications/day?date={start.isoformat()}", headers=ada).json()
     assert earlier["slots"][0]["status"] == "taken"
+    assert day["extra_doses"] == []
     before = (start - timedelta(days=1)).isoformat()
     assert client.get(f"{ws}/medications/day?date={before}", headers=ada).json()["slots"] == []
+
+    # A dose off the schedule shows as an extra on its day and leaves the slot due.
+    extra = log(client, ws, ada, medication_id, {})
+    day = client.get(f"{ws}/medications/day", headers=ada).json()
+    assert [dose["id"] for dose in day["extra_doses"]] == [extra["id"]]
+    assert day["slots"][0]["status"] == "due"
+    client.delete(f"{ws}/medications/{medication_id}/doses/{extra['id']}", headers=ada)
 
     history = client.get(
         f"{ws}/medications/history?start={start.isoformat()}&end={today().isoformat()}",

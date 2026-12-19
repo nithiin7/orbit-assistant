@@ -1,4 +1,5 @@
 import type {
+  AiBookingDraft,
   CreateTripBookingRequest,
   Trip,
   TripBooking,
@@ -206,6 +207,22 @@ export function bookingValues(booking: TripBooking): BookingValues {
     location: booking.location,
     note: booking.note,
     documentId: booking.document_id ?? "",
+  };
+}
+
+/** The form with a draft read from a pasted confirmation; the note and ticket stay as they were. */
+export function applyBookingDraft(values: BookingValues, draft: AiBookingDraft): BookingValues {
+  return {
+    ...values,
+    kind: draft.kind,
+    title: draft.title,
+    startsOn: draft.starts_on,
+    startTime: shortTime(draft.start_time),
+    endsOn: draft.ends_on ?? "",
+    endTime: shortTime(draft.end_time),
+    provider: draft.provider,
+    reference: draft.reference,
+    location: draft.location,
   };
 }
 

@@ -14,6 +14,7 @@ import { calendarHref } from "@/lib/calendar";
 import { documentsHref } from "@/lib/documents";
 import { financeViewHref } from "@/lib/finance-views";
 import { fitnessHref } from "@/lib/fitness";
+import { garageHref } from "@/lib/garage";
 import { habitsHref } from "@/lib/habits";
 import { notesHref } from "@/lib/notes";
 import { peopleHref } from "@/lib/people";
@@ -33,6 +34,8 @@ export const AI_MODULES: readonly { value: AiModule; label: string; sensitive: b
   { value: "watchlist", label: "Watchlist (for suggestions)", sensitive: false },
   { value: "people", label: "People", sensitive: true },
   { value: "trips", label: "Trips", sensitive: true },
+  { value: "projects", label: "Projects", sensitive: false },
+  { value: "garage", label: "Garage", sensitive: false },
 ];
 
 export const PROVIDER_KINDS: readonly {
@@ -121,6 +124,14 @@ export function recordHref(ref: AiRecordRef): string | null {
       return financeViewHref("bills");
     case "workout":
       return id ? fitnessHref({ kind: "workout", id }) : "/health";
+    case "medication":
+    case "medications_today":
+    case "medication_dose":
+      return "/health?view=medications";
+    case "vehicle":
+      return id ? garageHref(id) : garageHref();
+    case "fuel":
+      return garageHref();
     case "health_summary":
     case "water":
     case "measurement":
@@ -162,6 +173,9 @@ const KIND_LABELS: Record<string, string> = {
   bill: "Bill",
   workout: "Workout",
   health_summary: "Calculated by Orbit",
+  medication: "Medication",
+  medications_today: "Calculated by Orbit",
+  vehicle: "Vehicle",
   person: "Person",
   person_money: "Money with a person",
 };
@@ -243,6 +257,14 @@ const QUICK_ADD_TEMPLATES: readonly QuickAddTemplate[] = [
   },
   { id: "habit", label: "Habit", group: "Track", text: "Add a habit: ", module: "habits" },
   { id: "water", label: "Water", group: "Track", text: "I drank ", module: "health" },
+  {
+    id: "medication",
+    label: "Medication dose",
+    group: "Track",
+    text: "I took my ",
+    module: "health",
+  },
+  { id: "fuel", label: "Fill-up", group: "Track", text: "I filled ", module: "garage" },
   { id: "weight", label: "Weight", group: "Track", text: "I weigh ", module: "health" },
   { id: "activity", label: "Activity", group: "Track", text: "I walked ", module: "health" },
   { id: "expense", label: "Expense", group: "Track", text: "I spent ", module: "finance" },

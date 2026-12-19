@@ -1,6 +1,7 @@
 "use client";
 
 import type {
+  CreateReminderRequest,
   CreateVehicleFuelRequest,
   CreateVehiclePaperRequest,
   CreateVehicleRequest,
@@ -33,7 +34,7 @@ import {
   updateVehicle,
   vehicleOptions,
 } from "@/api/garage";
-import { reminderKeys } from "@/api/reminders";
+import { createReminder, reminderKeys } from "@/api/reminders";
 import { queryResource } from "@/hooks/query-resource";
 import { useWorkspaceNotFound } from "@/hooks/use-workspace-not-found";
 import { useAuth } from "@/providers/auth";
@@ -160,4 +161,19 @@ export function useGarageMutations(workspaceId: string) {
     updateFuel: updateFuelMutation,
     removeEntry,
   };
+}
+
+/** Reminders for the service plan items the person kept, one per item. */
+export function useAddServiceReminders(workspaceId: string) {
+  const { withToken } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reminders: readonly CreateReminderRequest[]) =>
+      withToken(async (token) => {
+        for (const body of reminders) await createReminder(token, workspaceId, body);
+      }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: reminderKeys.all(workspaceId) });
+    },
+  });
 }

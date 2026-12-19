@@ -9,7 +9,7 @@ arbitrary queries or touch other tables.
 import calendar
 import json
 import uuid
-from datetime import date
+from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Final, Literal, Self, cast
 from zoneinfo import ZoneInfo
@@ -48,6 +48,25 @@ from orbit_api.services.finance.models import (
 )
 from orbit_api.services.finance.money import CURRENCY_EXPONENTS
 from orbit_api.services.fitness.models import ActivityKind, Owner
+from orbit_api.services.garage.models import (
+    MAX_ODOMETER_KM,
+    FuelDraft,
+    FuelType,
+    FuelUnit,
+    GarageError,
+    Vehicle,
+)
+from orbit_api.services.garage.models import MAX_PROVIDER_LENGTH as GARAGE_MAX_PROVIDER_LENGTH
+from orbit_api.services.garage.models import Owner as GarageOwner
+from orbit_api.services.garage.status import display_name
+from orbit_api.services.medications.models import (
+    MAX_DOSE_NOTE_LENGTH,
+    MAX_NAME_LENGTH,
+    DoseDraft,
+    MedicationError,
+    Slot,
+)
+from orbit_api.services.medications.models import Owner as MedicationOwner
 from orbit_api.services.notes.content import (
     NoteDocument,
     build_document,
@@ -129,6 +148,37 @@ class CreateHabit(BaseModel):
     weekdays: list[Weekday] = Field(default_factory=list[Weekday])
     times_per_week: int | None = Field(default=None, ge=1, le=7)
     start_date: date | None = None
+
+
+class LogMedicationDose(BaseModel):
+    """A dose the person took, of one of their medications named as they say it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    medication: str = Field(min_length=1, max_length=MAX_NAME_LENGTH)
+    scheduled_time: time | None = Field(
+        default=None, description="The scheduled dose it answers; else the one due, or extra."
+    )
+    day: date | None = Field(default=None, description="Defaults to today.")
+    note: str = Field(default="", max_length=MAX_DOSE_NOTE_LENGTH)
+
+
+class LogFuel(BaseModel):
+    """A fill-up the person made, of one of their own vehicles named as they say it. `cost` is
+    in major units (2450.50); Orbit converts it with the vehicle's currency."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    vehicle: str | None = Field(
+        default=None, max_length=120, description="Defaults to the person's only vehicle."
+    )
+    quantity: Decimal = Field(gt=0, le=10_000, max_digits=8, decimal_places=3)
+    unit: FuelUnit | None = Field(default=None, description="Defaults to the vehicle's usual.")
+    cost: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+    odometer_km: int | None = Field(default=None, ge=0, le=MAX_ODOMETER_KM)
+    full_tank: bool = True
+    day: date | None = Field(default=None, description="Defaults to today.")
+    station: str = Field(default="", max_length=GARAGE_MAX_PROVIDER_LENGTH)
 
 
 class LogWater(BaseModel):
@@ -431,6 +481,28 @@ class ModuleActionValidator:
                 place = AddPlace.model_validate(payload)
                 request = _place_request(place)
                 return _capture(place), f"Add “{request.name}” to your places"
+            case "log_medication_dose":
+                dose = LogMedicationDose.model_validate(payload)
+                day = dose.day or _today(timezone)
+                if day > _today(timezone):
+                    raise InvalidActionError("A dose can't be logged for a future day.")
+                at = f" ({dose.scheduled_time:%H:%M} dose)" if dose.scheduled_time else ""
+                return (
+                    _capture(dose.model_copy(update={"day": day})),
+                    f"Log a dose of {' '.join(dose.medication.split())}{at} on {day:%a %d %b}",
+                )
+            case "log_fuel":
+                fill = LogFuel.model_validate(payload)
+                day = fill.day or _today(timezone)
+                if day > _today(timezone):
+                    raise InvalidActionError("A fill-up can't be logged for a future day.")
+                which = f" for {' '.join(fill.vehicle.split())}" if fill.vehicle else ""
+                unit = f" {fill.unit}" if fill.unit else ""
+                cost = f" ({fill.cost:f})" if fill.cost is not None else ""
+                return (
+                    _capture(fill.model_copy(update={"day": day})),
+                    f"Log {fill.quantity:f}{unit} of fuel{which}{cost} on {day:%a %d %b}",
+                )
             case "add_person":
                 person = AddPerson.model_validate(payload)
                 request = _person_request(person)
@@ -490,6 +562,10 @@ class ModuleActionExecutor:
         except VisitDateError:
             raise InvalidActionError("Only a visited place can have a visit date.") from None
         except PersonDateError as exc:
+            raise InvalidActionError(exc.message) from None
+        except MedicationError as exc:
+            raise InvalidActionError(exc.message) from None
+        except GarageError as exc:
             raise InvalidActionError(exc.message) from None
         except ShoppingListNotFoundError:
             raise InvalidActionError("That shopping list no longer exists.") from None
@@ -637,6 +713,12 @@ class ModuleActionExecutor:
                     workspace_id, _place_request(AddPlace.model_validate(payload)).to_draft()
                 )
                 return ActionResult(kind="place", id=place.id, title=place.name)
+            case "log_medication_dose":
+                return await self._medication_dose(
+                    workspace_id, user_id, LogMedicationDose.model_validate(payload), zone
+                )
+            case "log_fuel":
+                return await self._fuel(workspace_id, user_id, LogFuel.model_validate(payload))
             case "add_person":
                 added = await capture.people.add(
                     workspace_id,
@@ -653,6 +735,80 @@ class ModuleActionExecutor:
                     workspace_id, _watch_request(AddWatchItem.model_validate(payload)).to_draft()
                 )
                 return ActionResult(kind="watch_item", id=title.id, title=title.title)
+
+    async def _medication_dose(
+        self, workspace_id: uuid.UUID, user_id: uuid.UUID, wanted: LogMedicationDose, zone: str
+    ) -> ActionResult:
+        """Log a dose of the person's own medication with that name. Without a time it answers
+        the day's earliest open dose that's due or missed, else it's an extra (or as-needed)
+        dose."""
+        medications = self._capture.medications
+        owner = MedicationOwner(workspace_id=workspace_id, user_id=user_id)
+        key = " ".join(wanted.medication.split()).casefold()
+        current = [item.medication for item in await medications.medications(owner)]
+        exact = [
+            item
+            for item in current
+            if key in {item.name.casefold(), f"{item.name} {item.strength}".strip().casefold()}
+        ]
+        match = (exact or [item for item in current if key in item.name.casefold()] or [None])[0]
+        if match is None:
+            raise InvalidActionError(f"There's no medication called “{wanted.medication}”.")
+        day = wanted.day or _today(zone)
+        slot: Slot | None = None
+        if wanted.scheduled_time is not None:
+            slot = Slot(day=day, time=wanted.scheduled_time.replace(second=0, microsecond=0))
+        elif match.kind == "scheduled":
+            plan = await medications.day(owner, day)
+            open_slot = next(
+                (
+                    item
+                    for item in plan.slots
+                    if item.medication_id == match.id
+                    and item.dose is None
+                    and item.status in ("due", "missed")
+                ),
+                None,
+            )
+            slot = open_slot.slot if open_slot else None
+        taken_at: datetime | None = None
+        if slot is None and day != _today(match.timezone):
+            # An extra dose on an earlier day: midday there, as the person didn't say when.
+            taken_at = datetime.combine(day, time(12), ZoneInfo(match.timezone))
+        dose = await medications.log_dose(
+            owner,
+            match.id,
+            DoseDraft(
+                status="taken", slot=slot, taken_at=taken_at, amount_milli=None, note=wanted.note
+            ),
+        )
+        name = f"{match.name} {match.strength}".strip()
+        return ActionResult(kind="medication_dose", id=dose.id, title=name)
+
+    async def _fuel(
+        self, workspace_id: uuid.UUID, user_id: uuid.UUID, wanted: LogFuel
+    ) -> ActionResult:
+        """Log a fill-up for the person's own vehicle with that name, or their only one."""
+        owner = GarageOwner(workspace_id=workspace_id, user_id=user_id)
+        vehicles = [summary.vehicle for summary in await self._capture.garage.garage(owner)]
+        vehicle = _pick_vehicle(vehicles, wanted.vehicle)
+        unit: FuelUnit = wanted.unit or _USUAL_UNIT.get(vehicle.fuel_type, "litre")
+        exponent = CURRENCY_EXPONENTS[vehicle.currency]
+        entry = await self._capture.garage.add_fuel(
+            owner,
+            vehicle.id,
+            FuelDraft(
+                filled_on=wanted.day or _today(vehicle.timezone),
+                quantity_milli=int(wanted.quantity * 1000),
+                unit=unit,
+                odometer_km=wanted.odometer_km,
+                cost=None if wanted.cost is None else int(wanted.cost * 10**exponent),
+                currency=vehicle.currency,
+                full_tank=wanted.full_tank,
+                station=" ".join(wanted.station.split()),
+            ),
+        )
+        return ActionResult(kind="fuel", id=entry.id, title=display_name(vehicle))
 
     async def _shopping_list(self, workspace_id: uuid.UUID, name: str | None) -> uuid.UUID:
         """The list called `name`, or the default list when no name was given."""
@@ -722,3 +878,43 @@ def _appended(content: str, text: str) -> NoteDocument:
         list[object], added.get("content") or []
     )
     return build_document({"type": "doc", "content": nodes})
+
+
+# The unit a fill-up is in when the person doesn't say.
+_USUAL_UNIT: Final[dict[FuelType, FuelUnit]] = {"cng": "kg", "electric": "kwh"}
+
+
+def _pick_vehicle(vehicles: list[Vehicle], name: str | None) -> Vehicle:
+    """The vehicle the person named (nickname, make, model, or both), or their only one."""
+    if name is None or not name.strip():
+        if len(vehicles) == 1:
+            return vehicles[0]
+        raise InvalidActionError(
+            "Add a vehicle in Garage first." if not vehicles else "Say which vehicle it was."
+        )
+    key = " ".join(name.split()).casefold()
+
+    def names(vehicle: Vehicle) -> set[str]:
+        found = {
+            display_name(vehicle).casefold(),
+            vehicle.model.casefold(),
+            f"{vehicle.make} {vehicle.model}".casefold(),
+        }
+        if vehicle.nickname:
+            found.add(vehicle.nickname.casefold())
+        return found
+
+    exact = [vehicle for vehicle in vehicles if key in names(vehicle)]
+    loose = [
+        vehicle
+        for vehicle in vehicles
+        if any(key in label or label in key for label in names(vehicle) if label)
+    ]
+    found = exact or loose
+    if len(found) != 1:
+        raise InvalidActionError(
+            f"There's no vehicle called “{name.strip()}”."
+            if not found
+            else f"More than one vehicle matches “{name.strip()}”."
+        )
+    return found[0]
