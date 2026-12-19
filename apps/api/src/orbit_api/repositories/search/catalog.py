@@ -12,12 +12,15 @@ a snippet. A match on them shows only which field matched.
 
 from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
-from typing import Any, Final
+from typing import Any, Final, cast
 
-from sqlalchemy import ColumnElement, and_, case, exists, literal, or_, select
+from sqlalchemy import ColumnElement, String, and_, case, exists, func, literal, or_, select
+from sqlalchemy import cast as sql_cast
 
 from orbit_api.db.models import (
+    BookHighlightModel,
     BookmarkModel,
+    BookModel,
     CalendarCategoryModel,
     CalendarEventAlertModel,
     CalendarEventExceptionModel,
@@ -898,6 +901,87 @@ WATCH_ITEM = EntitySource(
 )
 
 
+# Books
+
+
+def _first_author(authors: object) -> str | None:
+    if isinstance(authors, list):
+        names = cast(list[object], authors)
+        return str(names[0]) if names else None
+    return None
+
+
+BOOK = EntitySource(
+    module="books",
+    entity_type="book",
+    table=BookModel,
+    id=BookModel.id,
+    title=BookModel.title,
+    updated_at=BookModel.updated_at,
+    created_at=BookModel.created_at,
+    status=BookModel.status,
+    scope=_workspace(BookModel),
+    fields=(
+        # Authors are a JSON list: matched as text, shown through `details` instead.
+        text_field("authors", "metadata", sql_cast(BookModel.authors, String), preview=False),
+        text_field("recommended_by", "metadata", BookModel.recommended_by),
+        text_field("notes", "description", BookModel.notes),
+        text_field("description", "content", BookModel.description),
+    ),
+    # Read and dropped books still match, ranked a little lower.
+    active=BookModel.status.in_(("want", "reading")),
+    columns={
+        "book_authors": BookModel.authors,
+        "published_year": BookModel.published_year,
+        "book_format": BookModel.format,
+    },
+    describe=lambda row, _c: Description(
+        details=details(
+            ("author", _first_author(row["book_authors"])),
+            ("year", row["published_year"]),
+            ("format", row["book_format"]),
+        )
+    ),
+)
+
+_HighlightBook = BookModel.__table__.alias("highlight_book")
+
+BOOK_HIGHLIGHT = EntitySource(
+    module="books",
+    entity_type="book_highlight",
+    table=BookHighlightModel,
+    id=BookHighlightModel.id,
+    # The start of the passage; the whole of it is searched below.
+    title=func.substr(BookHighlightModel.text, 1, 140),
+    updated_at=BookHighlightModel.updated_at,
+    created_at=BookHighlightModel.created_at,
+    status=literal("highlight"),
+    scope=_workspace(BookHighlightModel),
+    fields=(
+        text_field("passage", "content", BookHighlightModel.text),
+        text_field("note", "description", BookHighlightModel.note),
+        text_field("book", "metadata", _HighlightBook.c.title),
+    ),
+    joins=lambda statement: statement.outerjoin(
+        _HighlightBook,
+        and_(
+            _HighlightBook.c.id == BookHighlightModel.book_id,
+            _HighlightBook.c.workspace_id == BookHighlightModel.workspace_id,
+        ),
+    ),
+    columns={
+        "highlight_book_id": BookHighlightModel.book_id,
+        "highlight_book_title": _HighlightBook.c.title,
+        "highlight_page": BookHighlightModel.page,
+    },
+    describe=lambda row, _c: Description(
+        details=details(("book", row["highlight_book_title"]), ("page", row["highlight_page"])),
+        # The book's sheet holds the highlight.
+        parent_id=row["highlight_book_id"],
+    ),
+)
+
+
 # Places
 
 PLACE = EntitySource(
@@ -1034,6 +1118,7 @@ SOURCES: Final[dict[UniversalModule, tuple[EntitySource, ...]]] = {
     "documents": (DOCUMENT,),
     "health": (EXERCISE, WORKOUT, WORKOUT_TEMPLATE, FITNESS_GOAL, MEASUREMENT),
     "watchlist": (WATCH_ITEM,),
+    "books": (BOOK, BOOK_HIGHLIGHT),
     "bookmarks": (BOOKMARK,),
     "places": (PLACE,),
     "people": (PERSON,),
