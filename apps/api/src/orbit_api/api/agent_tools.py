@@ -29,6 +29,7 @@ from orbit_api.api.ai_actions import (
     AddWatchItem,
     CreateHabit,
     LogActivity,
+    LogFuel,
     LogMedicationDose,
     LogWater,
     LogWeight,
@@ -1453,6 +1454,23 @@ def _health_tools(deps: ToolDeps) -> list[Tool]:
         _Read("Read medications", NoArgs, medications),
     )
 
+    async def garage(args: NoArgs, ctx: ToolContext) -> ToolOutput:
+        return _blocks(await context.garage(_viewer(ctx)))
+
+    add(
+        _spec(
+            "get_garage",
+            "Garage",
+            "The person's own vehicles: odometer, next service, papers' expiry, and mileage, as "
+            "Orbit works them out. Never registration, chassis, engine, or policy numbers.",
+            "garage",
+            "read",
+            "low",
+            NoArgs,
+        ),
+        _Read("Read the garage", NoArgs, garage),
+    )
+
     return tools
 
 
@@ -1572,6 +1590,16 @@ def _capture_tools(deps: ToolDeps) -> list[Tool]:
             "low",
             LogMedicationDose,
             "The dose is logged, and the medication's stock goes down.",
+        ),
+        (
+            "log_fuel",
+            "Log a fill-up",
+            "Record fuel or a charge the person says they put in one of their vehicles. Cost is "
+            "in major units.",
+            "garage",
+            "low",
+            LogFuel,
+            "A fuel entry is added to the vehicle in Garage.",
         ),
         (
             "add_place",

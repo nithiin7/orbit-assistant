@@ -29,6 +29,7 @@ from orbit_api.repositories.finance import (
     SqlFinanceTransactionRepository,
 )
 from orbit_api.repositories.fitness import build_fitness
+from orbit_api.repositories.garage import build_garage_service
 from orbit_api.repositories.habits import build_habit_service
 from orbit_api.repositories.medications import build_medication_service
 from orbit_api.repositories.notes import build_note_service
@@ -48,6 +49,7 @@ from orbit_api.services.ai.assistant import AssistantService, Grounder
 from orbit_api.services.ai.configuration import AiConfigService
 from orbit_api.services.ai.context import ContextBuilder, Sources
 from orbit_api.services.ai.finance_assist import FinanceAssistService
+from orbit_api.services.ai.garage_assist import GarageAssistService
 from orbit_api.services.ai.health_assist import HealthAssistService
 from orbit_api.services.ai.indexing import IndexService
 from orbit_api.services.ai.insights import InsightService
@@ -126,6 +128,7 @@ class AiServices:
     watchlist: WatchlistAssistService
     trips: TripsAssistService
     projects: ProjectsAssistService
+    garage: GarageAssistService
     medications: MedicationsAssistService
     portfolio: PortfolioReviewService
     insights: InsightService
@@ -213,6 +216,7 @@ def build_ai(
             ledger=build_ledger_service(session, clock),
             trips=build_trip_service(session, clock),
             medications=build_medication_service(session, clock),
+            garage=build_garage_service(session, clock),
         ),
         transaction,
     )
@@ -277,6 +281,7 @@ def build_ai(
         watchlist=WatchlistAssistService(config=config),
         trips=TripsAssistService(config=config),
         projects=ProjectsAssistService(config=config),
+        garage=GarageAssistService(config=config),
         medications=MedicationsAssistService(config=config),
         portfolio=PortfolioReviewService(config=config),
         insights=insights,

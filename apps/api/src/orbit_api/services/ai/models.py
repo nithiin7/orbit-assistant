@@ -23,6 +23,7 @@ AiModule = Literal[
     "people",
     "trips",
     "projects",
+    "garage",
 ]
 AI_MODULES: Final[tuple[AiModule, ...]] = get_args(AiModule)
 DEFAULT_MODULES: Final[frozenset[AiModule]] = frozenset(
@@ -343,6 +344,7 @@ ActionKind = Literal[
     "add_watch_item",
     "add_person",
     "log_medication_dose",
+    "log_fuel",
 ]
 ACTION_KINDS: Final[tuple[ActionKind, ...]] = get_args(ActionKind)
 # Capture actions in modules the person can withhold from AI: proposed only while it's allowed.
@@ -352,6 +354,7 @@ ACTION_MODULE: Final[dict[str, AiModule]] = {
     "log_weight": "health",
     "log_activity": "health",
     "log_medication_dose": "health",
+    "log_fuel": "garage",
     "add_transaction": "finance",
     "add_watch_item": "watchlist",
 }

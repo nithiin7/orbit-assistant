@@ -33,12 +33,15 @@ import type {
   AiProposal,
   AiProvider,
   AiProviderList,
+  AiRunningCosts,
   AiSearchQuery,
   AiSearchResults,
+  AiServicePlan,
   AiSettings,
   AiTripBrief,
   AiTripRecap,
   AiUsage,
+  AiVehicleCheck,
   AiVisitSummary,
   AiVisitSummaryRequest,
   AiWatchPicks,
@@ -348,6 +351,46 @@ export function draftProjectDoc(
 /** The past week across active projects; nothing is saved. */
 export function reviewProjects(token: string, workspaceId: string): Promise<AiProjectsReview> {
   return request<AiProjectsReview>(ai(workspaceId, "/projects/review"), {
+    method: "POST",
+    token,
+  });
+}
+
+function vehicleAi(workspaceId: string, vehicleId: string, path: string): string {
+  return ai(workspaceId, `/garage/vehicles/${encodeURIComponent(vehicleId)}${path}`);
+}
+
+/** How a vehicle is doing and what to do next; nothing is saved. */
+export function checkVehicle(
+  token: string,
+  workspaceId: string,
+  vehicleId: string,
+): Promise<AiVehicleCheck> {
+  return request<AiVehicleCheck>(vehicleAi(workspaceId, vehicleId, "/check"), {
+    method: "POST",
+    token,
+  });
+}
+
+/** Upcoming maintenance for a vehicle; nothing is saved. */
+export function planVehicleService(
+  token: string,
+  workspaceId: string,
+  vehicleId: string,
+): Promise<AiServicePlan> {
+  return request<AiServicePlan>(vehicleAi(workspaceId, vehicleId, "/service-plan"), {
+    method: "POST",
+    token,
+  });
+}
+
+/** The past year's running costs, explained; nothing is saved. */
+export function explainVehicleCosts(
+  token: string,
+  workspaceId: string,
+  vehicleId: string,
+): Promise<AiRunningCosts> {
+  return request<AiRunningCosts>(vehicleAi(workspaceId, vehicleId, "/costs"), {
     method: "POST",
     token,
   });

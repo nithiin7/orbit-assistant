@@ -31,6 +31,7 @@ AgentModule = Literal[
     "people",
     "trips",
     "projects",
+    "garage",
 ]
 AGENT_MODULES: Final[tuple[AgentModule, ...]] = get_args(AgentModule)
 # Sensitive modules start off, like the AI layer's defaults.

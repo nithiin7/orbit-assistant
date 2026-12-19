@@ -31,6 +31,9 @@ from orbit_api.services.documents.models import DateRange, Document, DocumentCou
 from orbit_api.services.finance.models import AccountView, CashFlow, Category, CategorySpending
 from orbit_api.services.finance.money import CURRENCY_EXPONENTS, Currency, month_bounds
 from orbit_api.services.fitness.models import Overview, Owner, SessionStatus, SessionSummary
+from orbit_api.services.garage.models import Owner as GarageOwner
+from orbit_api.services.garage.models import VehicleSummary
+from orbit_api.services.garage.status import display_name, paper_name
 from orbit_api.services.habits.models import HabitProgress, HabitStatus
 from orbit_api.services.medications.models import DayPlan, MedicationSummary
 from orbit_api.services.medications.models import Owner as MedicationOwner
@@ -168,6 +171,12 @@ class MedicationSource(Protocol):
     async def day(self, owner: MedicationOwner, day: date) -> DayPlan: ...
 
 
+class GarageSource(Protocol):
+    async def garage(
+        self, owner: GarageOwner, *, archived: bool = False
+    ) -> list[VehicleSummary]: ...
+
+
 @dataclass(frozen=True, slots=True)
 class ContextItem:
     ref: RecordRef
@@ -198,6 +207,7 @@ class Sources:
     ledger: LedgerSource
     trips: TripSource
     medications: MedicationSource
+    garage: GarageSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,6 +243,7 @@ class ContextBuilder:
             "notes": lambda: self.notes(viewer, route),
             "people": lambda: self.people(viewer, route, permitted),
             "trips": lambda: self.trips(viewer, permitted),
+            "garage": lambda: self.garage(viewer),
         }
         blocks: list[ContextBlock] = []
         failed: list[AiModule] = []
@@ -767,6 +778,53 @@ class ContextBuilder:
                 heading="Medications (the person's own log; not medical advice)",
                 items=items,
             )
+        ]
+
+    # Garage
+
+    async def garage(self, viewer: Viewer) -> list[ContextBlock]:
+        """The person's own vehicles: odometer, next service, papers, and mileage as Orbit
+        works them out. Never registration, chassis, engine, or policy numbers, or notes."""
+        owner = GarageOwner(workspace_id=viewer.workspace_id, user_id=viewer.user_id)
+        summaries = await self._s.garage.garage(owner)
+        items: list[ContextItem] = []
+        for summary in summaries[:ITEMS]:
+            vehicle = summary.vehicle
+            name = display_name(vehicle)
+            what = " ".join(p for p in (vehicle.make, vehicle.model, vehicle.variant) if p)
+            body = f"{name} ({what}, {vehicle.fuel_type}"
+            body += f", {vehicle.year})" if vehicle.year else ")"
+            if summary.odometer_km is not None:
+                body += f". Odometer: {summary.odometer_km} km"
+            nxt = summary.next_service
+            if nxt is not None:
+                due = " or ".join(
+                    d
+                    for d in (
+                        f"by {nxt.due_on:%d %b %Y}" if nxt.due_on else "",
+                        f"at {nxt.due_km} km" if nxt.due_km is not None else "",
+                    )
+                    if d
+                )
+                body += f". Next service {due} ({nxt.status.replace('_', ' ')})"
+            for current in summary.papers:
+                expires = current.paper.expires_on
+                if expires is None:
+                    continue
+                state = "expired" if current.status == "expired" else "valid until"
+                body += f". {paper_name(current.paper)}: {state} {expires:%d %b %Y}"
+            mileage = summary.mileage
+            if mileage.average_milli is not None and mileage.unit is not None:
+                body += f". Mileage: {mileage.average_milli / 1000:.1f} km per {mileage.unit}"
+            items.append(
+                ContextItem(
+                    ref=RecordRef(kind="vehicle", id=vehicle.id, title=name), body=body + "."
+                )
+            )
+        if not items:
+            return []
+        return [
+            ContextBlock(module="garage", heading="Garage (the person's own vehicles)", items=items)
         ]
 
     # Documents

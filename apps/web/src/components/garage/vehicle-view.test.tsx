@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ada, json, mockApi, type MockRequest, personal, status } from "@/test/api-mock";
+import { aiSettings } from "@/test/briefing";
 import { detail, paper, summary } from "@/test/garage";
 import { renderSignedIn } from "@/test/session";
 
@@ -125,6 +126,93 @@ describe("VehiclePanel", () => {
         expires_on: "2031-12-31",
       }),
     );
+  });
+
+  it("checks the vehicle and explains its running costs with AI", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      ...session,
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["garage"] }),
+      [`GET ${VEHICLE}`]: json(detail()),
+      [`POST ${WS}/ai/garage/vehicles/v1/check`]: json({
+        summary: "Service is due in a month.",
+        points: [{ tone: "attention", text: "PUC has expired." }],
+        next_steps: ["Renew the PUC"],
+        provider_name: "Local",
+        model: "llama3",
+        processing: "local",
+      }),
+      [`POST ${WS}/ai/garage/vehicles/v1/costs`]: json({
+        currency: "INR",
+        start: "2026-01-01",
+        end: "2026-12-31",
+        fuel: 600000,
+        service: 450000,
+        papers: 1200000,
+        total: 2250000,
+        distance_km: 800,
+        per_km: 2813,
+        summary: "Papers were the biggest part.",
+        points: [],
+        provider_name: "Local",
+        model: "llama3",
+        processing: "local",
+      }),
+    });
+
+    await renderSignedIn(<VehiclePanel vehicleId="v1" />);
+
+    const check = await screen.findByRole("region", { name: "Vehicle check" });
+    await user.click(within(check).getByRole("button", { name: "Check it" }));
+    expect(await within(check).findByText("Service is due in a month.")).toBeInTheDocument();
+    expect(within(check).getByText("PUC has expired.")).toBeInTheDocument();
+
+    const costs = screen.getByRole("region", { name: "Running costs" });
+    await user.click(within(costs).getByRole("button", { name: "Explain my costs" }));
+    expect(await within(costs).findByText("Papers were the biggest part.")).toBeInTheDocument();
+    expect(within(costs).getByText(/22,500/)).toBeInTheDocument();
+  });
+
+  it("turns the maintenance plan items you keep into reminders", async () => {
+    const user = userEvent.setup();
+    const reminders: unknown[] = [];
+    mockApi({
+      ...session,
+      "GET /api/v1/me/ai/settings": json({ ...aiSettings(true), modules: ["garage"] }),
+      [`GET ${VEHICLE}`]: json(detail()),
+      [`POST ${WS}/ai/garage/vehicles/v1/service-plan`]: json({
+        items: [
+          { title: "Oil change", due_on: "2099-02-01", due_km: 20000, reason: "Every 10,000 km" },
+          { title: "New tyres", due_on: "2099-06-01", due_km: null, reason: "" },
+        ],
+        provider_name: "Local",
+        model: "llama3",
+        processing: "local",
+      }),
+      [`POST ${WS}/reminders`]: (request: MockRequest) => {
+        reminders.push(request.body);
+        return Response.json({ id: "r1" }, { status: 201 });
+      },
+    });
+
+    await renderSignedIn(<VehiclePanel vehicleId="v1" />);
+
+    const check = await screen.findByRole("region", { name: "Vehicle check" });
+    await user.click(within(check).getByRole("button", { name: "Plan maintenance" }));
+    const dialog = await screen.findByRole("dialog", { name: "Maintenance plan for Maruti Swift" });
+    expect(await within(dialog).findByText("Every 10,000 km")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("checkbox", { name: /New tyres/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Add 1 reminder" }));
+
+    await vi.waitFor(() => expect(reminders).toHaveLength(1));
+    expect(reminders[0]).toEqual({
+      title: "Maruti Swift: Oil change",
+      description: `Every 10,000 km Or at ${(20000).toLocaleString()} km.`,
+      enabled: true,
+      start_date: "2099-02-01",
+      time_of_day: "09:00",
+      timezone: "UTC",
+    });
   });
 
   it("says when the vehicle can't be found", async () => {

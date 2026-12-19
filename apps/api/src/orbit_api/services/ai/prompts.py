@@ -147,6 +147,13 @@ def _action_kinds(permitted: Sequence[str]) -> list[str]:
                 "now (else an extra dose), day, note); only a dose the person says they took",
             ]
         )
+    if "garage" in permitted:
+        kinds.append(
+            "log_fuel (vehicle: its name as the person says it, or omit if they have one; "
+            "quantity in litres, kg, or kWh; unit: litre|kg|kwh, omit for the vehicle's usual; "
+            "cost in major units; odometer_km; full_tank; day; station); only a fill-up the "
+            "person says they made"
+        )
     if "finance" in permitted:
         kinds.append(
             "add_transaction (type: expense|income, amount in major units such as 450.50, "

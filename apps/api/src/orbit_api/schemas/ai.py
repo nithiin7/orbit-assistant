@@ -27,6 +27,8 @@ from orbit_api.services.ai.finance_assist import (
     CategorizeResult,
     SuggestionSource,
 )
+from orbit_api.services.ai.garage_assist import PointTone as GaragePointTone
+from orbit_api.services.ai.garage_assist import RunningCosts, ServicePlan, VehicleCheck
 from orbit_api.services.ai.health_assist import (
     FoodDraftSuggestion,
     FoodEstimate,
@@ -1121,6 +1123,104 @@ class AiProjectsReviewResponse(BaseModel):
                 for x in review.projects
             ],
             focus=review.focus,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiVehiclePoint(BaseModel):
+    tone: GaragePointTone
+    text: str
+
+
+class AiVehicleCheckResponse(BaseModel):
+    """How a vehicle is doing and what to do next. Nothing is saved."""
+
+    summary: str
+    points: list[AiVehiclePoint]
+    next_steps: list[str]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, check: VehicleCheck) -> "AiVehicleCheckResponse":
+        p = check.provenance
+        return cls(
+            summary=check.summary,
+            points=[AiVehiclePoint(tone=x.tone, text=x.text) for x in check.points],
+            next_steps=check.next_steps,
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiServicePlanItem(BaseModel):
+    title: str
+    due_on: date
+    due_km: int | None
+    reason: str
+
+
+class AiServicePlanResponse(BaseModel):
+    """Upcoming maintenance, soonest first. Nothing is saved: the person picks which become
+    reminders."""
+
+    items: list[AiServicePlanItem]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, plan: ServicePlan) -> "AiServicePlanResponse":
+        p = plan.provenance
+        return cls(
+            items=[
+                AiServicePlanItem(title=x.title, due_on=x.due_on, due_km=x.due_km, reason=x.reason)
+                for x in plan.items
+            ],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiRunningCostsResponse(BaseModel):
+    """The past year's running costs, worked out by Orbit in minor units of `currency`, and
+    explained by the model. Nothing is saved."""
+
+    currency: Currency
+    start: date
+    end: date
+    fuel: int
+    service: int
+    papers: int
+    total: int
+    distance_km: int | None
+    per_km: int | None
+    summary: str
+    points: list[AiVehiclePoint]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, costs: RunningCosts) -> "AiRunningCostsResponse":
+        t, p = costs.totals, costs.provenance
+        return cls(
+            currency=t.currency,
+            start=t.start,
+            end=t.end,
+            fuel=t.fuel,
+            service=t.service,
+            papers=t.papers,
+            total=t.total,
+            distance_km=t.distance_km,
+            per_km=t.per_km,
+            summary=costs.summary,
+            points=[AiVehiclePoint(tone=x.tone, text=x.text) for x in costs.points],
             provider_name=p.provider_name,
             model=p.model,
             processing=_processing(p),

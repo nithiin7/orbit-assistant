@@ -19,6 +19,7 @@ from orbit_api.repositories.finance import (
     SqlFinanceTransactionRepository,
 )
 from orbit_api.repositories.fitness import build_fitness
+from orbit_api.repositories.garage import build_garage_service
 from orbit_api.repositories.habits import build_habit_service
 from orbit_api.repositories.medications import build_medication_service
 from orbit_api.repositories.people import SqlPeopleStore
@@ -30,6 +31,7 @@ from orbit_api.services.bookmarks.models import FetchedPage, PreviewFetchError
 from orbit_api.services.bookmarks.service import BookmarkService
 from orbit_api.services.finance.service import FinanceService
 from orbit_api.services.fitness.overview import Fitness
+from orbit_api.services.garage.service import GarageService
 from orbit_api.services.habits.service import HabitService
 from orbit_api.services.medications.service import MedicationService
 from orbit_api.services.people.service import PeopleService
@@ -72,6 +74,7 @@ class CaptureServices:
     watchlist: WatchlistService
     people: PeopleService
     medications: MedicationService
+    garage: GarageService
 
 
 def build_capture_services(
@@ -119,4 +122,5 @@ def build_capture_services(
             transaction,
         ),
         medications=build_medication_service(session, transaction=transaction),
+        garage=build_garage_service(session, transaction=transaction),
     )
