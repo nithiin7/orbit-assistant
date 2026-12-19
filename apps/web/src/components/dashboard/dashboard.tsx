@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { type ComponentType, useEffect, useId, useRef, useState } from "react";
 
+import { BooksWidget } from "@/components/books/books-widget";
 import { CalendarWidget } from "@/components/calendar/calendar-widget";
 import { DocumentsWidget } from "@/components/documents/documents-widget";
 import { EmptyState } from "@/components/empty-state";
@@ -82,6 +83,7 @@ const widgetComponents: Record<WidgetId, ComponentType> = {
   documents: DocumentsWidget,
   shopping: ShoppingOverview,
   watchlist: WatchlistWidget,
+  books: BooksWidget,
   places: PlacesWidget,
   trips: TripsWidget,
   people: PeopleWidget,

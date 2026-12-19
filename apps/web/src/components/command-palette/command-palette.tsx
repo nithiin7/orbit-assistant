@@ -291,6 +291,7 @@ const SEARCH_ICONS: Record<UniversalSearchModule, LucideIcon> = {
   documents: FileText,
   health: HeartPulse,
   watchlist: Clapperboard,
+  books: BookOpen,
   bookmarks: BookmarkIcon,
   places: MapPinned,
   people: Users,

@@ -38,6 +38,7 @@ export const SEARCH_GROUP_LABELS: Record<UniversalSearchModule, string> = {
   documents: "Matching documents",
   health: "Matching health records",
   watchlist: "Matching watchlist titles",
+  books: "Matching books and highlights",
   bookmarks: "Matching saved links",
   places: "Matching places",
   people: "Matching people",
