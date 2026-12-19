@@ -25,6 +25,7 @@ from orbit_api.db.columns import utc_now
 from orbit_api.db.database import open_database
 from orbit_api.observability import RequestContextMiddleware
 from orbit_api.providers.ai.registry import HttpProviderFactory
+from orbit_api.providers.books.open_library import OpenLibraryCatalog
 from orbit_api.providers.code_hosts.registry import HttpCodeHosts
 from orbit_api.providers.geo.nominatim import NominatimGeocoder
 from orbit_api.providers.git.local import LocalGit
@@ -79,6 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         connectors = app.state.integration_connectors
         prices = app.state.price_feed
         tmdb = app.state.tmdb
+        open_library = app.state.open_library
         geocoder = app.state.geocoder
         releases = app.state.release_feed
         code_hosts = app.state.code_hosts
@@ -111,6 +113,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await connectors.aclose()
             await prices.aclose()
             await tmdb.aclose()
+            await open_library.aclose()
             await geocoder.aclose()
             await releases.aclose()
             await code_hosts.aclose()
@@ -142,6 +145,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.price_feed = HttpPriceFeed()
     # One HTTP client for watchlist title lookup, used with each workspace's own TMDB key.
     app.state.tmdb = TmdbClient()
+    # One HTTP client for book lookup, used only by workspaces that turn it on.
+    app.state.open_library = OpenLibraryCatalog()
     # One HTTP client for place search, used only by workspaces that turn online maps on.
     app.state.geocoder = NominatimGeocoder(base_url=str(settings.geocoder_url))
     # Link previews for Saved, only for workspaces that turn them on. Opens a connection per

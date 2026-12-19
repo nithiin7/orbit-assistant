@@ -1666,6 +1666,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/books/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the book lookup setting */
+        get: operations["get_lookup_api_v1_workspaces__workspace_id__books_lookup_get"];
+        /**
+         * Turn book lookup on or off
+         * @description With lookup on, this workspace sends search phrases and Open Library keys to Open
+         *     Library. Covers are downloaded by the server, never by the browser.
+         */
+        put: operations["update_lookup_api_v1_workspaces__workspace_id__books_lookup_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/books/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find a book at Open Library
+         * @description Only the search phrase leaves the server.
+         */
+        get: operations["search_books_api_v1_workspaces__workspace_id__books_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/books/search/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a search result's cover thumbnail
+         * @description Fetched through the server, so the browser never contacts Open Library.
+         */
+        get: operations["search_cover_api_v1_workspaces__workspace_id__books_search_cover_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/books/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the reading list */
+        get: operations["list_books_api_v1_workspaces__workspace_id__books_items_get"];
+        put?: never;
+        /**
+         * Add a book
+         * @description With `source_id`, the title, authors, details, and cover come from Open Library;
+         *     otherwise from the request.
+         */
+        post: operations["add_book_api_v1_workspaces__workspace_id__books_items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/books/items/{book_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a book */
+        get: operations["get_book_api_v1_workspaces__workspace_id__books_items__book_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove a book
+         * @description Permanently remove a book, its highlights, and its cover.
+         */
+        delete: operations["delete_book_api_v1_workspaces__workspace_id__books_items__book_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update a book */
+        patch: operations["update_book_api_v1_workspaces__workspace_id__books_items__book_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/books/items/{book_id}/move-to-top": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a book the next to read */
+        post: operations["move_to_top_api_v1_workspaces__workspace_id__books_items__book_id__move_to_top_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/books/items/{book_id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a book's cover */
+        get: operations["get_cover_api_v1_workspaces__workspace_id__books_items__book_id__cover_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/books/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List highlights */
+        get: operations["list_highlights_api_v1_workspaces__workspace_id__books_highlights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/books/items/{book_id}/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a highlight */
+        post: operations["add_highlight_api_v1_workspaces__workspace_id__books_items__book_id__highlights_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/books/highlights/{highlight_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a highlight */
+        delete: operations["delete_highlight_api_v1_workspaces__workspace_id__books_highlights__highlight_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update a highlight */
+        patch: operations["update_highlight_api_v1_workspaces__workspace_id__books_highlights__highlight_id__patch"];
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/bookmarks/settings": {
         parameters: {
             query?: never;
@@ -12417,6 +12609,146 @@ export interface components {
              */
             weight_day: string;
         };
+        /** BookLookupRequest */
+        BookLookupRequest: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** BookLookupResponse */
+        BookLookupResponse: {
+            /**
+             * Enabled
+             * @description Whether this workspace looks books up at Open Library.
+             */
+            enabled: boolean;
+        };
+        /** BookMatchResponse */
+        BookMatchResponse: {
+            /** Source Id */
+            source_id: string;
+            /** Title */
+            title: string;
+            /** Authors */
+            authors: string[];
+            /** Published Year */
+            published_year: number | null;
+            /**
+             * Page Count
+             * @description The median across editions, when known.
+             */
+            page_count: number | null;
+            /**
+             * Cover Id
+             * @description Fetch the thumbnail from `/books/search/cover?id=`.
+             */
+            cover_id: number | null;
+            /**
+             * Existing Id
+             * @description The reading list's copy of this book, if it's already added.
+             */
+            existing_id: string | null;
+        };
+        /** BookMatchesResponse */
+        BookMatchesResponse: {
+            /** Results */
+            results: components["schemas"]["BookMatchResponse"][];
+        };
+        /**
+         * BookProgressModel
+         * @description How far into the book: `page` when its page count is known, otherwise `percent`.
+         */
+        BookProgressModel: {
+            /** Page */
+            page?: number | null;
+            /** Percent */
+            percent?: number | null;
+        };
+        /** BookResponse */
+        BookResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+            /** Title */
+            title: string;
+            /** Authors */
+            authors: string[];
+            /**
+             * Published Year
+             * @description First published, when known.
+             */
+            published_year: number | null;
+            /** Page Count */
+            page_count: number | null;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "print" | "ebook" | "audiobook";
+            /**
+             * Description
+             * @description Empty when unknown.
+             */
+            description: string;
+            /** Subjects */
+            subjects: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "want" | "reading" | "read" | "dropped";
+            /** @description `null` before the first page. */
+            progress: components["schemas"]["BookProgressModel"] | null;
+            /**
+             * Progress Fraction
+             * @description How far along, from 0 to 1.
+             */
+            progress_fraction: number;
+            /**
+             * Rating
+             * @description Half stars out of five: 1 to 10.
+             */
+            rating: number | null;
+            /** Notes */
+            notes: string;
+            /** Recommended By */
+            recommended_by: string | null;
+            /**
+             * Looked Up
+             * @description Added from an Open Library search.
+             */
+            looked_up: boolean;
+            /** Has Cover */
+            has_cover: boolean;
+            /**
+             * Position
+             * @description Order on the reading list; lower comes first.
+             */
+            position: number;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Finished At
+             * @description Set while the book is read.
+             */
+            finished_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** BookmarkCollectionResponse */
         BookmarkCollectionResponse: {
             /**
@@ -12541,6 +12873,14 @@ export interface components {
              * @description Every bookmark, newest first.
              */
             bookmarks: components["schemas"]["BookmarkResponse"][];
+        };
+        /** BooksResponse */
+        BooksResponse: {
+            /**
+             * Books
+             * @description Every book, in position order.
+             */
+            books: components["schemas"]["BookResponse"][];
         };
         /** BriefingAttentionItem */
         BriefingAttentionItem: {
@@ -14427,6 +14767,43 @@ export interface components {
             /** Password */
             password?: string | null;
         };
+        /**
+         * CreateBookRequest
+         * @description Add a book found in a search (`source_id`), or one entered by hand (`title`). A
+         *     looked-up book's title, authors, description, and subjects come from Open Library; the page
+         *     count stays yours, since editions differ.
+         */
+        CreateBookRequest: {
+            /** Source Id */
+            source_id?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Authors */
+            authors?: string[];
+            /** Published Year */
+            published_year?: number | null;
+            /** Page Count */
+            page_count?: number | null;
+            /**
+             * Format
+             * @default print
+             * @enum {string}
+             */
+            format: "print" | "ebook" | "audiobook";
+            /**
+             * Status
+             * @default want
+             * @enum {string}
+             */
+            status: "want" | "reading" | "read" | "dropped";
+            /** Recommended By */
+            recommended_by?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
         /** CreateBookmarkCollectionRequest */
         CreateBookmarkCollectionRequest: {
             /** Name */
@@ -14994,6 +15371,18 @@ export interface components {
             timezone?: string | null;
             /** Reminders */
             reminders?: components["schemas"]["HabitReminderTimeModel"][];
+        };
+        /** CreateHighlightRequest */
+        CreateHighlightRequest: {
+            /** Text */
+            text: string;
+            /** Page */
+            page?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /**
          * CreateHoldingRequest
@@ -17280,7 +17669,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips" | "projects";
+            module: "tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips" | "projects" | "books";
             /** Label */
             label: string;
             /** Formats */
@@ -17289,7 +17678,7 @@ export interface components {
         /** ExportModuleRequest */
         ExportModuleRequest: {
             /** Module */
-            module: ("tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips" | "projects") | null;
+            module: ("tasks" | "shopping" | "reminders" | "finance" | "notes" | "calendar" | "habits" | "documents" | "fitness" | "assistant" | "search" | "watchlist" | "bookmarks" | "places" | "people" | "garage" | "trips" | "projects" | "books") | null;
             /**
              * Format
              * @enum {string}
@@ -18435,6 +18824,43 @@ export interface components {
              * @description Version of the running API.
              */
             version: string;
+        };
+        /** HighlightResponse */
+        HighlightResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Book Id
+             * Format: uuid
+             */
+            book_id: string;
+            /** Text */
+            text: string;
+            /** Page */
+            page: number | null;
+            /** Note */
+            note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** HighlightsResponse */
+        HighlightsResponse: {
+            /**
+             * Highlights
+             * @description Newest first.
+             */
+            highlights: components["schemas"]["HighlightResponse"][];
         };
         /** HoldingListResponse */
         HoldingListResponse: {
@@ -25869,6 +26295,34 @@ export interface components {
             password?: string | null;
         };
         /**
+         * UpdateBookRequest
+         * @description Change some of a book's fields. Omitted fields keep their values; `null` clears an
+         *     optional one. Logging progress starts a book, and reaching the end marks it read; moving
+         *     to `read` sets progress to the end, and back to `want` clears it. Changing the page count
+         *     keeps progress, as a page or a percentage to match.
+         */
+        UpdateBookRequest: {
+            /** Title */
+            title?: string | null;
+            /** Authors */
+            authors?: string[] | null;
+            /** Published Year */
+            published_year?: number | null;
+            /** Page Count */
+            page_count?: number | null;
+            /** Format */
+            format?: ("print" | "ebook" | "audiobook") | null;
+            /** Status */
+            status?: ("want" | "reading" | "read" | "dropped") | null;
+            progress?: components["schemas"]["BookProgressModel"] | null;
+            /** Rating */
+            rating?: number | null;
+            /** Notes */
+            notes?: string | null;
+            /** Recommended By */
+            recommended_by?: string | null;
+        };
+        /**
          * UpdateBookmarkCollectionRequest
          * @description Rename or recolor a collection. Omitted fields keep their values.
          */
@@ -26142,6 +26596,15 @@ export interface components {
              * @description `paused` or `archived` stops tracking from today.
              */
             status?: ("active" | "paused" | "archived") | null;
+        };
+        /** UpdateHighlightRequest */
+        UpdateHighlightRequest: {
+            /** Text */
+            text?: string | null;
+            /** Page */
+            page?: number | null;
+            /** Note */
+            note?: string | null;
         };
         /** UpdateHoldingRequest */
         UpdateHoldingRequest: {
@@ -33012,6 +33475,772 @@ export interface operations {
                 content?: never;
             };
             /** @description The workspace or title does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lookup_api_v1_workspaces__workspace_id__books_lookup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookLookupResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_lookup_api_v1_workspaces__workspace_id__books_lookup_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookLookupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookLookupResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_books_api_v1_workspaces__workspace_id__books_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookMatchesResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Open Library lookup is off for this workspace. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Open Library couldn't be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    search_cover_api_v1_workspaces__workspace_id__books_search_cover_get: {
+        parameters: {
+            query: {
+                /** @description A search result's `cover_id`. */
+                id: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The thumbnail. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Open Library lookup is off for this workspace. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Open Library couldn't be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_books_api_v1_workspaces__workspace_id__books_items_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BooksResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_book_api_v1_workspaces__workspace_id__books_items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBookRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already added, or lookup is off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Open Library couldn't be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_book_api_v1_workspaces__workspace_id__books_items__book_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The book's ID. */
+                book_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_book_api_v1_workspaces__workspace_id__books_items__book_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The book's ID. */
+                book_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_book_api_v1_workspaces__workspace_id__books_items__book_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The book's ID. */
+                book_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBookRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_to_top_api_v1_workspaces__workspace_id__books_items__book_id__move_to_top_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The book's ID. */
+                book_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cover_api_v1_workspaces__workspace_id__books_items__book_id__cover_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The book's ID. */
+                book_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cover. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description The book has no cover. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_highlights_api_v1_workspaces__workspace_id__books_highlights_get: {
+        parameters: {
+            query?: {
+                /** @description Only this book's highlights. */
+                book_id?: string | null;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightsResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_highlight_api_v1_workspaces__workspace_id__books_items__book_id__highlights_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The book's ID. */
+                book_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHighlightRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_highlight_api_v1_workspaces__workspace_id__books_highlights__highlight_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The highlight's ID. */
+                highlight_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_highlight_api_v1_workspaces__workspace_id__books_highlights__highlight_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The highlight's ID. */
+                highlight_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateHighlightRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
             404: {
                 headers: {
                     [name: string]: unknown;

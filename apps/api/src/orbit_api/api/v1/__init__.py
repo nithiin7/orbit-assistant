@@ -10,6 +10,7 @@ from orbit_api.api.v1 import (
     auth,
     backups,
     bookmarks,
+    books,
     briefings,
     budgets,
     calendar,
@@ -65,6 +66,7 @@ router.include_router(tasks.lists_router)
 router.include_router(focus.router)
 router.include_router(shopping.router)
 router.include_router(watchlist.router)
+router.include_router(books.router)
 router.include_router(bookmarks.router)
 router.include_router(places.router)
 router.include_router(trips.router)
