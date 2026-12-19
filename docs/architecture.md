@@ -2248,8 +2248,12 @@ skipped on restore. Universal search: name and note (status `idea` or `planned`)
 - **Briefing:** source `trips` (`services/trips/outlook.py`, pure): trips under way and starting
   within the horizon, and bookings starting today, as names, places, and dates (never codes,
   notes, or money). The dashboard greeting shows a chip ("Day 2 of Japan", "Japan in 3 days") and
-  today's bookings. The trip reminder counts as shown by the section. An AI summary sees the
-  section only with the `trips` AI module.
+  today's bookings. Each trip also carries a check, worked out without AI: its booking count
+  and its nights from today on that no stay booking covers. The greeting adds a chip for the
+  nearest trip under way or starting within a week ("Lisbon: nothing booked", "Japan: 2 nights
+  without a stay"), linking to its bookings. Snapshots stored before the check read as nothing
+  flagged. The trip reminder counts as shown by the section. An AI summary sees the section,
+  check included, only with the `trips` AI module.
 - **AI:** a `trips` AI module (off by default). The assistant routes trip questions ("trip",
   "flight", "hotel", "packing", …) to a block of trips under way, coming up (with their bookings'
   kind, title, day, time, and location), ideas, and recent past trips; budgets and spending only

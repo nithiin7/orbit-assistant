@@ -25,6 +25,7 @@ from orbit_api.services.ai.providers import ProviderResponseError
 from orbit_api.services.briefings.models import (
     SOURCES,
     BriefingContent,
+    BriefingTrip,
     Narrative,
     NarrativePriority,
     NothingToNarrateError,
@@ -308,14 +309,7 @@ def briefing_material(content: BriefingContent, sources: tuple[Source, ...]) -> 
                 (
                     t.ref.key,
                     t.name + (f" ({t.route})" if t.route else ""),
-                    f"day {t.day_number} of {t.length}"
-                    if t.phase == "ongoing"
-                    else f"starts {t.start_on:%a %d %b}, {t.length} days"
-                    + (
-                        f"; {t.packing_packed} of {t.packing_total} packed"
-                        if t.packing_total
-                        else ""
-                    ),
+                    _trip_status(t),
                 )
                 for t in content.trips.items
             ],
@@ -436,3 +430,21 @@ class BriefingNarrator:
                     generated_at=self._clock(),
                 )
         raise ProviderResponseError("The model didn't return a briefing. Try again.")
+
+
+def _trip_status(trip: BriefingTrip) -> str:
+    """Where the trip stands, and what still looks open: nothing booked, nights without a
+    stay, packing left. Counts only."""
+    parts = [
+        f"day {trip.day_number} of {trip.length}"
+        if trip.phase == "ongoing"
+        else f"starts {trip.start_on:%a %d %b}, {trip.length} days"
+    ]
+    if trip.booking_count == 0 and trip.phase == "upcoming":
+        parts.append("nothing booked yet")
+    elif trip.nights_without_stay:
+        nights = trip.nights_without_stay
+        parts.append(f"{nights} night{'s' if nights != 1 else ''} without a stay")
+    if trip.phase == "upcoming" and trip.packing_total:
+        parts.append(f"{trip.packing_packed} of {trip.packing_total} packed")
+    return "; ".join(parts)

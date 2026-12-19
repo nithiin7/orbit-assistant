@@ -941,6 +941,53 @@ class TestTrips:
         assert "JR" not in digest and "100" not in digest
 
     @pytest.mark.anyio
+    async def test_trip_checks_count_bookings_and_nights_left_without_a_stay(self) -> None:
+        day = NOW.date()
+        # Nights day-1 through day+2; the one behind today no longer counts.
+        ongoing = self.trip("Japan", day - timedelta(days=1))
+        soon = self.trip("Lisbon", day + timedelta(days=3), packing_total=5, packing_packed=2)
+        stay = Booking(
+            id=uuid.uuid4(),
+            workspace_id=WS,
+            trip_id=ongoing.id,
+            kind="stay",
+            title="Ryokan",
+            provider="",
+            reference="",
+            starts_on=day,
+            start_time=None,
+            ends_on=day + timedelta(days=1),
+            end_time=None,
+            location="",
+            note="",
+            document_id=None,
+            created_at=NOW,
+            updated_at=NOW,
+        )
+        content = await aggregator(trips=FakeTrips([soon, ongoing], [stay])).collect(
+            WS, USER, day, "UTC"
+        )
+
+        section = content.trips
+        assert section is not None
+        assert [(t.name, t.booking_count, t.nights_without_stay) for t in section.items] == [
+            ("Japan", 1, 2),
+            ("Lisbon", 0, 4),
+        ]
+        digest = briefing_digest(content, frozenset({"trips"}))
+        assert digest is not None
+        assert "2 nights without a stay" in digest
+        assert "nothing booked yet; 2 of 5 packed" in digest
+
+        # Snapshots stored before the checks existed still read, with nothing flagged.
+        stored = encode_content(content)
+        for item in stored["trips"]["items"]:
+            del item["booking_count"], item["nights_without_stay"]
+        old = decode_content(stored).trips
+        assert old is not None
+        assert [(t.booking_count, t.nights_without_stay) for t in old.items] == [(0, 0), (0, 0)]
+
+    @pytest.mark.anyio
     async def test_trip_reminders_are_counted_as_shown(self) -> None:
         link = CommitmentLink(kind="trip", id=uuid.uuid4())
         reminders = FakeReminders([reminder_view("Japan starts tomorrow", NOW, link=link)])

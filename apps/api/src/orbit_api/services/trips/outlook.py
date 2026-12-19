@@ -6,7 +6,7 @@ providers' notes, or tickets: only names, places, dates, and counts.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal
 
 from orbit_api.services.trips.models import Booking, Trip
@@ -93,3 +93,21 @@ def bookings_on(bookings: Sequence[Booking], day: date) -> list[Booking]:
         )
     )
     return found
+
+
+def nights_without_stay(trip: Trip, bookings: Sequence[Booking]) -> list[date]:
+    """The trip's nights (each day but the last) that no stay booking covers."""
+    if trip.start_on is None or trip.end_on is None:
+        return []
+    stays = [
+        (b.starts_on, b.ends_on or b.starts_on + timedelta(days=1))
+        for b in bookings
+        if b.kind == "stay"
+    ]
+    nights: list[date] = []
+    night = trip.start_on
+    while night < trip.end_on:
+        if not any(start <= night < end for start, end in stays):
+            nights.append(night)
+        night += timedelta(days=1)
+    return nights

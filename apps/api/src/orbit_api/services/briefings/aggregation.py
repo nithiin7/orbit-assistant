@@ -98,8 +98,13 @@ from orbit_api.services.reminders.recurrence import Weekday
 from orbit_api.services.shopping.models import ShoppingListOverview
 from orbit_api.services.tasks.models import Task, TaskPage, TaskPriority, TaskQuery
 from orbit_api.services.transactions import Transaction
-from orbit_api.services.trips.models import Trip, TripBooking
-from orbit_api.services.trips.outlook import bookings_on, coming_up, route_text
+from orbit_api.services.trips.models import Booking, Trip, TripBooking
+from orbit_api.services.trips.outlook import (
+    bookings_on,
+    coming_up,
+    nights_without_stay,
+    route_text,
+)
 from orbit_api.utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
@@ -992,6 +997,11 @@ class BriefingAggregator:
         places, and dates only."""
         trips = await self._trips.trips(workspace_id)
         found = coming_up(trips, day, horizon)
+        names = {trip.id: trip.name for trip in trips}
+        bookings = [entry.booking for entry in await self._trips.all_bookings(workspace_id)]
+        by_trip: dict[uuid.UUID, list[Booking]] = {}
+        for booking in bookings:
+            by_trip.setdefault(booking.trip_id, []).append(booking)
         items = tuple(
             BriefingTrip(
                 ref=SourceRef(module="trips", type="trip", id=entry.trip.id),
@@ -1005,11 +1015,16 @@ class BriefingAggregator:
                 length=entry.length or 1,
                 packing_total=entry.trip.packing_total,
                 packing_packed=entry.trip.packing_packed,
+                booking_count=len(by_trip.get(entry.trip.id, ())),
+                # Nights already behind an ongoing trip no longer need a stay.
+                nights_without_stay=sum(
+                    1
+                    for night in nights_without_stay(entry.trip, by_trip.get(entry.trip.id, ()))
+                    if night >= day
+                ),
             )
             for entry in found[:ITEM_LIMIT]
         )
-        names = {trip.id: trip.name for trip in trips}
-        bookings = [entry.booking for entry in await self._trips.all_bookings(workspace_id)]
         today = tuple(
             BriefingTripBooking(
                 ref=SourceRef(module="trips", type="trip", id=booking.trip_id),
