@@ -19062,6 +19062,11 @@ export interface components {
             slots: components["schemas"]["MedicationSlotResponse"][];
             /** As Needed */
             as_needed: components["schemas"]["MedicationAsNeededResponse"][];
+            /**
+             * Extra Doses
+             * @description Doses of scheduled medications taken off their schedule that day, by time.
+             */
+            extra_doses: components["schemas"]["MedicationDoseResponse"][];
         };
         /** MedicationDoseResponse */
         MedicationDoseResponse: {

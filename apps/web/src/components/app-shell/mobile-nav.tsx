@@ -56,7 +56,7 @@ export function MobileNav() {
               <X aria-hidden="true" />
             </Button>
           </div>
-          <div className="flex-1 overflow-y-auto px-2 py-2">
+          <div className="scrollbar-subtle flex-1 overflow-y-auto overscroll-contain px-2 py-2">
             <NavLinks onNavigate={close} />
           </div>
           <div className="shrink-0 border-t border-sidebar-border p-2">
