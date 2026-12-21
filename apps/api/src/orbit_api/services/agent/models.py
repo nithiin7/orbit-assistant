@@ -50,7 +50,8 @@ DEFAULT_AGENT_MODULES: Final[frozenset[AgentModule]] = frozenset(
         "trips",
     }
 )
-assert set(AI_MODULES) <= set(AGENT_MODULES)
+# The agent has no book tools; AI reads books only for suggestions.
+assert set(AI_MODULES) - {"books"} <= set(AGENT_MODULES)
 # Modules whose agent tools only add records, so adding needs no AI-layer permission. People
 # also has a read tool, and reading it does need one (see `policy.decide`).
 CAPTURE_ONLY_MODULES: Final[frozenset[AgentModule]] = frozenset(

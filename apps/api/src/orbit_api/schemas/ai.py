@@ -14,11 +14,13 @@ from pydantic import (
     model_validator,
 )
 
+from orbit_api.schemas.books import BookSuggestionResponse
 from orbit_api.schemas.common import Name, TimeZoneName, single_line
 from orbit_api.schemas.fitness import NutrientsModel
 from orbit_api.schemas.investments import SliceResponse
 from orbit_api.schemas.watchlist import WatchSuggestionResponse
 from orbit_api.services.ai.assist import AssistKind, AssistResult
+from orbit_api.services.ai.books_assist import BookPicks
 from orbit_api.services.ai.configuration import ConnectionTest, ResolvedProvider
 from orbit_api.services.ai.finance_assist import MAX_ITEMS as CATEGORIZE_MAX_ITEMS
 from orbit_api.services.ai.finance_assist import (
@@ -45,6 +47,7 @@ from orbit_api.services.ai.medications_assist import (
     VisitSummary,
 )
 from orbit_api.services.ai.models import (
+    AI_MODULES,
     ActionKind,
     AiModule,
     AiSettings,
@@ -196,7 +199,7 @@ class UpdateAiSettingsRequest(BaseModel):
     fallback_provider_id: uuid.UUID | None = None
     fallback_model: ModelName | None = None
     allow_cloud: bool | None = None
-    modules: list[AiModule] | None = Field(default=None, max_length=10)
+    modules: list[AiModule] | None = Field(default=None, max_length=len(AI_MODULES))
     response_style: ResponseStyle | None = None
     monthly_token_limit: int | None = Field(default=None, ge=1000, le=10**10)
     indexing_enabled: bool | None = None
@@ -1366,6 +1369,35 @@ class AiWatchPicksResponse(BaseModel):
             picks=[
                 AiWatchPickResponse(
                     suggestion=WatchSuggestionResponse.of(pick.suggestion), reason=pick.reason
+                )
+                for pick in result.picks
+            ],
+            provider_name=p.provider_name,
+            model=p.model,
+            processing=_processing(p),
+        )
+
+
+class AiBookPickResponse(BaseModel):
+    suggestion: BookSuggestionResponse
+    reason: str = Field(description="Why it suits the person, in one sentence; may be empty.")
+
+
+class AiBookPicksResponse(BaseModel):
+    """Books chosen from the reading list's suggestions, best first. Nothing is saved."""
+
+    picks: list[AiBookPickResponse]
+    provider_name: str
+    model: str
+    processing: Processing
+
+    @classmethod
+    def of(cls, result: BookPicks) -> "AiBookPicksResponse":
+        p = result.provenance
+        return cls(
+            picks=[
+                AiBookPickResponse(
+                    suggestion=BookSuggestionResponse.of(pick.suggestion), reason=pick.reason
                 )
                 for pick in result.picks
             ],

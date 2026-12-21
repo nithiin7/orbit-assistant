@@ -26,6 +26,7 @@ from orbit_api.services.books.models import (
     BookFormat,
     BookMatch,
     BookStatus,
+    BookSuggestion,
     Highlight,
     HighlightChanges,
     HighlightDraft,
@@ -288,6 +289,43 @@ class BookMatchResponse(BaseModel):
 
 class BookMatchesResponse(BaseModel):
     results: list[BookMatchResponse]
+
+
+class BookSuggestionResponse(BaseModel):
+    """A book suggested from the reading list, not on it yet. Add it with its `source_id`."""
+
+    source_id: str
+    title: str
+    authors: list[str]
+    published_year: int | None
+    page_count: int | None = Field(description="The median across editions, when known.")
+    cover_id: int | None = Field(description="Fetch the thumbnail from `/books/search/cover?id=`.")
+    author: str | None = Field(
+        description="The author it was found by; null when it only shares a subject."
+    )
+    because: list[str] = Field(
+        description="Books on the list that led to it, strongest first (at most 3)."
+    )
+
+    @classmethod
+    def of(cls, suggestion: BookSuggestion) -> "BookSuggestionResponse":
+        match = suggestion.match
+        return cls(
+            source_id=match.source_id,
+            title=match.title,
+            authors=list(match.authors),
+            published_year=match.published_year,
+            page_count=match.page_count,
+            cover_id=match.cover_id,
+            author=suggestion.author,
+            because=list(suggestion.because),
+        )
+
+
+class BookSuggestionsResponse(BaseModel):
+    suggestions: list[BookSuggestionResponse] = Field(
+        description="Strongest first. Empty when no looked-up book can seed suggestions."
+    )
 
 
 class HighlightResponse(BaseModel):

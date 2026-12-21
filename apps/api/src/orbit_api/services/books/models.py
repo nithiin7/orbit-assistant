@@ -129,6 +129,17 @@ class BookMatch:
 
 
 @dataclass(frozen=True, slots=True)
+class BookSuggestion:
+    """A book to read next, found from the reading list's authors and subjects."""
+
+    match: BookMatch
+    # The author it was found by, or `None` when it only shares a subject.
+    author: str | None
+    # Titles on the reading list that led to it, strongest first.
+    because: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class BookDetails:
     source_id: str
     title: str

@@ -1,9 +1,10 @@
 """Books: what a workspace wants to read, is reading, or has read, with highlights.
 
 Books are entered by hand, or looked up at Open Library once the workspace turns lookup on in
-Settings → Books (no account or key needed). Only a search phrase or a work's Open Library key
-leaves the server; covers are downloaded once, kept in the attachment store, and served by the
-API, so the browser never contacts Open Library.
+Settings → Books (no account or key needed). Only a search phrase, a work's Open Library key, or
+(for suggestions) author names and subjects from looked-up books leave the server; covers are
+downloaded once, kept in the attachment store, and served by the API, so the browser never
+contacts Open Library.
 
 Every method takes a `workspace_id` that the caller has already authorized (the `WorkspaceDep`
 API dependency does this), and repositories filter every query by it.
@@ -26,6 +27,7 @@ from orbit_api.services.books.models import (
     BookMatch,
     BookNotFoundError,
     BookStatus,
+    BookSuggestion,
     CatalogError,
     Cover,
     DuplicateBookError,
@@ -36,6 +38,7 @@ from orbit_api.services.books.models import (
     InvalidBookError,
 )
 from orbit_api.services.books.progress import fits, is_finished, normalize, the_end
+from orbit_api.services.books.suggestions import Lead, leads, rank
 from orbit_api.services.transactions import Transaction
 from orbit_api.utils.changes import UNSET
 from orbit_api.utils.clock import utc_now
@@ -103,6 +106,14 @@ class BookCatalog(Protocol):
 
     async def search(self, query: str) -> list[BookMatch]: ...
 
+    async def by_author(self, author: str) -> list[BookMatch]:
+        """The author's books, most popular first."""
+        ...
+
+    async def by_subject(self, subject: str) -> list[BookMatch]:
+        """Books on the subject, most popular first."""
+        ...
+
     async def details(self, source_id: str) -> BookDetails: ...
 
     async def cover(self, cover_id: int, size: CoverSize) -> Cover: ...
@@ -164,6 +175,29 @@ class BookService:
         """A search result's cover thumbnail, fetched through the server."""
         await self._require_lookup(workspace_id)
         return await self._catalog.cover(cover_id, "thumbnail")
+
+    async def suggestions(self, workspace_id: uuid.UUID) -> tuple[list[Book], list[BookSuggestion]]:
+        """Books to read next: popular ones by the authors, and on the subjects, of the looked-up
+        books the workspace liked, is reading, or read lately. Only those author names and
+        subjects leave the server. Books already on the list, dropped ones included, are left
+        out.
+
+        Returns the reading list too, so a caller can explain the picks without loading it again.
+        """
+        await self._require_lookup(workspace_id)
+        books = await self._books.all(workspace_id)
+        found: list[tuple[Lead, list[BookMatch]]] = []
+        failure: CatalogError | None = None
+        # One at a time: Open Library limits how fast a client may ask.
+        for lead in leads(books):
+            ask = self._catalog.by_author if lead.kind == "author" else self._catalog.by_subject
+            try:
+                found.append((lead, await ask(lead.value)))
+            except CatalogError as error:
+                failure = error  # The others can still suggest something.
+        if failure is not None and not found:
+            raise failure
+        return books, rank(books, found)
 
     # Books
 

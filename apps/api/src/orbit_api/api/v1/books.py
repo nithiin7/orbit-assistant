@@ -18,6 +18,8 @@ from orbit_api.schemas.books import (
     BookResponse,
     BookSearchParams,
     BooksResponse,
+    BookSuggestionResponse,
+    BookSuggestionsResponse,
     CreateBookRequest,
     CreateHighlightRequest,
     HighlightListParams,
@@ -111,8 +113,9 @@ async def get_lookup(workspace: WorkspaceDep, books: BookServiceDep) -> BookLook
 async def update_lookup(
     body: BookLookupRequest, workspace: WorkspaceDep, books: BookServiceDep
 ) -> BookLookupResponse:
-    """With lookup on, this workspace sends search phrases and Open Library keys to Open
-    Library. Covers are downloaded by the server, never by the browser."""
+    """With lookup on, this workspace sends search phrases, Open Library keys, and (for
+    suggestions) the authors and subjects of looked-up books to Open Library. Covers are
+    downloaded by the server, never by the browser."""
     return BookLookupResponse(enabled=await books.set_lookup(workspace.id, body.enabled))
 
 
@@ -125,6 +128,18 @@ async def search_books(
         found = await books.search(workspace.id, params.q)
     return BookMatchesResponse(
         results=[BookMatchResponse.of(match, existing) for match, existing in found]
+    )
+
+
+@router.get("/suggestions", summary="Suggest books to read next", responses=_LOOKUP)
+async def suggest_books(workspace: WorkspaceDep, books: BookServiceDep) -> BookSuggestionsResponse:
+    """Popular books by the authors, and on the subjects, of the looked-up books this workspace
+    liked, is reading, or read lately, minus books already on the list. Only those author names
+    and subjects leave the server."""
+    with book_errors():
+        _, suggestions = await books.suggestions(workspace.id)
+    return BookSuggestionsResponse(
+        suggestions=[BookSuggestionResponse.of(suggestion) for suggestion in suggestions]
     )
 
 

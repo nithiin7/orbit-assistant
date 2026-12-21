@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from orbit_api.config import Settings
 from orbit_api.main import create_app
 from orbit_api.scheduler.worker import AiIndexing, ReminderWorker
-from orbit_api.services.ai.models import ChatRequest
+from orbit_api.services.ai.models import AI_MODULES, ChatRequest
 from orbit_api.services.ai.providers import ProviderUnavailableError
 from tests.ai_fakes import FakeProviderFactory, FakeState
 from tests.support import FAST_PASSWORD_HASHER, bearer, query, sign_up
@@ -145,7 +145,12 @@ def test_ai_is_off_by_default_and_refuses_until_enabled(
         "reminders",
         "habits",
         "watchlist",
+        "books",
     }
+    # Every module can be on at once.
+    everything = [*AI_MODULES]
+    saved = ok(client.patch(f"{AI}/settings", json={"modules": everything}, headers=ada))
+    assert set(saved["modules"]) == set(everything)
     response = client.post(f"{ws}/ai/messages", json={"content": "hi"}, headers=ada)
     assert response.status_code == 409
     assert client.get(f"{ws}/ai/insights", headers=ada).status_code == 409

@@ -9,7 +9,8 @@ from typing import Final, Literal, get_args
 # Modules whose data the assistant may read, each switched on or off by the user. Health and
 # finance are sensitive and off by default; documents too, since they often hold identity and
 # insurance papers.
-# `watchlist` is read only by watchlist suggestions; the assistant doesn't answer from it.
+# `watchlist` and `books` are read only by their suggestions; the assistant doesn't answer from
+# them.
 AiModule = Literal[
     "tasks",
     "notes",
@@ -24,10 +25,11 @@ AiModule = Literal[
     "trips",
     "projects",
     "garage",
+    "books",
 ]
 AI_MODULES: Final[tuple[AiModule, ...]] = get_args(AiModule)
 DEFAULT_MODULES: Final[frozenset[AiModule]] = frozenset(
-    {"tasks", "notes", "calendar", "reminders", "habits", "watchlist"}
+    {"tasks", "notes", "calendar", "reminders", "habits", "watchlist", "books"}
 )
 
 ProviderKind = Literal["openai", "anthropic", "gemini", "ollama", "openai_compatible"]

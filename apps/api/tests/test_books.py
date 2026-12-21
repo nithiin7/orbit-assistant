@@ -1,4 +1,5 @@
 import json
+import re
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -20,6 +21,7 @@ from orbit_api.services.books.models import (
 )
 from orbit_api.services.books.progress import fits, fraction, is_finished, normalize, the_end
 from orbit_api.services.books.service import CoverSize
+from tests.ai_fakes import FakeProviderFactory, FakeState
 from tests.support import FAST_PASSWORD_HASHER, bearer, sign_up
 
 WORKSPACES = "/api/v1/workspaces"
@@ -33,6 +35,9 @@ class FakeCatalog:
         self.searches: list[str] = []
         self.covers: list[tuple[int, CoverSize]] = []
         self.fail = False
+        self.library: dict[str, BookDetails] = {}
+        self.shelves: dict[str, list[BookMatch]] = {}
+        self.shelf_calls: list[str] = []
 
     async def search(self, query: str) -> list[BookMatch]:
         self.searches.append(query)
@@ -48,6 +53,8 @@ class FakeCatalog:
             raise CatalogError
         if source_id == "OL404W":
             raise CatalogNotFoundError
+        if source_id in self.library:
+            return self.library[source_id]
         return BookDetails(
             source_id=source_id,
             title="Dune",
@@ -57,6 +64,18 @@ class FakeCatalog:
             subjects=("Science fiction",),
             cover_id=11481354,
         )
+
+    async def by_author(self, author: str) -> list[BookMatch]:
+        return self._shelf(f"author:{author}")
+
+    async def by_subject(self, subject: str) -> list[BookMatch]:
+        return self._shelf(f"subject:{subject}")
+
+    def _shelf(self, key: str) -> list[BookMatch]:
+        self.shelf_calls.append(key)
+        if self.fail or key not in self.shelves:
+            raise CatalogError
+        return self.shelves[key]
 
     async def cover(self, cover_id: int, size: CoverSize) -> Cover:
         self.covers.append((cover_id, size))
@@ -74,11 +93,17 @@ def catalog() -> FakeCatalog:
 
 
 @pytest.fixture
-def app(migrated_settings: Settings, catalog: FakeCatalog) -> FastAPI:
+def ai() -> FakeProviderFactory:
+    return FakeProviderFactory(FakeState())
+
+
+@pytest.fixture
+def app(migrated_settings: Settings, catalog: FakeCatalog, ai: FakeProviderFactory) -> FastAPI:
     """Two local accounts are needed to test isolation, so registration is explicitly open."""
     app = create_app(migrated_settings.model_copy(update={"local_open_registration": True}))
     app.state.password_hasher = FAST_PASSWORD_HASHER
     app.state.open_library = catalog
+    app.state.ai_providers = ai
     return app
 
 
@@ -571,3 +596,180 @@ async def test_open_library_errors_are_catalog_errors() -> None:
     with pytest.raises(CatalogError):
         await catalog.search("x")
     await catalog.aclose()
+
+
+@pytest.mark.anyio
+async def test_open_library_shelves_search_one_quoted_field() -> None:
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return _json({"docs": [{"key": "/works/OL2W", "title": "Emma"}]})
+
+    catalog = _open_library(handler)
+    by_author = await catalog.by_author('Jane "J" Austen\\')
+    await catalog.by_subject("Courtship")
+    assert await catalog.by_subject('"') == []
+    await catalog.aclose()
+
+    assert by_author == [BookMatch("OL2W", "Emma", (), None, None, None)]
+    assert [request.url.params["q"] for request in seen] == [
+        'author:"Jane J Austen"',
+        'subject:"Courtship"',
+    ]
+    assert {request.url.path for request in seen} == {"/search.json"}
+    assert seen[0].url.params["sort"] == "readinglog"
+
+
+# Suggestions
+
+
+def shelf(source_id: str, title: str, author: str) -> BookMatch:
+    return BookMatch(source_id, title, (author,), 2000, 300, None)
+
+
+def seed_books(client: TestClient, bk: str, ada: Headers, catalog: FakeCatalog) -> None:
+    """Dune rated highly, Ubik in progress, Flop rated low, Gone dropped, one typed in."""
+    enable_lookup(client, bk, ada)
+
+    def details(source_id: str, title: str, author: str, *subjects: str) -> None:
+        catalog.library[source_id] = BookDetails(
+            source_id, title, (author,), 1965, "", subjects, None
+        )
+
+    details("OL1W", "Dune", "Frank Herbert", "Fiction", "nyt:best=1965", "Space colonies")
+    details("OL2W", "Ubik", "Philip K. Dick", "Space Colonies", "Telepathy")
+    details("OL3W", "Flop", "Bad Author", "Boredom")
+    details("OL4W", "Gone", "Dropped Author", "Vanishing")
+    for source_id, status, rating in [
+        ("OL1W", "read", 9),
+        ("OL2W", "reading", None),
+        ("OL3W", "read", 3),
+        ("OL4W", "dropped", None),
+    ]:
+        book = add(client, bk, ada, source_id=source_id, status=status)
+        if rating is not None:
+            response = client.patch(
+                f"{bk}/items/{book['id']}", json={"rating": rating}, headers=ada
+            )
+            assert response.status_code == 200, response.text
+    add(client, bk, ada, title="Home Book", authors=["A Friend"], notes="Private note")
+    catalog.shelves = {
+        "author:Frank Herbert": [
+            shelf("OL1W", "Dune", "Frank Herbert"),
+            shelf("OL10W", "Destination: Void", "Frank Herbert"),
+            shelf("OL99W", "DUNE!", "Frank Herbert"),  # Another record of the same book.
+        ],
+        "author:Philip K. Dick": [shelf("OL11W", "Valis", "Philip K. Dick")],
+        "subject:Space colonies": [
+            shelf("OL10W", "Destination: Void", "Frank Herbert"),
+            shelf("OL4W", "Gone", "Dropped Author"),
+            shelf("OL12W", "Red Mars", "Kim Stanley Robinson"),
+            shelf("OL13W", "Home Book", "A Friend"),
+        ],
+        "subject:Telepathy": [],
+    }
+
+
+def test_suggests_books_by_liked_authors_and_subjects(
+    client: TestClient, bk: str, ada: Headers, grace: Headers, catalog: FakeCatalog
+) -> None:
+    url = f"{bk}/suggestions"
+    assert client.get(url, headers=ada).status_code == 409  # Lookup is off.
+    seed_books(client, bk, ada, catalog)
+
+    suggestions = client.get(url, headers=ada).json()["suggestions"]
+    assert [(s["title"], s["author"], s["because"]) for s in suggestions] == [
+        ("Destination: Void", "Frank Herbert", ["Dune", "Ubik"]),
+        ("Red Mars", None, ["Dune", "Ubik"]),
+        ("Valis", "Philip K. Dick", ["Ubik"]),
+    ]
+    # Only liked and current looked-up books seed, and broad or cataloging subjects never do.
+    assert sorted(catalog.shelf_calls) == [
+        "author:Frank Herbert",
+        "author:Philip K. Dick",
+        "subject:Space colonies",
+        "subject:Telepathy",
+    ]
+
+    # One failed search still leaves the others; another person can't ask for this list.
+    del catalog.shelves["author:Frank Herbert"]
+    assert "Valis" in [s["title"] for s in client.get(url, headers=ada).json()["suggestions"]]
+    assert client.get(url, headers=grace).status_code == 404
+    catalog.fail = True
+    assert client.get(url, headers=ada).status_code == 503
+
+
+def test_suggestions_keep_one_author_from_taking_over(
+    client: TestClient, bk: str, ada: Headers, catalog: FakeCatalog
+) -> None:
+    seed_books(client, bk, ada, catalog)
+    catalog.shelves["author:Frank Herbert"] = [
+        shelf(f"OL{n}W", f"Novel {n}", "Frank Herbert") for n in range(20, 30)
+    ]
+    suggestions = client.get(f"{bk}/suggestions", headers=ada).json()["suggestions"]
+    assert sum(s["authors"] == ["Frank Herbert"] for s in suggestions) == 3
+
+
+def test_suggestions_are_empty_without_looked_up_books(
+    client: TestClient, bk: str, ada: Headers, catalog: FakeCatalog
+) -> None:
+    enable_lookup(client, bk, ada)
+    add(client, bk, ada, title="Typed in", authors=["Someone Private"])
+    assert client.get(f"{bk}/suggestions", headers=ada).json() == {"suggestions": []}
+    assert catalog.shelf_calls == []
+
+
+AI_SETTINGS = "/api/v1/me/ai/settings"
+
+
+def enable_ai(client: TestClient, headers: Headers) -> None:
+    provider = client.post(
+        "/api/v1/me/ai/providers", json={"name": "Local", "kind": "ollama"}, headers=headers
+    ).json()
+    settings = {"enabled": True, "chat_provider_id": provider["id"], "chat_model": "chat-model"}
+    assert client.patch(AI_SETTINGS, json=settings, headers=headers).status_code == 200
+
+
+def test_ai_picks_among_book_suggestions_with_reasons(
+    client: TestClient, bk: str, ada: Headers, catalog: FakeCatalog, ai: FakeProviderFactory
+) -> None:
+    url = bk.replace("/books", "/ai/books/suggestions")
+    seed_books(client, bk, ada, catalog)
+    assert client.post(url, headers=ada).status_code == 409  # AI is off.
+    enable_ai(client, ada)
+    # New AI settings may read books by default; without it, nothing is sent anywhere.
+    assert "books" in client.get(AI_SETTINGS, headers=ada).json()["modules"]
+    client.patch(AI_SETTINGS, json={"modules": ["watchlist"]}, headers=ada)
+    assert client.post(url, headers=ada).status_code == 403
+    assert catalog.shelf_calls == []
+    client.patch(AI_SETTINGS, json={"modules": ["books"]}, headers=ada)
+
+    def choose(request: Any) -> str:
+        prompt = request.messages[-1].content
+        refs = {title: ref for ref, title in re.findall(r"^(C\d+): (\w+)", prompt, re.M)}
+        return json.dumps(
+            {
+                "picks": [
+                    {"ref": refs["Red"], "reason": "  Like   Dune. "},
+                    {"ref": "C99", "reason": "Made up"},
+                    {"ref": refs["Red"], "reason": "Again"},
+                    {"ref": refs["Valis"].lower()},
+                ]
+            }
+        )
+
+    ai.state.script = choose
+    result = client.post(url, headers=ada).json()
+    assert [(p["suggestion"]["title"], p["reason"]) for p in result["picks"]] == [
+        ("Red Mars", "Like Dune."),
+        ("Valis", ""),
+    ]
+    assert result["processing"] == "local"
+    prompt = ai.state.last_prompt()
+    assert "- Dune (Frank Herbert; 1965; " in prompt
+    assert "read, rated 4.5 of 5" in prompt
+    assert "Private note" not in prompt
+
+    ai.state.script = lambda request: json.dumps({"picks": [{"ref": "C99"}]})
+    assert client.post(url, headers=ada).status_code == 502

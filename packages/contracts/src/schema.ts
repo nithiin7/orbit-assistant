@@ -1677,8 +1677,9 @@ export interface paths {
         get: operations["get_lookup_api_v1_workspaces__workspace_id__books_lookup_get"];
         /**
          * Turn book lookup on or off
-         * @description With lookup on, this workspace sends search phrases and Open Library keys to Open
-         *     Library. Covers are downloaded by the server, never by the browser.
+         * @description With lookup on, this workspace sends search phrases, Open Library keys, and (for
+         *     suggestions) the authors and subjects of looked-up books to Open Library. Covers are
+         *     downloaded by the server, never by the browser.
          */
         put: operations["update_lookup_api_v1_workspaces__workspace_id__books_lookup_put"];
         post?: never;
@@ -1700,6 +1701,28 @@ export interface paths {
          * @description Only the search phrase leaves the server.
          */
         get: operations["search_books_api_v1_workspaces__workspace_id__books_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/books/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest books to read next
+         * @description Popular books by the authors, and on the subjects, of the looked-up books this workspace
+         *     liked, is reading, or read lately, minus books already on the list. Only those author names
+         *     and subjects leave the server.
+         */
+        get: operations["suggest_books_api_v1_workspaces__workspace_id__books_suggestions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8534,6 +8557,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/ai/books/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pick book suggestions with AI
+         * @description Chooses among the reading list's suggestions and says why each suits the person. Sends
+         *     the list's titles, authors, subjects, statuses, and ratings (not notes or highlights) to the
+         *     AI provider, so it needs permission to read Books. Nothing is saved.
+         */
+        post: operations["pick_book_suggestions_api_v1_workspaces__workspace_id__ai_books_suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/packing": {
         parameters: {
             query?: never;
@@ -10761,6 +10806,32 @@ export interface components {
             /** Processing */
             processing: ("local" | "cloud") | null;
         };
+        /** AiBookPickResponse */
+        AiBookPickResponse: {
+            suggestion: components["schemas"]["BookSuggestionResponse"];
+            /**
+             * Reason
+             * @description Why it suits the person, in one sentence; may be empty.
+             */
+            reason: string;
+        };
+        /**
+         * AiBookPicksResponse
+         * @description Books chosen from the reading list's suggestions, best first. Nothing is saved.
+         */
+        AiBookPicksResponse: {
+            /** Picks */
+            picks: components["schemas"]["AiBookPickResponse"][];
+            /** Provider Name */
+            provider_name: string;
+            /** Model */
+            model: string;
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "local" | "cloud";
+        };
         /** AiBookingDraftRequest */
         AiBookingDraftRequest: {
             /** Text */
@@ -11085,7 +11156,7 @@ export interface components {
              * Module
              * @enum {string}
              */
-            module: "tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage";
+            module: "tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage" | "books";
             /** Title */
             title: string;
             /** Body */
@@ -11849,7 +11920,7 @@ export interface components {
              * Modules
              * @description Modules AI may read.
              */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage" | "books")[];
             /**
              * Response Style
              * @enum {string}
@@ -12748,6 +12819,48 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * BookSuggestionResponse
+         * @description A book suggested from the reading list, not on it yet. Add it with its `source_id`.
+         */
+        BookSuggestionResponse: {
+            /** Source Id */
+            source_id: string;
+            /** Title */
+            title: string;
+            /** Authors */
+            authors: string[];
+            /** Published Year */
+            published_year: number | null;
+            /**
+             * Page Count
+             * @description The median across editions, when known.
+             */
+            page_count: number | null;
+            /**
+             * Cover Id
+             * @description Fetch the thumbnail from `/books/search/cover?id=`.
+             */
+            cover_id: number | null;
+            /**
+             * Author
+             * @description The author it was found by; null when it only shares a subject.
+             */
+            author: string | null;
+            /**
+             * Because
+             * @description Books on the list that led to it, strongest first (at most 3).
+             */
+            because: string[];
+        };
+        /** BookSuggestionsResponse */
+        BookSuggestionsResponse: {
+            /**
+             * Suggestions
+             * @description Strongest first. Empty when no looked-up book can seed suggestions.
+             */
+            suggestions: components["schemas"]["BookSuggestionResponse"][];
         };
         /** BookmarkCollectionResponse */
         BookmarkCollectionResponse: {
@@ -23498,7 +23611,7 @@ export interface components {
              * Modules
              * @description The modules the provider was given; AI permissions left out the rest.
              */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage" | "books")[];
             /** Provider Name */
             provider_name: string;
             /** Model */
@@ -26245,7 +26358,7 @@ export interface components {
             /** Allow Cloud */
             allow_cloud?: boolean | null;
             /** Modules */
-            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage")[] | null;
+            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage" | "books")[] | null;
             /** Response Style */
             response_style?: ("concise" | "balanced" | "detailed") | null;
             /** Monthly Token Limit */
@@ -33606,6 +33719,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookMatchesResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace, book, or highlight does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Open Library lookup is off for this workspace. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Open Library couldn't be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    suggest_books_api_v1_workspaces__workspace_id__books_suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookSuggestionsResponse"];
                 };
             };
             /** @description Not signed in. */
@@ -59411,6 +59583,58 @@ export interface operations {
             };
         };
     };
+    pick_book_suggestions_api_v1_workspaces__workspace_id__ai_books_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiBookPicksResponse"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The workspace (or record) does not exist or is not accessible. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI or book lookup is off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     suggest_packing_api_v1_workspaces__workspace_id__ai_trips__trip_id__packing_post: {
         parameters: {
             query?: never;
@@ -60259,7 +60483,7 @@ export interface operations {
             query: {
                 q: string;
                 /** @description Repeat to search some modules only. */
-                module?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage")[];
+                module?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "watchlist" | "people" | "trips" | "projects" | "garage" | "books")[];
                 date_from?: string | null;
                 date_to?: string | null;
                 limit?: number;

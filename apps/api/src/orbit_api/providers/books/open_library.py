@@ -1,10 +1,10 @@
 """The book catalog behind Books: Open Library (openlibrary.org), for workspaces that turn
 lookup on in Settings → Books. No account or key is needed.
 
-Only a search phrase, a work's Open Library key, or a cover ID leaves the server: no account,
-workspace, or user details. Nothing is logged, and errors never carry response bodies. Covers
-come from covers.openlibrary.org by cover ID, which redirects to the Internet Archive; only
-redirects to those hosts are followed.
+Only a search phrase, an author's name, a subject, a work's Open Library key, or a cover ID leaves
+the server: no account, workspace, or user details. Nothing is logged, and errors never carry
+response bodies. Covers come from covers.openlibrary.org by cover ID, which redirects to the
+Internet Archive; only redirects to those hosts are followed.
 """
 
 import re
@@ -65,8 +65,25 @@ class OpenLibraryCatalog:
         await self._client.aclose()
 
     async def search(self, query: str) -> list[BookMatch]:
+        return await self._find({"q": query})
+
+    async def by_author(self, author: str) -> list[BookMatch]:
+        return await self._by_field("author", author)
+
+    async def by_subject(self, subject: str) -> list[BookMatch]:
+        return await self._by_field("subject", subject)
+
+    async def _by_field(self, field: str, value: str) -> list[BookMatch]:
+        """Books whose `field` is `value`, the ones most readers have listed first."""
+        # Quoted as one phrase, so nothing in the value is read as search syntax.
+        phrase = _text(re.sub(r'["\\]', " ", value))
+        if not phrase:
+            return []
+        return await self._find({"q": f'{field}:"{phrase}"', "sort": "readinglog"})
+
+    async def _find(self, params: dict[str, str]) -> list[BookMatch]:
         data = await self._get_json(
-            "/search.json", {"q": query, "limit": str(SEARCH_LIMIT), "fields": _SEARCH_FIELDS}
+            "/search.json", {**params, "limit": str(SEARCH_LIMIT), "fields": _SEARCH_FIELDS}
         )
         if not isinstance(data, dict):
             raise CatalogError
