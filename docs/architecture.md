@@ -2077,10 +2077,27 @@ optional page, note. `book_settings`: `lookup_enabled`.
   (`providers/books/open_library.py`, generic User-Agent) follows only HTTPS redirects to
   `openlibrary.org` or `archive.org` hosts.
 
+### Suggestions
+
+- Open Library has no recommendations API, so `GET …/books/suggestions` (lookup on) derives them
+  (`services/books/suggestions.py`, pure). Seeds are up to 8 looked-up books weighted as in
+  Watchlist (rating ≥ 7, then reading, read, queued; dropped and low-rated never seed). Their top
+  3 authors and 3 subjects (broad and cataloging subjects skipped) are each searched once, one at
+  a time, by popularity. Only those author names and subjects are sent.
+- Results are scored by seed weight and rank, summed across searches, minus anything on the list
+  (by work key, or title and first author); ≤ 3 per author, ≤ 24 in all. Each has the `author` it
+  was found by, or null, and up to 3 `because` titles. A failed search is skipped; 503 only when
+  all fail. Not cached server-side.
+- `POST …/ai/books/suggestions` (`services/ai/books_assist.py`) works like Watchlist's: needs the
+  `books` AI module, checked before any Open Library call. The model sees the list (title,
+  authors, year, subjects, status, rating; never notes, highlights, progress, or recommended by)
+  and picks ≤ 8 candidates by reference, with reasons. Nothing is saved.
+
 ### Web
 
 `components/books/`, rail `?view=` **Up next** (hero, Continue reading with +10 pages or +10%,
-queue, recently finished), one per status (format filter, sort by queue, title, or author), and
+queue, recently finished), **For you** (suggestions, "Pick for me" when AI may read books), one
+per status (format filter, sort by queue, title, or author), and
 **Highlights** (grouped by book, filterable). The book sheet sets status, progress, format, and
 rating at once, holds the book's highlights, and saves details together. `?book=<id>` opens a
 sheet. Logic in `lib/books`; reuses the Watchlist's `ChoiceChips` and `StarRating`.
@@ -2094,7 +2111,7 @@ and CSV (ZIP) export.
 
 Universal search covers books (title, authors, recommended by, notes, description; opens
 `/books?book=<id>`) and highlights (passage, note, book title; open their book); optional
-dashboard widget (reading, with +10 pages or +10%, and up next). No suggestions or assistant
+dashboard widget (reading, with +10 pages or +10%, and up next). No assistant
 tools yet; no reading sessions or per-day history (re-reading replaces `finished_at`); no ISBN
 scan or cover uploads.
 
@@ -3445,8 +3462,9 @@ shared `httpx2.AsyncClient`, no vendor SDKs, built only by `providers/ai/registr
 
 ### Configuration, credentials, and consent
 
-- `ai_settings` (per person): defaults off; tasks, notes, calendar, reminders, habits, watchlist
-  readable (watchlist only by watchlist suggestions; settings saved before it existed lack it);
+- `ai_settings` (per person): defaults off; tasks, notes, calendar, reminders, habits, watchlist,
+  books readable (watchlist and books only by their suggestions; settings saved before either
+  existed lack it);
   documents, finance (also gates the portfolio review), health, people off; `allow_cloud` off; optional fallback, monthly token limit,
   keep-index flag.
 - `ai_providers` (per person): optional user-entered prices (no shipped price list); Fernet API
