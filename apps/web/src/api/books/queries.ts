@@ -15,6 +15,8 @@ export const bookKeys = {
   lookup: (workspaceId: string | null) => [...bookKeys.all(workspaceId), "lookup"] as const,
   search: (workspaceId: string | null, q: string) =>
     [...bookKeys.all(workspaceId), "search", q] as const,
+  suggestions: (workspaceId: string | null) =>
+    [...bookKeys.all(workspaceId), "suggestions"] as const,
   cover: (workspaceId: string | null, bookId: string, version: string) =>
     [...bookKeys.all(workspaceId), "cover", bookId, version] as const,
   searchCover: (workspaceId: string | null, coverId: number) =>

@@ -38,7 +38,7 @@ describe("BooksSettings", () => {
 
     const toggle = await screen.findByRole("switch", { name: "Look books up at Open Library" });
     expect(toggle).not.toBeChecked();
-    expect(screen.getByText(/progress, and highlights never leave Orbit/)).toBeInTheDocument();
+    expect(screen.getByText(/Opening For you also sends the author names/)).toBeInTheDocument();
     await user.click(toggle);
 
     await waitFor(() => expect(sent).toEqual([{ enabled: true }]));

@@ -15,6 +15,7 @@ import {
   progressBadge,
   progressLabel,
   splitAuthors,
+  suggestedLine,
 } from "./books";
 
 function book(overrides: Partial<Book> & Pick<Book, "id" | "title">): Book {
@@ -173,5 +174,15 @@ describe("books", () => {
         pages: "",
       }),
     ).toBe(false);
+  });
+});
+
+describe("suggestedLine", () => {
+  it("names the author, or the books it resembles", () => {
+    expect(suggestedLine({ author: "Frank Herbert", because: ["Dune"] })).toBe(
+      "More by Frank Herbert",
+    );
+    expect(suggestedLine({ author: null, because: ["Dune"] })).toBe("Similar to “Dune”");
+    expect(suggestedLine({ author: null, because: [] })).toBeNull();
   });
 });

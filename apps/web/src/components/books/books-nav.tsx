@@ -5,6 +5,7 @@ import {
   BookOpen,
   CirclePause,
   Highlighter,
+  Lightbulb,
   type LucideIcon,
   Sparkles,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import { cn } from "@/utils/common";
 
 export const VIEW_ICONS: Record<BookView, LucideIcon> = {
   overview: Sparkles,
+  suggestions: Lightbulb,
   want: BookMarked,
   reading: BookOpen,
   read: BookCheck,
@@ -47,7 +49,7 @@ export function BooksNav({
           return (
             <li
               key={option.value}
-              // The overview and highlights sit apart from the status lists.
+              // The overview with suggestions, and highlights, sit apart from the status lists.
               className={cn(
                 (option.value === "want" || option.value === "highlights") &&
                   "@5xl/books:mt-3 @5xl/books:border-t @5xl/books:pt-3",

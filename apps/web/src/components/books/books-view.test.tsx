@@ -1,4 +1,12 @@
-import type { Book, BookHighlight, BookLookup, BookMatch } from "@orbit/contracts";
+import type {
+  AiBookPicks,
+  AiSettings,
+  Book,
+  BookHighlight,
+  BookLookup,
+  BookMatch,
+  BookSuggestion,
+} from "@orbit/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -394,5 +402,108 @@ describe("BooksPanel", () => {
     expect(
       within(alert as HTMLElement).getByRole("button", { name: "Try again" }),
     ).toBeInTheDocument();
+  });
+
+  it("explains that suggestions need book lookup", async () => {
+    search = new URLSearchParams("view=suggestions");
+    mockApi({
+      ...session,
+      ...store([book({ id: "b-dune", title: "Dune" })]).routes,
+      ...lookup({ enabled: false }),
+    });
+
+    await renderSignedIn(<BooksPanel />);
+
+    expect(
+      await screen.findByRole("link", { name: /Get covers and details automatically/ }),
+    ).toHaveAttribute("href", "/settings/books");
+  });
+
+  it("suggests books, picks some with AI, and adds one to Want to read", async () => {
+    const user = userEvent.setup();
+    search = new URLSearchParams("view=suggestions");
+    const dune = book({ id: "b-dune", title: "Dune", looked_up: true });
+    const data = store([dune]);
+    const suggestion = (
+      source_id: string,
+      title: string,
+      authors: string[],
+      author: string | null,
+    ): BookSuggestion => ({
+      source_id,
+      title,
+      authors,
+      author,
+      published_year: 1992,
+      page_count: 572,
+      cover_id: null,
+      because: ["Dune"],
+    });
+    const mars = suggestion("OL12W", "Red Mars", ["Kim Stanley Robinson"], null);
+    const valis = suggestion("OL11W", "Valis", ["Philip K. Dick"], "Philip K. Dick");
+    const picks: AiBookPicks = {
+      picks: [{ suggestion: valis, reason: "Strange in the way you like." }],
+      provider_name: "Local",
+      model: "llama3",
+      processing: "local",
+    };
+    const ai: AiSettings = {
+      server_enabled: true,
+      enabled: true,
+      chat_provider_id: "p1",
+      chat_model: "llama3",
+      embedding_provider_id: null,
+      embedding_model: null,
+      fallback_provider_id: null,
+      fallback_model: null,
+      allow_cloud: false,
+      modules: ["books"],
+      response_style: "balanced",
+      monthly_token_limit: null,
+      indexing_enabled: true,
+      auto_capture: false,
+    };
+    const added: unknown[] = [];
+    mockApi({
+      ...session,
+      ...data.routes,
+      ...lookup({ enabled: true }),
+      "GET /api/v1/me/ai/settings": json(ai),
+      [`GET ${BK}/suggestions`]: json({ suggestions: [mars, valis] }),
+      [`POST /api/v1/workspaces/${personal.id}/ai/books/suggestions`]: json(picks),
+      [`POST ${BK}/items`]: (request: MockRequest) => {
+        added.push(request.body);
+        const created = book({ id: "b-mars", title: "Red Mars", looked_up: true, position: 1 });
+        data.setBooks([dune, created]);
+        return Response.json(created, { status: 201 });
+      },
+    });
+
+    await renderSignedIn(<BooksPanel />);
+    expect(await screen.findByText("Similar to “Dune”")).toBeInTheDocument();
+    expect(screen.getByText("More by Philip K. Dick")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Pick for me" }));
+    const picked = await screen.findByRole("region", { name: "Picked for you" });
+    expect(within(picked).getByText("Strange in the way you like.")).toBeInTheDocument();
+    // A pick isn't listed twice.
+    const more = screen.getByRole("region", { name: "More suggestions" });
+    expect(within(more).queryByText("Valis")).not.toBeInTheDocument();
+
+    await user.click(within(more).getByRole("button", { name: /Add “Red Mars”/ }));
+    expect(
+      await within(more).findByRole("button", { name: "Added. Open “Red Mars”" }),
+    ).toBeInTheDocument();
+    expect(added).toEqual([
+      {
+        source_id: "OL12W",
+        authors: ["Kim Stanley Robinson"],
+        published_year: 1992,
+        page_count: 572,
+        format: "print",
+        status: "want",
+        notes: "",
+      },
+    ]);
   });
 });

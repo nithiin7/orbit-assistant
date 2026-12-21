@@ -6,6 +6,7 @@ import type {
   BookHighlights,
   BookLookup,
   BookMatch,
+  BookSuggestion,
   CreateBookHighlightRequest,
   CreateBookRequest,
   UpdateBookHighlightRequest,
@@ -22,6 +23,7 @@ import {
   deleteBook,
   deleteHighlight,
   getBookCover,
+  getBookSuggestions,
   getSearchCover,
   highlightsOptions,
   moveBookToTop,
@@ -100,6 +102,29 @@ export function useBookSearch(workspaceId: string, q: string, enabled: boolean) 
     staleTime: 5 * 60_000,
     retry: false,
   });
+}
+
+/**
+ * Books to read next, by the authors and subjects of the ones on the list. Only asked for while
+ * lookup is on; kept a while, since each load makes several Open Library searches.
+ */
+export function useBookSuggestions(workspaceId: string, enabled: boolean) {
+  const { withToken } = useAuth();
+  const query = useQuery({
+    queryKey: bookKeys.suggestions(workspaceId),
+    queryFn: async ({ signal }): Promise<BookSuggestion[]> => {
+      const found = await withToken((token) => getBookSuggestions(token, workspaceId, { signal }));
+      return found.suggestions;
+    },
+    enabled,
+    staleTime: 15 * 60_000,
+    retry: false,
+  });
+  return {
+    suggestions: queryResource(query, "Couldn’t load suggestions."),
+    reload: query.refetch,
+    isFetching: query.isFetching,
+  };
 }
 
 /** A book's cover, or `null` when it has none. Covers rarely change, so they stay cached. */

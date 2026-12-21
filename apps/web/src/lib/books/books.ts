@@ -1,9 +1,10 @@
 /** Books grouping, labels, reading progress, highlights, and form schemas. */
 
-import type { Book, BookFormat, BookHighlight, BookStatus } from "@orbit/contracts";
+import type { Book, BookFormat, BookHighlight, BookStatus, BookSuggestion } from "@orbit/contracts";
 import { object, string } from "yup";
 
 import type { Cheer } from "@/lib/habits";
+import { becauseLine } from "@/lib/watchlist";
 import { multiLineText, singleLineText } from "@/utils/validation";
 
 export const TITLE_MAX_LENGTH = 300;
@@ -32,11 +33,12 @@ export const FORMAT_LABELS: Record<BookFormat, string> = {
   audiobook: "Audiobook",
 };
 
-/** The Books sections: an overview, one per status, then every highlight. */
-export type BookView = "overview" | BookStatus | "highlights";
+/** The Books sections: an overview, suggestions, one per status, then every highlight. */
+export type BookView = "overview" | "suggestions" | BookStatus | "highlights";
 
 export const BOOK_VIEWS: readonly { value: BookView; label: string }[] = [
   { value: "overview", label: "Up next" },
+  { value: "suggestions", label: "For you" },
   { value: "want", label: STATUS_LABELS.want },
   { value: "reading", label: STATUS_LABELS.reading },
   { value: "read", label: STATUS_LABELS.read },
@@ -130,6 +132,13 @@ export function metaLine(book: Pick<Book, "authors" | "published_year">): string
   return [authorLine(book.authors), book.published_year ? String(book.published_year) : null]
     .filter(Boolean)
     .join(" · ");
+}
+
+/** Why a book was suggested: "More by Frank Herbert", or "Similar to “Dune”". */
+export function suggestedLine(
+  suggestion: Pick<BookSuggestion, "author" | "because">,
+): string | null {
+  return suggestion.author ? `More by ${suggestion.author}` : becauseLine(suggestion.because);
 }
 
 /** "Page 120 of 412", "45%", or `null` before the first page. */

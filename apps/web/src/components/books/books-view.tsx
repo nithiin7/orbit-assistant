@@ -56,6 +56,7 @@ import { BooksHero } from "./books-hero";
 import { BooksNav, VIEW_ICONS } from "./books-nav";
 import type { HighlightActions } from "./highlights";
 import { HighlightsSkeleton, HighlightsView } from "./highlights-view";
+import { SuggestionsSkeleton, SuggestionsView } from "./suggestions-view";
 
 const ALL_FORMATS = "all";
 type FormatFilter = BookFormat | typeof ALL_FORMATS;
@@ -101,7 +102,7 @@ export function BooksPanel() {
   if (state.status === "loading") {
     return (
       <Shell view={view} actions={<Skeleton aria-hidden="true" className="h-9 w-28" />}>
-        {view === "highlights" ? <HighlightsSkeleton /> : <GridSkeleton />}
+        <ViewSkeleton view={view} />
       </Shell>
     );
   }
@@ -277,7 +278,7 @@ function BooksView({ workspaceId }: { workspaceId: string }) {
 
   let body;
   if (books.status === "loading") {
-    body = view === "highlights" ? <HighlightsSkeleton /> : <GridSkeleton />;
+    body = <ViewSkeleton view={view} />;
   } else if (books.status === "error") {
     body = <LoadError message={books.message} onRetry={() => void reload()} />;
   } else if (books.data.length === 0) {
@@ -302,6 +303,14 @@ function BooksView({ workspaceId }: { workspaceId: string }) {
         formatFilter={formatFilter}
         actions={actions}
         pending={pending}
+      />
+    );
+  } else if (view === "suggestions") {
+    body = (
+      <SuggestionsView
+        workspaceId={workspaceId}
+        onAdd={add}
+        onOpen={(bookId) => setDialog({ kind: "book", id: bookId })}
       />
     );
   } else if (view === "highlights") {
@@ -589,6 +598,12 @@ function LoadError({ message, onRetry }: { message: string; onRetry: () => void 
       </Button>
     </div>
   );
+}
+
+function ViewSkeleton({ view }: { view: BookView }) {
+  if (view === "highlights") return <HighlightsSkeleton />;
+  if (view === "suggestions") return <SuggestionsSkeleton />;
+  return <GridSkeleton />;
 }
 
 function GridSkeleton() {

@@ -5,6 +5,7 @@ import type {
   BookLookup,
   BookMatches,
   Books,
+  BookSuggestions,
   CreateBookHighlightRequest,
   CreateBookRequest,
   UpdateBookHighlightRequest,
@@ -85,6 +86,11 @@ export function searchBooks(
     token,
     signal,
   });
+}
+
+/** Books to read next, found at Open Library from the list's authors and subjects. */
+export function getBookSuggestions(token: string, workspaceId: string, { signal }: Signal = {}) {
+  return request<BookSuggestions>(booksPath(workspaceId, "/suggestions"), { token, signal });
 }
 
 /** A search result's cover thumbnail, fetched through the API. */

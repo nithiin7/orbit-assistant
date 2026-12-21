@@ -64,9 +64,10 @@ function BookLookupSettings({ workspaceId }: { workspaceId: string }) {
 
         <PrivacyNote>
           Searches go through your Orbit server to Open Library, which sees only what you type and
-          the book you pick. Covers are downloaded once by the server and kept with your books, so
-          your browser never contacts Open Library. Your list, progress, and highlights never leave
-          Orbit.
+          the book you pick. Opening For you also sends the author names and subjects of some
+          looked-up books on your list. Covers are downloaded once by the server and kept with your
+          books, so your browser never contacts Open Library. It never gets your ratings, notes,
+          progress, or highlights.
         </PrivacyNote>
       </SettingsCard>
     </div>

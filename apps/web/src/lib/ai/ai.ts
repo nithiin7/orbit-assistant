@@ -36,6 +36,7 @@ export const AI_MODULES: readonly { value: AiModule; label: string; sensitive: b
   { value: "trips", label: "Trips", sensitive: true },
   { value: "projects", label: "Projects", sensitive: false },
   { value: "garage", label: "Garage", sensitive: false },
+  { value: "books", label: "Books (for suggestions)", sensitive: false },
 ];
 
 export const PROVIDER_KINDS: readonly {
