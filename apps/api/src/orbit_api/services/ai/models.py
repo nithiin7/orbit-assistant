@@ -9,7 +9,8 @@ from typing import Final, Literal, get_args
 # Modules whose data the assistant may read, each switched on or off by the user. Health and
 # finance are sensitive and off by default; documents too, since they often hold identity and
 # insurance papers.
-# `watchlist` is read only by watchlist suggestions; the assistant doesn't answer from it.
+# The assistant doesn't answer from `watchlist` or `books`: they're read by their suggestions,
+# and allow adding titles and books.
 AiModule = Literal[
     "tasks",
     "notes",
@@ -24,10 +25,11 @@ AiModule = Literal[
     "trips",
     "projects",
     "garage",
+    "books",
 ]
 AI_MODULES: Final[tuple[AiModule, ...]] = get_args(AiModule)
 DEFAULT_MODULES: Final[frozenset[AiModule]] = frozenset(
-    {"tasks", "notes", "calendar", "reminders", "habits", "watchlist"}
+    {"tasks", "notes", "calendar", "reminders", "habits", "watchlist", "books"}
 )
 
 ProviderKind = Literal["openai", "anthropic", "gemini", "ollama", "openai_compatible"]
@@ -345,6 +347,7 @@ ActionKind = Literal[
     "add_person",
     "log_medication_dose",
     "log_fuel",
+    "add_book",
 ]
 ACTION_KINDS: Final[tuple[ActionKind, ...]] = get_args(ActionKind)
 # Capture actions in modules the person can withhold from AI: proposed only while it's allowed.
@@ -357,6 +360,7 @@ ACTION_MODULE: Final[dict[str, AiModule]] = {
     "log_fuel": "garage",
     "add_transaction": "finance",
     "add_watch_item": "watchlist",
+    "add_book": "books",
 }
 ProposalStatus = Literal["pending", "executing", "executed", "rejected", "failed"]
 

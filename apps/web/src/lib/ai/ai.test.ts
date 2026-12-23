@@ -25,6 +25,7 @@ describe("recordHref", () => {
     expect(recordHref(ref("place"))).toBe("/places");
     expect(recordHref(ref("bookmark"))).toBe("/saved");
     expect(recordHref(ref("watch_item"))).toBe("/watchlist");
+    expect(recordHref({ ...ref("book"), id: "b-1" })).toBe("/books?book=b-1");
     expect(recordHref(ref("water"))).toBe("/health");
     expect(recordHref(ref("measurement"))).toBe("/health");
     expect(recordHref(ref("activity"))).toBe("/health");

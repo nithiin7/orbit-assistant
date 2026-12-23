@@ -164,6 +164,11 @@ def _action_kinds(permitted: Sequence[str]) -> list[str]:
             "add_watch_item (kind: movie|series, title, status: want|watching|watched|dropped, "
             "platform, recommended_by, release_year, notes)"
         )
+    if "books" in permitted:
+        kinds.append(
+            "add_book (title, authors as a list, status: want|reading|read|dropped, "
+            "format: print|ebook|audiobook, page_count, recommended_by, notes)"
+        )
     return kinds
 
 

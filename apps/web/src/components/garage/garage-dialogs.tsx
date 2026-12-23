@@ -2,7 +2,7 @@
 
 import { yupResolver } from "@hookform/resolvers/yup";
 import type { Currency } from "@orbit/contracts";
-import { Landmark } from "lucide-react";
+import { BellRing, Landmark } from "lucide-react";
 import { useId } from "react";
 import {
   type Control,
@@ -384,6 +384,7 @@ export function PaperDialog({
     formState: { errors, isSubmitting: saving },
   } = useForm({ resolver: yupResolver(paperSchema), defaultValues: initial });
   const [kind, currency, remind] = useWatch({ control, name: ["kind", "currency", "remind"] });
+  const insurance = kind === "insurance";
   const documentOptions =
     documents.state.status === "success"
       ? documents.state.data.documents.map((document) => ({
@@ -410,8 +411,8 @@ export function PaperDialog({
       submitLabel="Save"
       wide
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        {adding ? (
+      {adding ? (
+        <div className={cn("grid gap-4", kind === "other" && "sm:grid-cols-2")}>
           <SelectField
             control={control}
             name="kind"
@@ -421,45 +422,58 @@ export function PaperDialog({
               if (value !== "other") setValue("label", "");
             }}
           />
-        ) : null}
-        {kind === "other" ? (
-          <FormField
-            label="Name"
-            placeholder="FASTag, parking pass…"
-            autoComplete="off"
-            {...register("label")}
-            error={errors.label?.message}
-          />
-        ) : null}
+          {kind === "other" ? (
+            <FormField
+              label="Name"
+              placeholder="FASTag, parking pass…"
+              autoComplete="off"
+              {...register("label")}
+              error={errors.label?.message}
+            />
+          ) : null}
+        </div>
+      ) : kind === "other" ? (
         <FormField
-          label={kind === "insurance" ? "Insurer" : "Issued by"}
+          label="Name"
+          placeholder="FASTag, parking pass…"
+          autoComplete="off"
+          {...register("label")}
+          error={errors.label?.message}
+        />
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField
+          label={insurance ? "Insurer" : "Issued by"}
           hint="Optional"
           autoComplete="off"
           {...register("provider")}
           error={errors.provider?.message}
         />
         <FormField
-          label={kind === "insurance" ? "Policy number" : "Number"}
+          label={insurance ? "Policy number" : "Number"}
           hint="Optional"
           autoComplete="off"
           {...register("number")}
           error={errors.number?.message}
         />
         <DateField control={control} name="startsOn" label="Valid from" clearable />
-        <DateField
-          control={control}
-          name="expiresOn"
-          label="Valid until"
-          clearable
-          placeholder="Never lapses"
-        />
+        <div className="space-y-1.5">
+          <DateField
+            control={control}
+            name="expiresOn"
+            label="Valid until"
+            clearable
+            placeholder="Never lapses"
+          />
+          {errors.expiresOn?.message ? (
+            <p className="text-xs font-medium text-destructive">{errors.expiresOn.message}</p>
+          ) : null}
+        </div>
       </div>
-      {errors.expiresOn?.message ? (
-        <p className="text-xs font-medium text-destructive">{errors.expiresOn.message}</p>
-      ) : null}
 
-      {kind === "insurance" ? (
-        <div className="grid gap-4 sm:grid-cols-3">
+      {insurance ? (
+        <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
             control={control}
             name="insuranceType"
@@ -467,17 +481,11 @@ export function PaperDialog({
             placeholder="Optional"
             options={INSURANCE_TYPE_OPTIONS}
           />
-          <AmountField
-            control={control}
-            name="insuredValue"
-            label="Insured value (IDV)"
-            hint="Optional"
-            currency={currency}
-          />
           <FormField
             label="No-claim bonus %"
             hint="Optional"
             inputMode="numeric"
+            placeholder="20"
             autoComplete="off"
             {...register("noClaimBonus")}
             error={errors.noClaimBonus?.message}
@@ -485,14 +493,30 @@ export function PaperDialog({
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]">
+      <div
+        className={cn(
+          "grid gap-4",
+          insurance
+            ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem]"
+            : "sm:grid-cols-[minmax(0,1fr)_7rem]",
+        )}
+      >
         <AmountField
           control={control}
           name="cost"
-          label="Cost"
+          label={insurance ? "Premium" : "Cost"}
           hint="Optional"
           currency={currency}
         />
+        {insurance ? (
+          <AmountField
+            control={control}
+            name="insuredValue"
+            label="Insured value (IDV)"
+            hint="Optional"
+            currency={currency}
+          />
+        ) : null}
         <SelectField
           control={control}
           name="currency"
@@ -509,20 +533,29 @@ export function PaperDialog({
         options={[{ value: "", label: "None" }, ...documentOptions]}
       />
 
-      <div className="flex flex-wrap items-end gap-4 rounded-xl border px-4 py-3">
-        <label className="flex items-center gap-2.5 text-sm font-medium">
-          <Checkbox {...register("remind")} />
-          Remind me before it expires
+      <div className="space-y-3 rounded-xl border bg-muted/30 p-4">
+        <label className="flex items-start gap-2.5 text-sm">
+          <Checkbox {...register("remind")} className="mt-0.5" />
+          <span>
+            <span className="flex items-center gap-1.5 font-medium">
+              <BellRing className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              Remind me before it expires
+            </span>
+            <span className="block text-xs text-muted-foreground">
+              Part of this vehicle’s reminder, with nudges a week and a day before.
+            </span>
+          </span>
         </label>
         {remind ? (
-          <FormField
-            label="Days before"
-            inputMode="numeric"
-            autoComplete="off"
-            className="w-24"
-            {...register("remindDays")}
-            error={errors.remindDays?.message}
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              label="Days before"
+              inputMode="numeric"
+              autoComplete="off"
+              {...register("remindDays")}
+              error={errors.remindDays?.message}
+            />
+          </div>
         ) : null}
       </div>
 

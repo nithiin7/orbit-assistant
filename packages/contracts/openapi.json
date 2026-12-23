@@ -6306,6 +6306,1062 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/books/lookup": {
+      "get": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Get the book lookup setting",
+        "operationId": "get_lookup_api_v1_workspaces__workspace_id__books_lookup_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookLookupResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Turn book lookup on or off",
+        "description": "With lookup on, this workspace sends search phrases, Open Library keys, and (for\nsuggestions) the authors and subjects of looked-up books to Open Library. Covers are\ndownloaded by the server, never by the browser.",
+        "operationId": "update_lookup_api_v1_workspaces__workspace_id__books_lookup_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookLookupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookLookupResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/books/search": {
+      "get": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Find a book at Open Library",
+        "description": "Only the search phrase leaves the server.",
+        "operationId": "search_books_api_v1_workspaces__workspace_id__books_search_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookMatchesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "409": {
+            "description": "Open Library lookup is off for this workspace."
+          },
+          "503": {
+            "description": "Open Library couldn't be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/books/suggestions": {
+      "get": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Suggest books to read next",
+        "description": "Popular books by the authors, and on the subjects, of the looked-up books this workspace\nliked, is reading, or read lately, minus books already on the list. Only those author names\nand subjects leave the server.",
+        "operationId": "suggest_books_api_v1_workspaces__workspace_id__books_suggestions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookSuggestionsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "409": {
+            "description": "Open Library lookup is off for this workspace."
+          },
+          "503": {
+            "description": "Open Library couldn't be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/books/search/cover": {
+      "get": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Get a search result's cover thumbnail",
+        "description": "Fetched through the server, so the browser never contacts Open Library.",
+        "operationId": "search_cover_api_v1_workspaces__workspace_id__books_search_cover_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "A search result's `cover_id`.",
+              "title": "Id"
+            },
+            "description": "A search result's `cover_id`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The thumbnail.",
+            "content": {
+              "image/jpeg": {},
+              "image/png": {}
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "409": {
+            "description": "Open Library lookup is off for this workspace."
+          },
+          "503": {
+            "description": "Open Library couldn't be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/books/items": {
+      "get": {
+        "tags": [
+          "books"
+        ],
+        "summary": "List the reading list",
+        "operationId": "list_books_api_v1_workspaces__workspace_id__books_items_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BooksResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Add a book",
+        "description": "With `source_id`, the title, authors, details, and cover come from Open Library;\notherwise from the request.",
+        "operationId": "add_book_api_v1_workspaces__workspace_id__books_items_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "409": {
+            "description": "Already added, or lookup is off."
+          },
+          "503": {
+            "description": "Open Library couldn't be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/books/items/{book_id}": {
+      "get": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Get a book",
+        "operationId": "get_book_api_v1_workspaces__workspace_id__books_items__book_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The book's ID.",
+              "title": "Book Id"
+            },
+            "description": "The book's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Update a book",
+        "operationId": "update_book_api_v1_workspaces__workspace_id__books_items__book_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The book's ID.",
+              "title": "Book Id"
+            },
+            "description": "The book's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBookRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Remove a book",
+        "description": "Permanently remove a book, its highlights, and its cover.",
+        "operationId": "delete_book_api_v1_workspaces__workspace_id__books_items__book_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The book's ID.",
+              "title": "Book Id"
+            },
+            "description": "The book's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/books/items/{book_id}/move-to-top": {
+      "post": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Make a book the next to read",
+        "operationId": "move_to_top_api_v1_workspaces__workspace_id__books_items__book_id__move_to_top_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The book's ID.",
+              "title": "Book Id"
+            },
+            "description": "The book's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/books/items/{book_id}/cover": {
+      "get": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Get a book's cover",
+        "operationId": "get_cover_api_v1_workspaces__workspace_id__books_items__book_id__cover_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The book's ID.",
+              "title": "Book Id"
+            },
+            "description": "The book's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The cover.",
+            "content": {
+              "image/jpeg": {},
+              "image/png": {}
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "204": {
+            "description": "The book has no cover."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/books/highlights": {
+      "get": {
+        "tags": [
+          "books"
+        ],
+        "summary": "List highlights",
+        "operationId": "list_highlights_api_v1_workspaces__workspace_id__books_highlights_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "book_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this book's highlights.",
+              "title": "Book Id"
+            },
+            "description": "Only this book's highlights."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/books/items/{book_id}/highlights": {
+      "post": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Add a highlight",
+        "operationId": "add_highlight_api_v1_workspaces__workspace_id__books_items__book_id__highlights_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The book's ID.",
+              "title": "Book Id"
+            },
+            "description": "The book's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHighlightRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/books/highlights/{highlight_id}": {
+      "patch": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Update a highlight",
+        "operationId": "update_highlight_api_v1_workspaces__workspace_id__books_highlights__highlight_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "highlight_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The highlight's ID.",
+              "title": "Highlight Id"
+            },
+            "description": "The highlight's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHighlightRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "books"
+        ],
+        "summary": "Delete a highlight",
+        "operationId": "delete_highlight_api_v1_workspaces__workspace_id__books_highlights__highlight_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "highlight_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The highlight's ID.",
+              "title": "Highlight Id"
+            },
+            "description": "The highlight's ID."
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace, book, or highlight does not exist or is not accessible."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/bookmarks/settings": {
       "get": {
         "tags": [
@@ -39317,6 +40373,7 @@
                   "documents",
                   "health",
                   "watchlist",
+                  "books",
                   "bookmarks",
                   "places",
                   "people",
@@ -39362,6 +40419,8 @@
                   "fitness_goal",
                   "measurement",
                   "watch_item",
+                  "book",
+                  "book_highlight",
                   "bookmark",
                   "place",
                   "person",
@@ -42925,6 +43984,64 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/ai/books/suggestions": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Pick book suggestions with AI",
+        "description": "Chooses among the reading list's suggestions and says why each suits the person. Sends\nthe list's titles, authors, subjects, statuses, and ratings (not notes or highlights) to the\nAI provider, so it needs permission to read Books. Nothing is saved.",
+        "operationId": "pick_book_suggestions_api_v1_workspaces__workspace_id__ai_books_suggestions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiBookPicksResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "404": {
+            "description": "The workspace (or record) does not exist or is not accessible."
+          },
+          "409": {
+            "description": "AI or book lookup is off."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/ai/trips/{trip_id}/packing": {
       "post": {
         "tags": [
@@ -44061,7 +45178,8 @@
                   "people",
                   "trips",
                   "projects",
-                  "garage"
+                  "garage",
+                  "books"
                 ],
                 "type": "string"
               },
@@ -49102,7 +50220,8 @@
                 "people",
                 "trips",
                 "projects",
-                "garage"
+                "garage",
+                "books"
               ]
             },
             "type": "array",
@@ -49360,7 +50479,8 @@
                   "people",
                   "trips",
                   "projects",
-                  "garage"
+                  "garage",
+                  "books"
                 ]
               },
               {
@@ -50045,6 +51165,60 @@
           "processing"
         ],
         "title": "AiAssistResponse"
+      },
+      "AiBookPickResponse": {
+        "properties": {
+          "suggestion": {
+            "$ref": "#/components/schemas/BookSuggestionResponse"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Why it suits the person, in one sentence; may be empty."
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestion",
+          "reason"
+        ],
+        "title": "AiBookPickResponse"
+      },
+      "AiBookPicksResponse": {
+        "properties": {
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/AiBookPickResponse"
+            },
+            "type": "array",
+            "title": "Picks"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "title": "Processing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "picks",
+          "provider_name",
+          "model",
+          "processing"
+        ],
+        "title": "AiBookPicksResponse",
+        "description": "Books chosen from the reading list's suggestions, best first. Nothing is saved."
       },
       "AiBookingDraftRequest": {
         "properties": {
@@ -50811,7 +51985,8 @@
               "people",
               "trips",
               "projects",
-              "garage"
+              "garage",
+              "books"
             ],
             "title": "Module"
           },
@@ -52132,7 +53307,8 @@
               "add_watch_item",
               "add_person",
               "log_medication_dose",
-              "log_fuel"
+              "log_fuel",
+              "add_book"
             ],
             "title": "Kind"
           },
@@ -52762,7 +53938,8 @@
                 "people",
                 "trips",
                 "projects",
-                "garage"
+                "garage",
+                "books"
               ]
             },
             "type": "array",
@@ -54560,6 +55737,463 @@
         ],
         "title": "BmiResponse"
       },
+      "BookLookupRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "BookLookupRequest"
+      },
+      "BookLookupResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "Whether this workspace looks books up at Open Library."
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "BookLookupResponse"
+      },
+      "BookMatchResponse": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Authors"
+          },
+          "published_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Year"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count",
+            "description": "The median across editions, when known."
+          },
+          "cover_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Id",
+            "description": "Fetch the thumbnail from `/books/search/cover?id=`."
+          },
+          "existing_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Id",
+            "description": "The reading list's copy of this book, if it's already added."
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "title",
+          "authors",
+          "published_year",
+          "page_count",
+          "cover_id",
+          "existing_id"
+        ],
+        "title": "BookMatchResponse"
+      },
+      "BookMatchesResponse": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/BookMatchResponse"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "title": "BookMatchesResponse"
+      },
+      "BookProgressModel": {
+        "properties": {
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BookProgressModel",
+        "description": "How far into the book: `page` when its page count is known, otherwise `percent`."
+      },
+      "BookResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Workspace Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Authors"
+          },
+          "published_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Year",
+            "description": "First published, when known."
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "print",
+              "ebook",
+              "audiobook"
+            ],
+            "title": "Format"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Empty when unknown."
+          },
+          "subjects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Subjects"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "want",
+              "reading",
+              "read",
+              "dropped"
+            ],
+            "title": "Status"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookProgressModel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` before the first page."
+          },
+          "progress_fraction": {
+            "type": "number",
+            "title": "Progress Fraction",
+            "description": "How far along, from 0 to 1."
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating",
+            "description": "Half stars out of five: 1 to 10."
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "recommended_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended By"
+          },
+          "looked_up": {
+            "type": "boolean",
+            "title": "Looked Up",
+            "description": "Added from an Open Library search."
+          },
+          "has_cover": {
+            "type": "boolean",
+            "title": "Has Cover"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position",
+            "description": "Order on the reading list; lower comes first."
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At",
+            "description": "Set while the book is read."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "workspace_id",
+          "title",
+          "authors",
+          "published_year",
+          "page_count",
+          "format",
+          "description",
+          "subjects",
+          "status",
+          "progress",
+          "progress_fraction",
+          "rating",
+          "notes",
+          "recommended_by",
+          "looked_up",
+          "has_cover",
+          "position",
+          "started_at",
+          "finished_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "BookResponse"
+      },
+      "BookSuggestionResponse": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Authors"
+          },
+          "published_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Year"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count",
+            "description": "The median across editions, when known."
+          },
+          "cover_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Id",
+            "description": "Fetch the thumbnail from `/books/search/cover?id=`."
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author",
+            "description": "The author it was found by; null when it only shares a subject."
+          },
+          "because": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Because",
+            "description": "Books on the list that led to it, strongest first (at most 3)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "title",
+          "authors",
+          "published_year",
+          "page_count",
+          "cover_id",
+          "author",
+          "because"
+        ],
+        "title": "BookSuggestionResponse",
+        "description": "A book suggested from the reading list, not on it yet. Add it with its `source_id`."
+      },
+      "BookSuggestionsResponse": {
+        "properties": {
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/BookSuggestionResponse"
+            },
+            "type": "array",
+            "title": "Suggestions",
+            "description": "Strongest first. Empty when no looked-up book can seed suggestions."
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestions"
+        ],
+        "title": "BookSuggestionsResponse"
+      },
       "BookmarkCollectionResponse": {
         "properties": {
           "id": {
@@ -54817,6 +56451,23 @@
           "bookmarks"
         ],
         "title": "BookmarksResponse"
+      },
+      "BooksResponse": {
+        "properties": {
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/BookResponse"
+            },
+            "type": "array",
+            "title": "Books",
+            "description": "Every book, in position order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "books"
+        ],
+        "title": "BooksResponse"
       },
       "BriefingAttentionItem": {
         "properties": {
@@ -59210,6 +60861,115 @@
         "type": "object",
         "title": "CreateBackupRequest"
       },
+      "CreateBookRequest": {
+        "properties": {
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^OL[1-9][0-9]{0,11}W$",
+                "description": "The work's Open Library key."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "authors": {
+            "items": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Authors"
+          },
+          "published_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Year"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "print",
+              "ebook",
+              "audiobook"
+            ],
+            "title": "Format",
+            "default": "print"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "want",
+              "reading",
+              "read",
+              "dropped"
+            ],
+            "title": "Status",
+            "default": "want"
+          },
+          "recommended_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended By"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CreateBookRequest",
+        "description": "Add a book found in a search (`source_id`), or one entered by hand (`title`). A\nlooked-up book's title, authors, description, and subjects come from Open Library; the page\ncount stays yours, since editions differ."
+      },
       "CreateBookmarkCollectionRequest": {
         "properties": {
           "name": {
@@ -60666,6 +62426,41 @@
           "start_date"
         ],
         "title": "CreateHabitRequest"
+      },
+      "CreateHighlightRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "CreateHighlightRequest"
       },
       "CreateHoldingRequest": {
         "properties": {
@@ -63550,7 +65345,7 @@
               "$ref": "#/components/schemas/DashboardWidgetModel"
             },
             "type": "array",
-            "maxItems": 27,
+            "maxItems": 28,
             "title": "Widgets",
             "description": "The widgets to show, in order. Each widget may appear once; an empty list is an empty dashboard."
           },
@@ -63632,6 +65427,7 @@
               "documents",
               "shopping",
               "watchlist",
+              "books",
               "places",
               "trips",
               "people",
@@ -66328,7 +68124,8 @@
               "people",
               "garage",
               "trips",
-              "projects"
+              "projects",
+              "books"
             ],
             "title": "Module"
           },
@@ -66382,7 +68179,8 @@
                   "people",
                   "garage",
                   "trips",
-                  "projects"
+                  "projects",
+                  "books"
                 ]
               },
               {
@@ -69213,6 +71011,77 @@
         ],
         "title": "HealthResponse",
         "description": "Reports that the API process is running and able to serve requests."
+      },
+      "HighlightResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Book Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "book_id",
+          "text",
+          "page",
+          "note",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "HighlightResponse"
+      },
+      "HighlightsResponse": {
+        "properties": {
+          "highlights": {
+            "items": {
+              "$ref": "#/components/schemas/HighlightResponse"
+            },
+            "type": "array",
+            "title": "Highlights",
+            "description": "Newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "highlights"
+        ],
+        "title": "HighlightsResponse"
       },
       "HoldingListResponse": {
         "properties": {
@@ -79768,7 +81637,8 @@
                 "people",
                 "trips",
                 "projects",
-                "garage"
+                "garage",
+                "books"
               ]
             },
             "type": "array",
@@ -80593,6 +82463,7 @@
                 "documents",
                 "health",
                 "watchlist",
+                "books",
                 "bookmarks",
                 "places",
                 "people",
@@ -80632,6 +82503,8 @@
                 "fitness_goal",
                 "measurement",
                 "watch_item",
+                "book",
+                "book_highlight",
                 "bookmark",
                 "place",
                 "person",
@@ -81122,6 +82995,7 @@
               "documents",
               "health",
               "watchlist",
+              "books",
               "bookmarks",
               "places",
               "people",
@@ -86043,6 +87917,7 @@
               "documents",
               "health",
               "watchlist",
+              "books",
               "bookmarks",
               "places",
               "people",
@@ -86078,6 +87953,8 @@
               "fitness_goal",
               "measurement",
               "watch_item",
+              "book",
+              "book_highlight",
               "bookmark",
               "place",
               "person",
@@ -86274,6 +88151,7 @@
                 "documents",
                 "health",
                 "watchlist",
+                "books",
                 "bookmarks",
                 "places",
                 "people",
@@ -86510,7 +88388,8 @@
                     "people",
                     "trips",
                     "projects",
-                    "garage"
+                    "garage",
+                    "books"
                   ]
                 },
                 "type": "array",
@@ -86819,11 +88698,12 @@
                     "people",
                     "trips",
                     "projects",
-                    "garage"
+                    "garage",
+                    "books"
                   ]
                 },
                 "type": "array",
-                "maxItems": 10
+                "maxItems": 14
               },
               {
                 "type": "null"
@@ -87050,6 +88930,151 @@
           "encrypt"
         ],
         "title": "UpdateBackupSettingsRequest"
+      },
+      "UpdateBookRequest": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "authors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authors"
+          },
+          "published_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Year"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "print",
+                  "ebook",
+                  "audiobook"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "want",
+                  "reading",
+                  "read",
+                  "dropped"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookProgressModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "description": "Half stars out of five: 1 to 10."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "recommended_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateBookRequest",
+        "description": "Change some of a book's fields. Omitted fields keep their values; `null` clears an\noptional one. Logging progress starts a book, and reaching the end marks it read; moving\nto `read` sets progress to the end, and back to `want` clears it. Changing the page count\nkeeps progress, as a page or a percentage to match."
       },
       "UpdateBookmarkCollectionRequest": {
         "properties": {
@@ -88499,6 +90524,51 @@
         "type": "object",
         "title": "UpdateHabitRequest",
         "description": "Only the fields sent change. A new `schedule` applies from `schedule_from` (today by\ndefault); earlier days keep the schedule they had."
+      },
+      "UpdateHighlightRequest": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateHighlightRequest"
       },
       "UpdateHoldingRequest": {
         "properties": {

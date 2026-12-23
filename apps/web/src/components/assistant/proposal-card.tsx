@@ -30,6 +30,7 @@ const KIND_LABELS: Record<AiProposal["kind"], string> = {
   add_person: "New person",
   save_link: "Save link",
   add_watch_item: "Add to watchlist",
+  add_book: "Add a book",
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -69,6 +70,9 @@ const FIELD_LABELS: Record<string, string> = {
   full_tank: "Full tank",
   station: "Station",
   kind: "Type",
+  authors: "Authors",
+  format: "Format",
+  page_count: "Pages",
   duration_minutes: "Minutes",
   distance_km: "Distance (km)",
   steps: "Steps",

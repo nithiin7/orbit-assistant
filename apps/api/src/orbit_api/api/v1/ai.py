@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from orbit_api.api.auth import CurrentUserDep, WorkspaceDep
 from orbit_api.api.dependencies import (
     AiServicesDep,
+    BookServiceDep,
     GarageServiceDep,
     InvestmentServiceDep,
     MedicationServiceDep,
@@ -31,6 +32,7 @@ from orbit_api.api.dependencies import (
     WorkspaceServiceDep,
     build_ai_for,
 )
+from orbit_api.api.v1.books import book_errors
 from orbit_api.api.v1.commitments import local_today
 from orbit_api.api.v1.watchlist import watchlist_errors
 from orbit_api.schemas.ai import (
@@ -38,6 +40,7 @@ from orbit_api.schemas.ai import (
     AiAssistResponse,
     AiBookingDraftRequest,
     AiBookingDraftResponse,
+    AiBookPicksResponse,
     AiCategorizeRequest,
     AiCategorizeResponse,
     AiCitationResponse,
@@ -658,6 +661,33 @@ async def pick_watch_suggestions(
     with _errors():
         result = await ai.watchlist.pick(workspace.id, user.id, items, candidates)
     return AiWatchPicksResponse.of(result)
+
+
+# Book helpers
+
+
+@router.post(
+    "/books/suggestions",
+    summary="Pick book suggestions with AI",
+    responses={409: {"description": "AI or book lookup is off."}},
+)
+async def pick_book_suggestions(
+    workspace: WorkspaceDep,
+    user: CurrentUserDep,
+    ai: AiServicesDep,
+    books: BookServiceDep,
+) -> AiBookPicksResponse:
+    """Chooses among the reading list's suggestions and says why each suits the person. Sends
+    the list's titles, authors, subjects, statuses, and ratings (not notes or highlights) to the
+    AI provider, so it needs permission to read Books. Nothing is saved."""
+    with _errors():
+        # Checked first, so a person without AI doesn't spend Open Library searches.
+        await ai.books.require_permission(user.id)
+    with book_errors():
+        items, candidates = await books.suggestions(workspace.id)
+    with _errors():
+        result = await ai.books.pick(workspace.id, user.id, items, candidates)
+    return AiBookPicksResponse.of(result)
 
 
 # Trip helpers

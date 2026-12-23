@@ -22,6 +22,7 @@ from typing import Annotated, Any, Final, Literal, Protocol, cast
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from orbit_api.api.ai_actions import (
+    AddBook,
     AddPerson,
     AddPlace,
     AddShoppingItem,
@@ -1636,6 +1637,16 @@ def _capture_tools(deps: ToolDeps) -> list[Tool]:
             "low",
             AddWatchItem,
             "The title is added to the watchlist.",
+        ),
+        (
+            "add_book",
+            "Add a book",
+            "Add a book to the reading list, entered as the person states it. Nothing is looked "
+            "up online.",
+            "books",
+            "low",
+            AddBook,
+            "The book is added to the reading list.",
         ),
     )
     for name, title, description, module, risk, model, effect in rows:

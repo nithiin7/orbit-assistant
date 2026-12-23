@@ -5,6 +5,7 @@ import type {
   AiAssistResult,
   AiBookingDraft,
   AiBookingDraftRequest,
+  AiBookPicks,
   AiCategorizeRequest,
   AiCategorizeResult,
   AiCitation,
@@ -81,6 +82,7 @@ import {
   estimateFood,
   explainVehicleCosts,
   insightsOptions,
+  pickBookSuggestions,
   pickWatchSuggestions,
   planVehicleService,
   recapTrip,
@@ -549,6 +551,13 @@ export function usePickWatchSuggestions(workspaceId: string) {
   const { withToken } = useAuth();
   return useMutation<AiWatchPicks, Error, void>({
     mutationFn: () => withToken((t) => pickWatchSuggestions(t, workspaceId)),
+  });
+}
+
+export function usePickBookSuggestions(workspaceId: string) {
+  const { withToken } = useAuth();
+  return useMutation<AiBookPicks, Error, void>({
+    mutationFn: () => withToken((t) => pickBookSuggestions(t, workspaceId)),
   });
 }
 

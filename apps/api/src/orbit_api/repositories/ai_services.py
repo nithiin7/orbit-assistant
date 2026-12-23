@@ -46,6 +46,7 @@ from orbit_api.repositories.trips import build_trip_service
 from orbit_api.services.ai.actions import ActionExecutor, ActionValidator, ProposalService
 from orbit_api.services.ai.assist import AssistService
 from orbit_api.services.ai.assistant import AssistantService, Grounder
+from orbit_api.services.ai.books_assist import BooksAssistService
 from orbit_api.services.ai.configuration import AiConfigService
 from orbit_api.services.ai.context import ContextBuilder, Sources
 from orbit_api.services.ai.finance_assist import FinanceAssistService
@@ -126,6 +127,7 @@ class AiServices:
     health: HealthAssistService
     finance: FinanceAssistService
     watchlist: WatchlistAssistService
+    books: BooksAssistService
     trips: TripsAssistService
     projects: ProjectsAssistService
     garage: GarageAssistService
@@ -279,6 +281,7 @@ def build_ai(
             clock=clock,
         ),
         watchlist=WatchlistAssistService(config=config),
+        books=BooksAssistService(config=config),
         trips=TripsAssistService(config=config),
         projects=ProjectsAssistService(config=config),
         garage=GarageAssistService(config=config),

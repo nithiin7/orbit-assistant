@@ -238,6 +238,18 @@ def seed_everything(client: TestClient, ws: str, headers: Headers) -> None:
         headers,
         {"kind": "movie", "title": "Orchard Nights", "platform": "Netflix", "notes": ""},
     )
+    book = post(
+        client,
+        f"{ws}/books/items",
+        headers,
+        {"title": "The Orchard Keeper", "authors": ["Cormac McCarthy"]},
+    )
+    post(
+        client,
+        f"{ws}/books/items/{book['id']}/highlights",
+        headers,
+        {"text": "The apples in the orchard were small and hard.", "page": 12},
+    )
     post(
         client,
         f"{ws}/bookmarks/items",
@@ -291,6 +303,8 @@ class TestModules:
             "fitness_goal",
             "measurement",
             "watch_item",
+            "book",
+            "book_highlight",
             "bookmark",
             "place",
             "vehicle",
@@ -301,9 +315,38 @@ class TestModules:
         assert facets(body)["finance"] == 9
         assert facets(body)["health"] == 4
         assert facets(body)["watchlist"] == 1
+        assert facets(body)["books"] == 2
         assert facets(body)["bookmarks"] == 1
         assert facets(body)["places"] == 1
         assert facets(body)["garage"] == 1
+
+    def test_finds_books_by_author_and_highlights_with_their_book(
+        self, client: TestClient, ws: str, ada: Headers
+    ) -> None:
+        book = post(
+            client,
+            f"{ws}/books/items",
+            ada,
+            {"title": "Dune", "authors": ["Frank Herbert"], "published_year": 1965},
+        )
+        post(
+            client,
+            f"{ws}/books/items/{book['id']}/highlights",
+            ada,
+            {"text": "Fear is the mind-killer.", "note": "The litany", "page": 8},
+        )
+
+        [by_author] = search(client, ws, ada, "herbert")["hits"]
+        assert by_author["entity_type"] == "book"
+        assert by_author["title"] == "Dune"
+        assert {"key": "author", "value": "Frank Herbert"} in by_author["details"]
+        assert "[" not in by_author["snippet"]
+
+        [quote] = search(client, ws, ada, "litany")["hits"]
+        assert quote["entity_type"] == "book_highlight"
+        assert quote["title"] == "Fear is the mind-killer."
+        assert quote["parent_id"] == book["id"]
+        assert {"key": "book", "value": "Dune"} in quote["details"]
 
     def test_finds_vehicles_by_plate_but_never_by_chassis(
         self, client: TestClient, ws: str, ada: Headers
