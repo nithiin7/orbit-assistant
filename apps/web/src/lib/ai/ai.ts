@@ -10,6 +10,7 @@ import type {
 } from "@orbit/contracts";
 import { object, string } from "yup";
 
+import { bookHref } from "@/lib/books";
 import { calendarHref } from "@/lib/calendar";
 import { documentsHref } from "@/lib/documents";
 import { financeViewHref } from "@/lib/finance-views";
@@ -36,7 +37,7 @@ export const AI_MODULES: readonly { value: AiModule; label: string; sensitive: b
   { value: "trips", label: "Trips", sensitive: true },
   { value: "projects", label: "Projects", sensitive: false },
   { value: "garage", label: "Garage", sensitive: false },
-  { value: "books", label: "Books (for suggestions)", sensitive: false },
+  { value: "books", label: "Books", sensitive: false },
 ];
 
 export const PROVIDER_KINDS: readonly {
@@ -146,6 +147,8 @@ export function recordHref(ref: AiRecordRef): string | null {
       return "/saved";
     case "watch_item":
       return "/watchlist";
+    case "book":
+      return id ? bookHref(id) : "/books";
     case "person":
       return peopleHref("everyone", id ?? undefined);
     case "person_money":
@@ -219,6 +222,7 @@ const ALWAYS_ADD_KINDS: ReadonlySet<AiProposal["kind"]> = new Set<AiProposal["ki
   "add_place",
   "save_link",
   "add_watch_item",
+  "add_book",
 ]);
 
 export function canAlwaysAdd(kind: AiProposal["kind"]): boolean {
@@ -256,6 +260,7 @@ const QUICK_ADD_TEMPLATES: readonly QuickAddTemplate[] = [
     text: "Add to my watchlist: ",
     module: "watchlist",
   },
+  { id: "book", label: "Book", group: "Lists", text: "Add to my reading list: ", module: "books" },
   { id: "habit", label: "Habit", group: "Track", text: "Add a habit: ", module: "habits" },
   { id: "water", label: "Water", group: "Track", text: "I drank ", module: "health" },
   {
