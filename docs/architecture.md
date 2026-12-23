@@ -2111,8 +2111,9 @@ and CSV (ZIP) export.
 
 Universal search covers books (title, authors, recommended by, notes, description; opens
 `/books?book=<id>`) and highlights (passage, note, book title; open their book); optional
-dashboard widget (reading, with +10 pages or +10%, and up next). No assistant
-tools yet; no reading sessions or per-day history (re-reading replaces `finished_at`); no ISBN
+dashboard widget (reading, with +10 pages or +10%, and up next). The assistant and agent can add
+a book (`add_book`, migration `0070`; needs the `books` AI module; entered as stated, never looked
+up), but don't answer questions about the list. No reading sessions or per-day history (re-reading replaces `finished_at`); no ISBN
 scan or cover uploads.
 
 ## Saved links
@@ -3463,8 +3464,8 @@ shared `httpx2.AsyncClient`, no vendor SDKs, built only by `providers/ai/registr
 ### Configuration, credentials, and consent
 
 - `ai_settings` (per person): defaults off; tasks, notes, calendar, reminders, habits, watchlist,
-  books readable (watchlist and books only by their suggestions; settings saved before either
-  existed lack it);
+  books readable (watchlist and books only by their suggestions and adding to them; settings
+  saved before either existed lack it);
   documents, finance (also gates the portfolio review), health, people off; `allow_cloud` off; optional fallback, monthly token limit,
   keep-index flag.
 - `ai_providers` (per person): optional user-entered prices (no shipped price list); Fernet API
@@ -3615,8 +3616,8 @@ days. Dismissal key includes the period. No notifications.
    `create_reminder`, `create_event`, `create_note`, `append_to_note`, `add_note_tags`,
    `update_document_details`, and the capture kinds `add_shopping_item`, `create_habit`,
    `log_water`, `log_weight`, `log_activity`, `add_transaction`, `add_place`, `save_link`,
-   `add_watch_item`, `add_person`, `log_medication_dose`, `log_fuel`), ≤ 8 per answer, validated by the module's request schema
-   (`api/ai_actions.py`). Capture kinds in habits, health, finance, and watchlist are offered only
+   `add_watch_item`, `add_person`, `log_medication_dose`, `log_fuel`, `add_book`), ≤ 8 per answer, validated by the module's request schema
+   (`api/ai_actions.py`). Capture kinds in habits, health, finance, watchlist, and books are offered only
    while the AI layer may read that module.
 3. Stored `pending`; proposals made while reading records are flagged.
 4. Approve: conditional update `pending` → `executing` (repeat is 409), re-validate, run the
@@ -4073,6 +4074,7 @@ idempotency, always-asks, whether it sends record content to the AI provider, an
 | Habits, health   | `get_habit_progress`, `get_workout_history`, `get_health_summary`, `get_medications` (owner only)                                                     | `create_habit`, `log_water`, `log_weight`, `log_activity`, `log_medication_dose` (low) |
 | Shopping, places |                                                                                                                                                       | `add_shopping_item`, `add_place` (low)                                                 |
 | Saved, watchlist |                                                                                                                                                       | `save_link`, `add_watch_item` (low)                                                    |
+| Books            |                                                                                                                                                       | `add_book` (low; entered as stated)                                                    |
 | Mail (read only) | `search_email` (labels chosen for Orbit, via the integrations' mail service)                                                                          | none                                                                                   |
 | The agent's own  |                                                                                                                                                       | `remember_preference`, `run_workflow` (agent runs only; both always ask)               |
 
