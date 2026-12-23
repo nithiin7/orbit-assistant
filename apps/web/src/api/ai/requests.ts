@@ -3,6 +3,7 @@ import type {
   AiAssistResult,
   AiBookingDraft,
   AiBookingDraftRequest,
+  AiBookPicks,
   AiCategorizeRequest,
   AiCategorizeResult,
   AiConnectionTest,
@@ -441,6 +442,11 @@ export function pickWatchSuggestions(token: string, workspaceId: string): Promis
     method: "POST",
     token,
   });
+}
+
+/** AI's picks among the reading list's suggestions, each with a reason. */
+export function pickBookSuggestions(token: string, workspaceId: string): Promise<AiBookPicks> {
+  return request<AiBookPicks>(ai(workspaceId, "/books/suggestions"), { method: "POST", token });
 }
 
 export function suggestWorkout(

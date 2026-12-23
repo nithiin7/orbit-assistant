@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from orbit_api.repositories.capture import CaptureServices
 from orbit_api.schemas.bookmarks import CreateBookmarkRequest
+from orbit_api.schemas.books import CreateBookRequest
 from orbit_api.schemas.calendar import CreateEventRequest
 from orbit_api.schemas.documents import UpdateDocumentRequest
 from orbit_api.schemas.finance import CreateTransactionRequest, Description, TransactionDate
@@ -35,6 +36,7 @@ from orbit_api.services.bookmarks.models import (
     CollectionNotFoundError,
     DuplicateBookmarkError,
 )
+from orbit_api.services.books.models import BookFormat, BookStatus, InvalidBookError
 from orbit_api.services.calendar.models import CategoryNotFoundError as EventCategoryNotFoundError
 from orbit_api.services.calendar.models import EventNoteNotFoundError, EventTaskNotFoundError
 from orbit_api.services.calendar.service import CalendarService
@@ -270,6 +272,18 @@ class AddWatchItem(BaseModel):
     notes: str = Field(default="", max_length=2000)
 
 
+class AddBook(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=300)
+    authors: list[str] = Field(default_factory=list[str], max_length=10)
+    status: BookStatus = "want"
+    format: BookFormat = "print"
+    page_count: int | None = Field(default=None, ge=1, le=100_000)
+    recommended_by: str | None = Field(default=None, max_length=100)
+    notes: str = Field(default="", max_length=2000)
+
+
 def _today(timezone: str) -> date:
     return utc_now().astimezone(ZoneInfo(timezone)).date()
 
@@ -298,6 +312,18 @@ def _activity_request(activity: LogActivity, day: date) -> ActivityRequest:
         distance_m=round(activity.distance_km * 1000) if activity.distance_km else None,
         duration_s=activity.duration_minutes * 60 if activity.duration_minutes else None,
         note=activity.note,
+    )
+
+
+def _book_request(book: AddBook) -> CreateBookRequest:
+    return CreateBookRequest(
+        title=book.title,
+        authors=book.authors,
+        page_count=book.page_count,
+        format=book.format,
+        status=book.status,
+        recommended_by=book.recommended_by,
+        notes=book.notes,
     )
 
 
@@ -521,6 +547,10 @@ class ModuleActionValidator:
                 watch = AddWatchItem.model_validate(payload)
                 _watch_request(watch)
                 return _capture(watch), f"Add “{watch.title}” to your watchlist"
+            case "add_book":
+                book = AddBook.model_validate(payload)
+                _book_request(book)
+                return _capture(book), f"Add “{book.title}” to your reading list"
 
 
 def _dump(model: BaseModel) -> dict[str, object]:
@@ -573,6 +603,8 @@ class ModuleActionExecutor:
             raise InvalidActionError("A linked record no longer exists.") from None
         except InvalidTransactionError as exc:
             raise InvalidActionError(str(exc) or "The transaction isn't valid.") from None
+        except InvalidBookError as exc:
+            raise InvalidActionError(exc.message) from None
         except InvalidWatchItemError:
             raise InvalidActionError("The title's details aren't valid.") from None
         except ValidationError:
@@ -735,6 +767,11 @@ class ModuleActionExecutor:
                     workspace_id, _watch_request(AddWatchItem.model_validate(payload)).to_draft()
                 )
                 return ActionResult(kind="watch_item", id=title.id, title=title.title)
+            case "add_book":
+                added_book = await capture.books.add(
+                    workspace_id, _book_request(AddBook.model_validate(payload)).to_draft()
+                )
+                return ActionResult(kind="book", id=added_book.id, title=added_book.title)
 
     async def _medication_dose(
         self, workspace_id: uuid.UUID, user_id: uuid.UUID, wanted: LogMedicationDose, zone: str

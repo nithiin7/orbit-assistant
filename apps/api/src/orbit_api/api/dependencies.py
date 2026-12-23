@@ -18,6 +18,7 @@ from orbit_api.repositories.app_lock import build_app_lock_service
 from orbit_api.repositories.avatars import SqlAvatarRepository, SqlCoverRepository
 from orbit_api.repositories.backup import build_backup_service
 from orbit_api.repositories.bookmarks import SqlBookmarkRepository, SqlBookmarkSettings
+from orbit_api.repositories.books import SqlBookRepository, SqlBookSettings, SqlHighlightRepository
 from orbit_api.repositories.briefings import build_briefing_service, build_briefing_snoozes
 from orbit_api.repositories.budgets import build_budget_service
 from orbit_api.repositories.calendar import (
@@ -77,6 +78,7 @@ from orbit_api.services.app_lock.service import AppLockService
 from orbit_api.services.avatars.service import MAX_COVER_BYTES, AvatarService
 from orbit_api.services.backup.service import BackupService
 from orbit_api.services.bookmarks.service import BookmarkService, LinkFetcher
+from orbit_api.services.books.service import BookCatalog, BookService
 from orbit_api.services.briefings.service import BriefingService
 from orbit_api.services.briefings.snoozes import BriefingSnoozes
 from orbit_api.services.budgets.service import BudgetService
@@ -424,6 +426,24 @@ def get_watchlist_service(
 
 
 WatchlistServiceDep = Annotated[WatchlistService, Depends(get_watchlist_service)]
+
+
+def get_book_service(
+    request: Request, session: SessionDep, store: AttachmentStoreDep
+) -> BookService:
+    # Tests replace the Open Library client with a fake.
+    catalog: BookCatalog = getattr(request.app.state, "open_library")  # noqa: B009 - untyped State
+    return BookService(
+        SqlBookRepository(session),
+        SqlHighlightRepository(session),
+        SqlBookSettings(session),
+        store,
+        SqlTransaction(session),
+        catalog,
+    )
+
+
+BookServiceDep = Annotated[BookService, Depends(get_book_service)]
 
 
 def get_place_service(request: Request, session: SessionDep, settings: SettingsDep) -> PlaceService:

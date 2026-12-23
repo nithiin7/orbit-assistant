@@ -8,6 +8,7 @@ import type {
 } from "@orbit/contracts";
 
 import { bookmarkHref, hostOf } from "@/lib/bookmarks";
+import { bookHref } from "@/lib/books";
 import { calendarHref } from "@/lib/calendar";
 import { documentsHref } from "@/lib/documents";
 import { financeViewHref } from "@/lib/finance-views";
@@ -40,6 +41,7 @@ export const SEARCH_MODULES: readonly Labelled<UniversalSearchModule>[] = [
   { value: "documents", label: "Documents" },
   { value: "health", label: "Health" },
   { value: "watchlist", label: "Watchlist" },
+  { value: "books", label: "Books" },
   { value: "bookmarks", label: "Saved" },
   { value: "places", label: "Places" },
   { value: "people", label: "People" },
@@ -72,6 +74,8 @@ export const ENTITY_LABELS: Readonly<Record<SearchEntityType, string>> = {
   fitness_goal: "Fitness goal",
   measurement: "Body measurement",
   watch_item: "Watchlist",
+  book: "Book",
+  book_highlight: "Highlight",
   bookmark: "Saved link",
   place: "Place",
   person: "Person",
@@ -95,7 +99,9 @@ export function hitTitle(hit: Pick<UniversalSearchHit, "title" | "entity_type">)
  * drawers, and dialogs. Finance records without their own page open their view.
  */
 export function searchResultHref(
-  hit: Pick<UniversalSearchHit, "entity_type" | "id" | "day" | "status">,
+  hit: Pick<UniversalSearchHit, "entity_type" | "id" | "day" | "status"> & {
+    parent_id?: string | null;
+  },
 ): string {
   const id = encodeURIComponent(hit.id);
   switch (hit.entity_type) {
@@ -144,6 +150,11 @@ export function searchResultHref(
       return fitnessHref({ kind: "view", view: "body" });
     case "watch_item":
       return watchTitleHref(hit.id);
+    case "book":
+      return bookHref(hit.id);
+    case "book_highlight":
+      // A highlight opens in its book's sheet.
+      return hit.parent_id ? bookHref(hit.parent_id) : "/books?view=highlights";
     case "bookmark":
       return bookmarkHref(hit.id);
     case "place":
@@ -203,7 +214,9 @@ export function describeHit(
     if (key === "priority") facts.push(`${humanize(value)} priority`);
     else if (key === "repeats") facts.push("Repeats");
     else if (key === "enabled") continue;
-    else if (key === "location" || key === "year") facts.push(value);
+    else if (key === "location" || key === "year" || key === "author") facts.push(value);
+    else if (key === "book") facts.push(`From ${value}`);
+    else if (key === "page") facts.push(`Page ${value}`);
     else if (key === "platform") facts.push(`On ${value}`);
     else if (key === "url") facts.push(hostOf(value));
     else if (key === "locality") facts.push(value);
@@ -235,6 +248,8 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   recommended_by: "recommended by",
   overview: "overview",
   url: "link",
+  authors: "authors",
+  passage: "passage",
 };
 
 /** "Matched in tags and notes" for fields other than the title. */
@@ -325,6 +340,7 @@ const MODULE_FILTERS: Readonly<Record<UniversalSearchModule, readonly ModuleFilt
   documents: ["documentCategory"],
   health: [],
   watchlist: [],
+  books: [],
   bookmarks: [],
   places: [],
   people: [],

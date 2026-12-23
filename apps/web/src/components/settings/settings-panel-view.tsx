@@ -11,6 +11,7 @@ import { AccountSettings } from "./account-settings";
 import { AiSettingsPanel } from "./ai-settings";
 import { AppLockSettings } from "./app-lock-settings";
 import { AppearanceSettings } from "./appearance-settings";
+import { BooksSettings } from "./books-settings";
 import { FinanceSettings } from "./finance-settings";
 import { NotificationSettings } from "./notification-settings";
 import { PlacesSettings } from "./places-settings";
@@ -28,6 +29,7 @@ const panelContent: Readonly<Record<string, ReactNode>> = {
   appearance: <AppearanceSettings />,
   finance: <FinanceSettings />,
   watchlist: <WatchlistSettings />,
+  books: <BooksSettings />,
   saved: <SavedSettings />,
   places: <PlacesSettings />,
   ai: <AiSettingsPanel />,

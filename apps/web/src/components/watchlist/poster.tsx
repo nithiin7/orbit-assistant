@@ -57,7 +57,7 @@ export function PosterFallback({
 }
 
 /** An image from a Blob, shown through an object URL that is revoked when it changes. */
-function BlobImage({ blob, className }: { blob: Blob; className?: string }) {
+export function BlobImage({ blob, className }: { blob: Blob; className?: string }) {
   const image = useRef<HTMLImageElement>(null);
 
   useEffect(() => {

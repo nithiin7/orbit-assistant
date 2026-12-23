@@ -38,6 +38,7 @@ from orbit_api.db.models.bookmarks import (
     BookmarkPreviewModel,
     BookmarkSettingsModel,
 )
+from orbit_api.db.models.books import BookHighlightModel, BookModel, BookSettingsModel
 from orbit_api.db.models.briefings import (
     BriefingSettingsModel,
     BriefingSnoozeModel,
@@ -218,6 +219,9 @@ __all__ = [
     "BackupModel",
     "BackupSettingsModel",
     "BackupUploadModel",
+    "BookHighlightModel",
+    "BookModel",
+    "BookSettingsModel",
     "BookmarkCollectionModel",
     "BookmarkModel",
     "BookmarkPreviewModel",

@@ -2041,6 +2041,81 @@ Universal search covers title, platform, recommended by, notes, overview (opens
 deliberately omit the AI `watchlist` module). No per-episode history or
 rewatch log (refinishing replaces `finished_at`), no poster uploads.
 
+## Books
+
+A reading list at `/books` (Collections in the sidebar), built like the Watchlist.
+
+### Data
+
+Migration `0069`. `books`: title, `authors` and `subjects` (JSON lists), `published_year`,
+`page_count`, `format` `print`/`ebook`/`audiobook`, `status` `want`/`reading`/`read`/`dropped`,
+`rating` 1-10 (half stars), notes, recommended by, `source_id` (Open Library work key, unique
+per workspace), `cover_blob_id` (attachment store), `position` (queue order), start and finish
+dates. Progress is `current_page` when the page count is known, otherwise `progress_percent`;
+CHECKs allow at most one, in range. `book_highlights` (composite FK to the book, cascade): text,
+optional page, note. `book_settings`: `lookup_enabled`.
+
+- `services/books/progress.py` (pure): changing the page count converts progress (page ↔
+  percent) so nothing is lost; values clamp into range.
+- Service keeps dates and progress consistent: logging progress starts a book; reaching the
+  last page or 100% marks it read; `read` sets progress to the end and `finished_at`; reading
+  again from `read` starts over; back to `want` clears progress and dates.
+- `POST …/items/{id}/move-to-top` puts a book first. Highlights: `GET …/highlights?book_id=`,
+  `POST …/items/{id}/highlights`, `PATCH`/`DELETE …/highlights/{id}`; a page past the book's
+  page count is refused (422).
+
+### Book lookup (Open Library)
+
+- Opt-in per workspace (**Settings → Books**, `PUT …/books/lookup`); no key or account. Off
+  returns 409 from search and looked-up adds.
+- `GET …/books/search?q=` sends only the phrase (`/search.json`, ≤ 12 works). Adding a match
+  (`source_id`) fetches the work and up to 10 author names, and downloads its `L` cover once; a
+  failed cover is skipped, not a failed add. The person's page count, format, and status are
+  kept, since editions differ.
+- Browser never contacts Open Library: `GET …/items/{id}/cover`; thumbnails via
+  `GET …/books/search/cover?id=`. Covers redirect to the Internet Archive; the adapter
+  (`providers/books/open_library.py`, generic User-Agent) follows only HTTPS redirects to
+  `openlibrary.org` or `archive.org` hosts.
+
+### Suggestions
+
+- Open Library has no recommendations API, so `GET …/books/suggestions` (lookup on) derives them
+  (`services/books/suggestions.py`, pure). Seeds are up to 8 looked-up books weighted as in
+  Watchlist (rating ≥ 7, then reading, read, queued; dropped and low-rated never seed). Their top
+  3 authors and 3 subjects (broad and cataloging subjects skipped) are each searched once, one at
+  a time, by popularity. Only those author names and subjects are sent.
+- Results are scored by seed weight and rank, summed across searches, minus anything on the list
+  (by work key, or title and first author); ≤ 3 per author, ≤ 24 in all. Each has the `author` it
+  was found by, or null, and up to 3 `because` titles. A failed search is skipped; 503 only when
+  all fail. Not cached server-side.
+- `POST …/ai/books/suggestions` (`services/ai/books_assist.py`) works like Watchlist's: needs the
+  `books` AI module, checked before any Open Library call. The model sees the list (title,
+  authors, year, subjects, status, rating; never notes, highlights, progress, or recommended by)
+  and picks ≤ 8 candidates by reference, with reasons. Nothing is saved.
+
+### Web
+
+`components/books/`, rail `?view=` **Up next** (hero, Continue reading with +10 pages or +10%,
+queue, recently finished), **For you** (suggestions, "Pick for me" when AI may read books), one
+per status (format filter, sort by queue, title, or author), and
+**Highlights** (grouped by book, filterable). The book sheet sets status, progress, format, and
+rating at once, holds the book's highlights, and saves details together. `?book=<id>` opens a
+sheet. Logic in `lib/books`; reuses the Watchlist's `ChoiceChips` and `StarRating`.
+
+### Backup
+
+Module `books`: `books`, `book_highlights`, `book_settings`; covers via `FILE_COLUMNS`; JSON
+and CSV (ZIP) export.
+
+### Limitations
+
+Universal search covers books (title, authors, recommended by, notes, description; opens
+`/books?book=<id>`) and highlights (passage, note, book title; open their book); optional
+dashboard widget (reading, with +10 pages or +10%, and up next). The assistant and agent can add
+a book (`add_book`, migration `0070`; needs the `books` AI module; entered as stated, never looked
+up), but don't answer questions about the list. No reading sessions or per-day history (re-reading replaces `finished_at`); no ISBN
+scan or cover uploads.
+
 ## Saved links
 
 `/saved` (Library). Called bookmarks in API, tables, and code; `saved_searches` is unrelated.
@@ -3388,8 +3463,9 @@ shared `httpx2.AsyncClient`, no vendor SDKs, built only by `providers/ai/registr
 
 ### Configuration, credentials, and consent
 
-- `ai_settings` (per person): defaults off; tasks, notes, calendar, reminders, habits, watchlist
-  readable (watchlist only by watchlist suggestions; settings saved before it existed lack it);
+- `ai_settings` (per person): defaults off; tasks, notes, calendar, reminders, habits, watchlist,
+  books readable (watchlist and books only by their suggestions and adding to them; settings
+  saved before either existed lack it);
   documents, finance (also gates the portfolio review), health, people off; `allow_cloud` off; optional fallback, monthly token limit,
   keep-index flag.
 - `ai_providers` (per person): optional user-entered prices (no shipped price list); Fernet API
@@ -3540,8 +3616,8 @@ days. Dismissal key includes the period. No notifications.
    `create_reminder`, `create_event`, `create_note`, `append_to_note`, `add_note_tags`,
    `update_document_details`, and the capture kinds `add_shopping_item`, `create_habit`,
    `log_water`, `log_weight`, `log_activity`, `add_transaction`, `add_place`, `save_link`,
-   `add_watch_item`, `add_person`, `log_medication_dose`, `log_fuel`), ≤ 8 per answer, validated by the module's request schema
-   (`api/ai_actions.py`). Capture kinds in habits, health, finance, and watchlist are offered only
+   `add_watch_item`, `add_person`, `log_medication_dose`, `log_fuel`, `add_book`), ≤ 8 per answer, validated by the module's request schema
+   (`api/ai_actions.py`). Capture kinds in habits, health, finance, watchlist, and books are offered only
    while the AI layer may read that module.
 3. Stored `pending`; proposals made while reading records are flagged.
 4. Approve: conditional update `pending` → `executing` (repeat is 409), re-validate, run the
@@ -3998,6 +4074,7 @@ idempotency, always-asks, whether it sends record content to the AI provider, an
 | Habits, health   | `get_habit_progress`, `get_workout_history`, `get_health_summary`, `get_medications` (owner only)                                                     | `create_habit`, `log_water`, `log_weight`, `log_activity`, `log_medication_dose` (low) |
 | Shopping, places |                                                                                                                                                       | `add_shopping_item`, `add_place` (low)                                                 |
 | Saved, watchlist |                                                                                                                                                       | `save_link`, `add_watch_item` (low)                                                    |
+| Books            |                                                                                                                                                       | `add_book` (low; entered as stated)                                                    |
 | Mail (read only) | `search_email` (labels chosen for Orbit, via the integrations' mail service)                                                                          | none                                                                                   |
 | The agent's own  |                                                                                                                                                       | `remember_preference`, `run_workflow` (agent runs only; both always ask)               |
 

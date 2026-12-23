@@ -13,6 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from orbit_api.config import Settings
 from orbit_api.repositories.bookmarks import SqlBookmarkRepository, SqlBookmarkSettings
+from orbit_api.repositories.books import (
+    SqlBookRepository,
+    SqlBookSettings,
+    SqlHighlightRepository,
+)
 from orbit_api.repositories.finance import (
     SqlFinanceAccountRepository,
     SqlFinanceCategoryRepository,
@@ -29,6 +34,9 @@ from orbit_api.repositories.shopping import SqlShoppingItemRepository, SqlShoppi
 from orbit_api.repositories.watchlist import SqlLookupSettings, SqlWatchItemRepository
 from orbit_api.services.bookmarks.models import FetchedPage, PreviewFetchError
 from orbit_api.services.bookmarks.service import BookmarkService
+from orbit_api.services.books.models import BookDetails, BookMatch, Cover
+from orbit_api.services.books.models import CatalogError as BookCatalogError
+from orbit_api.services.books.service import BookService, CoverSize
 from orbit_api.services.finance.service import FinanceService
 from orbit_api.services.fitness.overview import Fitness
 from orbit_api.services.garage.service import GarageService
@@ -63,6 +71,25 @@ class _NoCatalogs:
         raise CatalogError
 
 
+class _NoBookCatalog:
+    """Captured books are entered as stated; nothing is looked up."""
+
+    async def search(self, query: str) -> list[BookMatch]:
+        raise BookCatalogError
+
+    async def by_author(self, author: str) -> list[BookMatch]:
+        raise BookCatalogError
+
+    async def by_subject(self, subject: str) -> list[BookMatch]:
+        raise BookCatalogError
+
+    async def details(self, source_id: str) -> BookDetails:
+        raise BookCatalogError
+
+    async def cover(self, cover_id: int, size: CoverSize) -> Cover:
+        raise BookCatalogError
+
+
 @dataclass(frozen=True, slots=True)
 class CaptureServices:
     shopping: ShoppingService
@@ -72,6 +99,7 @@ class CaptureServices:
     places: PlaceService
     bookmarks: BookmarkService
     watchlist: WatchlistService
+    books: BookService
     people: PeopleService
     medications: MedicationService
     garage: GarageService
@@ -114,6 +142,14 @@ def build_capture_services(
             transaction,
             FernetSecretBox.from_settings(settings),
             _NoCatalogs(),
+        ),
+        books=BookService(
+            SqlBookRepository(session),
+            SqlHighlightRepository(session),
+            SqlBookSettings(session),
+            files,
+            transaction,
+            _NoBookCatalog(),
         ),
         people=PeopleService(
             SqlPeopleStore(session),

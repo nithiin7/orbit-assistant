@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from orbit_api.config import Settings
 from orbit_api.main import create_app
 from orbit_api.scheduler.worker import AiIndexing, ReminderWorker
-from orbit_api.services.ai.models import ChatRequest
+from orbit_api.services.ai.models import AI_MODULES, ChatRequest
 from orbit_api.services.ai.providers import ProviderUnavailableError
 from tests.ai_fakes import FakeProviderFactory, FakeState
 from tests.support import FAST_PASSWORD_HASHER, bearer, query, sign_up
@@ -145,7 +145,12 @@ def test_ai_is_off_by_default_and_refuses_until_enabled(
         "reminders",
         "habits",
         "watchlist",
+        "books",
     }
+    # Every module can be on at once.
+    everything = [*AI_MODULES]
+    saved = ok(client.patch(f"{AI}/settings", json={"modules": everything}, headers=ada))
+    assert set(saved["modules"]) == set(everything)
     response = client.post(f"{ws}/ai/messages", json={"content": "hi"}, headers=ada)
     assert response.status_code == 409
     assert client.get(f"{ws}/ai/insights", headers=ada).status_code == 409
@@ -1198,6 +1203,32 @@ def test_capture_in_a_module_withheld_from_ai_is_not_proposed(
     prompt = fake.state.last_prompt()
     assert "add_shopping_item" in prompt
     assert "add_transaction" not in prompt and "log_water" not in prompt
+    assert "add_book" not in prompt
+
+
+def test_adding_a_book_waits_for_approval_and_lands_on_the_reading_list(
+    client: TestClient, ada: Headers, ws: str, fake: FakeProviderFactory
+) -> None:
+    enable(client, ada, modules=["books"])
+    fake.state.script = propose(
+        ("add_book", {"title": "Piranesi", "authors": ["Susanna Clarke"], "status": "reading"})
+    )
+    [proposal] = ask(client, ws, ada, "Add Piranesi to my reading list")["done"][0]["proposals"]
+    assert proposal["status"] == "pending"
+    assert proposal["summary"] == "Add “Piranesi” to your reading list"
+    assert "add_book (title" in fake.state.last_prompt()
+    assert ok(client.get(f"{ws}/books/items", headers=ada))["books"] == []
+
+    result = approve(client, ws, ada, proposal)
+    assert result["status"] == "executed" and result["result_kind"] == "book"
+    [book] = ok(client.get(f"{ws}/books/items", headers=ada))["books"]
+    assert (book["title"], book["authors"], book["status"]) == (
+        "Piranesi",
+        ["Susanna Clarke"],
+        "reading",
+    )
+    # Entered as stated: nothing is looked up, and a book being read has a start date.
+    assert book["looked_up"] is False and book["started_at"] is not None
 
 
 def test_invalid_capture_values_are_dropped(
@@ -1208,6 +1239,8 @@ def test_invalid_capture_values_are_dropped(
         ("add_place", {"name": "Nowhere", "country_code": "ZZZ"}),
         ("save_link", {"url": "javascript:alert(1)"}),
         ("add_watch_item", {"kind": "movie", "title": "Dune", "source_id": 7}),
+        ("add_book", {"title": "Dune", "source_id": "OL1W"}),
+        ("add_book", {"title": "Dune", "page_count": 0}),
     )
     assert ask(client, ws, ada, "Add these for me")["done"][0]["proposals"] == []
 

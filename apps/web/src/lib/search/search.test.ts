@@ -200,3 +200,34 @@ describe("watchlist hits", () => {
     ]);
   });
 });
+
+describe("book hits", () => {
+  it("open the book's sheet, and a highlight opens its book", () => {
+    const book = hit({
+      module: "books",
+      entity_type: "book",
+      status: "reading",
+      details: [
+        { key: "author", value: "Frank Herbert" },
+        { key: "year", value: "1965" },
+      ],
+    });
+    const passage = hit({
+      id: "22222222-0000-4000-8000-000000000002",
+      module: "books",
+      entity_type: "book_highlight",
+      status: "highlight",
+      parent_id: book.id,
+      details: [
+        { key: "book", value: "Dune" },
+        { key: "page", value: "12" },
+      ],
+    });
+
+    expect(searchResultHref(book)).toBe("/books?book=11111111-0000-4000-8000-000000000001");
+    expect(searchResultHref(passage)).toBe("/books?book=11111111-0000-4000-8000-000000000001");
+    expect(searchResultHref({ ...passage, parent_id: null })).toBe("/books?view=highlights");
+    expect(describeHit(book)).toEqual(["Book", "Frank Herbert", "1965"]);
+    expect(describeHit(passage)).toEqual(["Highlight", "From Dune", "Page 12"]);
+  });
+});
