@@ -5,6 +5,41 @@ All notable changes to Orbit are recorded here. Orbit uses
 [Release workflow](.github/workflows/release.yml) from the Conventional Commit messages since
 the previous release.
 
+## [1.10.0](https://github.com/nithiin7/orbit-assistant/compare/v1.9.0...v1.10.0) (2026-12-23)
+
+
+### Features
+
+* add book suggestions and adding books from the assistant ([2fce4f0](https://github.com/nithiin7/orbit-assistant/commit/2fce4f0898cd76b7f0d30d5247390125b5a96903))
+* AI helpers for medications ([08564e9](https://github.com/nithiin7/orbit-assistant/commit/08564e9f77ec2dd90b3f5309e28a41cdf18a6e71))
+* **api,web:** add AI helpers to medications ([7aa14a2](https://github.com/nithiin7/orbit-assistant/commit/7aa14a21a0eed96783dfb8f4b914441460461612))
+* **api,web:** add AI helpers to projects ([143201a](https://github.com/nithiin7/orbit-assistant/commit/143201af09d25cd4b9fc7365c5247990c1646cd8))
+* **api,web:** add AI helpers to projects ([c6b909d](https://github.com/nithiin7/orbit-assistant/commit/c6b909df63e6b925e60925d629dd213b87978d1a))
+* **api,web:** add AI helpers to the garage ([36e439e](https://github.com/nithiin7/orbit-assistant/commit/36e439e0c8eda338f0cf080de17cee91fdb03e70))
+* **api,web:** add AI helpers to the garage ([89e2d95](https://github.com/nithiin7/orbit-assistant/commit/89e2d95dea4348d2405d274bc5c6c25804890f56))
+* **api,web:** add AI helpers to trips ([5a0cc48](https://github.com/nithiin7/orbit-assistant/commit/5a0cc484a3916861d2beb481de62355f9c606626))
+* **api,web:** add AI helpers to trips ([1cf39e0](https://github.com/nithiin7/orbit-assistant/commit/1cf39e099d5311bedf729ad1771851a68ae5f221))
+* **api,web:** flag unbooked trips in the daily briefing ([ef63f9c](https://github.com/nithiin7/orbit-assistant/commit/ef63f9c84dc8e9a0239497dc96fb2f56ce0fdacb))
+* **api,web:** flag unbooked trips in the daily briefing ([ee01b1f](https://github.com/nithiin7/orbit-assistant/commit/ee01b1f413a66791fba561df7a85b14614217c30))
+* **api:** add books with progress, highlights, and Open Library ([1248a09](https://github.com/nithiin7/orbit-assistant/commit/1248a090c0545299c0763b3e4ad563935c929933))
+* **api:** let the assistant and agent add books ([e4ec066](https://github.com/nithiin7/orbit-assistant/commit/e4ec06656733e1aae70d0f0540f1e0cc6fc612df))
+* **api:** search books and highlights, add a books widget id ([c1d9eb5](https://github.com/nithiin7/orbit-assistant/commit/c1d9eb58d9ae015539085e5cced10c161c40f6e7))
+* **api:** suggest books to read next, with AI picks ([71fe5f2](https://github.com/nithiin7/orbit-assistant/commit/71fe5f2adaa99e97696390726df610f108141e2b))
+* Books module ([1e775e5](https://github.com/nithiin7/orbit-assistant/commit/1e775e53d2ac6f9c9e48c68c2e733572fcbe86be))
+* medications redesign and AI helpers for new modules ([5929288](https://github.com/nithiin7/orbit-assistant/commit/59292883673c355d671ae9349b1113281364e5fb))
+* **web:** add a For you view to Books ([b3c503a](https://github.com/nithiin7/orbit-assistant/commit/b3c503a04a63a270b8af1ee189d87688b14483ab))
+* **web:** add books to search and a Books dashboard widget ([c2b5a79](https://github.com/nithiin7/orbit-assistant/commit/c2b5a79bba671168aac919eab5372422f02ca2ff))
+* **web:** add the Books page and Settings → Books ([4dd7907](https://github.com/nithiin7/orbit-assistant/commit/4dd79071514908574845e81967a6d25fa2e50b2d))
+* **web:** quieter sidebar scrollbar ([1eedf75](https://github.com/nithiin7/orbit-assistant/commit/1eedf75e6044aafe05a94caf6a9a63da918cfd61))
+* **web:** redesign medications and log doses off schedule ([6842129](https://github.com/nithiin7/orbit-assistant/commit/6842129d11da3d06e57c59b60a5fc2bc79674041))
+* **web:** redesign medications and log doses off schedule ([86ca09f](https://github.com/nithiin7/orbit-assistant/commit/86ca09f295c080ede3d69f394ac664006961865b))
+* **web:** show book proposals and a Book quick add ([16e02f9](https://github.com/nithiin7/orbit-assistant/commit/16e02f91d412ec778a92616ebdc42980b9664032))
+
+
+### Bug Fixes
+
+* **web:** tidy the garage paper dialog layout ([e4da0ab](https://github.com/nithiin7/orbit-assistant/commit/e4da0abf932772456b3717c56bac3e258dcd89ca))
+
 ## [1.9.0](https://github.com/nithiin7/orbit-assistant/compare/v1.8.0...v1.9.0) (2026-12-17)
 
 
