@@ -10500,7 +10500,7 @@ export interface components {
              */
             autonomy: "read_only" | "suggest" | "approval" | "limited";
             /** Modules */
-            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects" | "garage")[];
+            modules: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects" | "garage" | "books")[];
             /** Tool Modes */
             tool_modes: {
                 [key: string]: "off" | "ask" | "auto";
@@ -10587,7 +10587,7 @@ export interface components {
             /** Description */
             description: string;
             /** Module */
-            module: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects" | "garage") | null;
+            module: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects" | "garage" | "books") | null;
             /**
              * Access
              * @enum {string}
@@ -11681,7 +11681,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "create_task" | "create_reminder" | "create_event" | "create_note" | "append_to_note" | "add_note_tags" | "update_document_details" | "add_shopping_item" | "create_habit" | "log_water" | "log_weight" | "log_activity" | "add_transaction" | "add_place" | "save_link" | "add_watch_item" | "add_person" | "log_medication_dose" | "log_fuel";
+            kind: "create_task" | "create_reminder" | "create_event" | "create_note" | "append_to_note" | "add_note_tags" | "update_document_details" | "add_shopping_item" | "create_habit" | "log_water" | "log_weight" | "log_activity" | "add_transaction" | "add_place" | "save_link" | "add_watch_item" | "add_person" | "log_medication_dose" | "log_fuel" | "add_book";
             /** Payload */
             payload: {
                 [key: string]: unknown;
@@ -26306,7 +26306,7 @@ export interface components {
             /** Autonomy */
             autonomy?: ("read_only" | "suggest" | "approval" | "limited") | null;
             /** Modules */
-            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects" | "garage")[] | null;
+            modules?: ("tasks" | "notes" | "calendar" | "reminders" | "habits" | "documents" | "finance" | "health" | "mail" | "shopping" | "places" | "saved" | "watchlist" | "people" | "trips" | "projects" | "garage" | "books")[] | null;
             /** Tool Modes */
             tool_modes?: {
                 [key: string]: "off" | "ask" | "auto";

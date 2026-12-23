@@ -32,6 +32,7 @@ AgentModule = Literal[
     "trips",
     "projects",
     "garage",
+    "books",
 ]
 AGENT_MODULES: Final[tuple[AgentModule, ...]] = get_args(AgentModule)
 # Sensitive modules start off, like the AI layer's defaults.
@@ -48,10 +49,10 @@ DEFAULT_AGENT_MODULES: Final[frozenset[AgentModule]] = frozenset(
         "watchlist",
         "people",
         "trips",
+        "books",
     }
 )
-# The agent has no book tools; AI reads books only for suggestions.
-assert set(AI_MODULES) - {"books"} <= set(AGENT_MODULES)
+assert set(AI_MODULES) <= set(AGENT_MODULES)
 # Modules whose agent tools only add records, so adding needs no AI-layer permission. People
 # also has a read tool, and reading it does need one (see `policy.decide`).
 CAPTURE_ONLY_MODULES: Final[frozenset[AgentModule]] = frozenset(

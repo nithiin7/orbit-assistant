@@ -22,6 +22,7 @@ _MAIN_TEXT: Final[dict[ActionKind, str]] = {
     "add_place": "name",
     "save_link": "url",
     "add_watch_item": "title",
+    "add_book": "title",
 }
 # The amounts a health log records; at least one has to be there, and stated by the person.
 _AMOUNTS: Final[dict[ActionKind, tuple[str, ...]]] = {

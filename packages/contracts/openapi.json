@@ -50220,7 +50220,8 @@
                 "people",
                 "trips",
                 "projects",
-                "garage"
+                "garage",
+                "books"
               ]
             },
             "type": "array",
@@ -50478,7 +50479,8 @@
                   "people",
                   "trips",
                   "projects",
-                  "garage"
+                  "garage",
+                  "books"
                 ]
               },
               {
@@ -53305,7 +53307,8 @@
               "add_watch_item",
               "add_person",
               "log_medication_dose",
-              "log_fuel"
+              "log_fuel",
+              "add_book"
             ],
             "title": "Kind"
           },
@@ -88385,7 +88388,8 @@
                     "people",
                     "trips",
                     "projects",
-                    "garage"
+                    "garage",
+                    "books"
                   ]
                 },
                 "type": "array",

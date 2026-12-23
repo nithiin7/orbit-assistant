@@ -180,7 +180,8 @@ _ACTION = re.compile(
 
 # Things to keep or record, said without a verb like "add": "buy milk", "save this link".
 _CAPTURE = re.compile(
-    r"\b(buy|bookmark|save|watchlist|shopping list|want to (visit|watch|see|go to))\b",
+    r"\b(buy|bookmark|save|watchlist|reading list|shopping list|"
+    r"want to (visit|watch|see|go to|read))\b",
     re.IGNORECASE,
 )
 # Something that happened, worth recording only when stated: "I spent 400 on lunch", but not
